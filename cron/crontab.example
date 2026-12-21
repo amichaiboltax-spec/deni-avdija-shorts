@@ -1,0 +1,4 @@
+# Run every morning at 08:30 (machine local time). Install with:  crontab -e  and paste this line
+# (replace the path with where you put the project).
+CRON_TZ=Asia/Jerusalem
+30 8 * * * /home/YOU/deni-shorts-automation/cron/run_daily.sh

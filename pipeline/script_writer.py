@@ -1,0 +1,106 @@
+"""Step 2: write the Short (script, scenes, metadata) in the viral-explainer-shorts style."""
+from __future__ import annotations
+
+import json
+
+import config
+from pipeline import claude_client
+
+VISUAL_TYPES = ["hook", "scoreboard", "stat", "moment", "quote", "comparison", "cta"]
+
+# This JSON is the contract between the writer, the renderer and the uploader.
+# Hand-written or externally produced JSON with the same keys can be fed straight to
+# `check_deni_game.py --from-json` (see docs/short_schema.md).
+SHORT_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["title", "title_options", "reversal", "description", "hashtags", "tags",
+                 "thumbnail_text", "script", "scenes"],
+    "properties": {
+        "title": {"type": "string"},
+        "title_options": {"type": "array", "items": {"type": "string"}},
+        "reversal": {"type": "string"},
+        "description": {"type": "string"},
+        "hashtags": {"type": "array", "items": {"type": "string"}},
+        "tags": {"type": "array", "items": {"type": "string"}},
+        "thumbnail_text": {"type": "string"},
+        "script": {
+            "type": "object", "additionalProperties": False,
+            "required": ["full_text", "word_count"],
+            "properties": {"full_text": {"type": "string"}, "word_count": {"type": "integer"}},
+        },
+        "scenes": {
+            "type": "array",
+            "items": {
+                "type": "object", "additionalProperties": False,
+                "required": ["id", "start", "end", "beat", "voiceover", "on_screen_text", "visual_type",
+                             "visual", "big_number", "camera", "face", "image_prompt", "sfx"],
+                "properties": {
+                    "id": {"type": "integer"},
+                    "start": {"type": "number"},
+                    "end": {"type": "number"},
+                    "beat": {"type": "string"},
+                    "voiceover": {"type": "string"},
+                    "on_screen_text": {"type": "string"},
+                    "visual_type": {"type": "string", "enum": VISUAL_TYPES},
+                    "visual": {"type": "string"},
+                    "big_number": {"type": "string"},
+                    "camera": {"type": "string", "enum": ["push_in", "pull_out", "pan_left", "pan_right", "static"]},
+                    "face": {"type": "string", "enum": ["deadpan", "shock", "smile", "angry", "smirk"]},
+                    "image_prompt": {"type": "string"},
+                    "sfx": {"type": "string"},
+                },
+            },
+        },
+    },
+}
+
+SYSTEM = f"""You write viral Hebrew YouTube Shorts about {config.PLAYER_NAME} ({config.PLAYER_NAME_HE}), the Israeli NBA player.
+Style: the "viral explainer Short" formula, adapted to a game recap.
+
+FORMULA: one strange/surprising thing happened, people doubted it, it got bigger, one everyday comparison explains it, the last line lands the punch.
+- HOOK (0-3 s): one sentence, no greeting/intro/title card. Strange act + exact number + danger/stakes. The first frame already shows the action.
+- Context with the turn phrase "תבינו," early (2-7 s), and again to open the reveal (30-50 s).
+- A REVERSAL of who was right (the doubters, the rival, the critics) - this matters more than anything else.
+- Give the doubt/mockery to an authority (a coach, a pundit, the opponent's star) ONLY if the research supports it; otherwise frame it as "everyone thought".
+- One exact number that matters. Plant a detail early and pay it off at the end.
+- One household comparison that explains the mechanism (e.g. "זה כמו...").
+- Link beats with consequence words (אבל, אז, עד ש, באותו רגע), never "ואז" chains.
+- A small joke every 8-10 seconds (a face, a sign, a caption).
+- LENGTH: 45-60 seconds of narration = 120-165 Hebrew words, 12-16 sentences mixing long lines and short jabs.
+- Natural spoken Hebrew, TTS-friendly: write numbers as words when they are spoken ("שלושים ושתיים נקודות"), no abbreviations, no English inside the voice-over except names that TTS reads well.
+- ENDING: the punch line, then ONE short call to action of at most 6 words (e.g. "תעשו מנוי, מחר יש עוד משחק."). The CTA is the last scene, max 2.5 s.
+
+SCENES: a new scene every 2-4 seconds (so ~16-22 scenes). For each scene give:
+voiceover (the exact narration slice; all voiceovers concatenated = full_text), on_screen_text (1-5 words of Hebrew, a fact or a joke sign),
+visual_type (one of {VISUAL_TYPES}), visual (what is drawn, in Hebrew), big_number (a stat to show huge, e.g. "32", "7/9", or ""),
+camera, face (the deadpan basketball-player mascot's expression), image_prompt (ENGLISH prompt for an optional AI image generator:
+big near-round white head, thick black outline, bean body in a red-and-black jersey number {config.PLAYER_JERSEY}, detailed textured arena background,
+one light source, blue-violet shadows (#3a4b85), warm light #e29948, 9:16, slow push-in; never a real person's likeness or team logos),
+sfx (sound effect cue). start/end are planned seconds.
+
+FACTS: use ONLY facts from the research JSON. Never invent quotes, numbers, or moments. If a quote is in the research, you may paraphrase it in Hebrew and name the speaker.
+
+METADATA:
+- title: Hebrew, 4-8 words, names the mystery not the answer, no emoji, ends with " #Shorts" (counted outside the 4-8 words). Max 100 characters.
+- title_options: 3 alternatives. reversal: one line describing the reversal.
+- description: Hebrew, 2-4 short lines (hook + key stats line + "המקור: ESPN"), then the hashtags line.
+- hashtags: 5-8 including #דניאבדיה #NBA #Shorts. tags: 15-25 SEO tags in Hebrew and English (total under 450 characters).
+- thumbnail_text: 2-4 Hebrew words.
+"""
+
+
+def write_short(facts: dict) -> dict:
+    resp = claude_client.create(
+        max_tokens=16000,
+        thinking={"type": "adaptive"},
+        output_config={"effort": "high", "format": {"type": "json_schema", "schema": SHORT_SCHEMA}},
+        system=SYSTEM,
+        messages=[{"role": "user", "content":
+                   "Research JSON for the latest game:\n" + json.dumps(facts, ensure_ascii=False, indent=1)
+                   + "\n\nWrite the Short."}],
+    )
+    short = json.loads(claude_client.text_of(resp))
+    short["schema_version"] = "1.0"
+    short["game"] = facts.get("game")
+    return short

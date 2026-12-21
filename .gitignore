@@ -1,0 +1,7 @@
+client_secrets.json
+token.json
+.env
+output/
+assets/fonts/*.ttf
+__pycache__/
+.venv/

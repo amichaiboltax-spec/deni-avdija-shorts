@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "_note": "דוגמה לבדיקת הרינדור בלבד - המספרים כאן אינם נתונים אמיתיים",
+  "title": "הזריקה שאף אחד לא האמין בה",
+  "title_options": ["למה כולם צחקו על דני", "המספר שהפך את המשחק", "הדקה שבה הכל השתנה"],
+  "reversal": "כולם חשבו שהוא יחטיא, והוא זה שסגר את המשחק",
+  "description": "דוגמה בלבד.\nהמקור: ESPN",
+  "hashtags": ["#דניאבדיה", "#NBA", "#Shorts"],
+  "tags": ["דני אבדיה", "Deni Avdija", "NBA", "כדורסל"],
+  "thumbnail_text": "אף אחד לא האמין",
+  "game": {"team": {"abbr": "POR", "score": 101, "winner": true}, "opponent": {"abbr": "OPP", "score": 99, "winner": false}},
+  "script": {"full_text": "", "word_count": 0},
+  "scenes": [
+    {"id": 1, "voiceover": "שלוש שניות על השעון, והכדור דווקא אצל השחקן שהחטיא כל הערב.", "on_screen_text": "3 שניות", "visual_type": "hook", "big_number": "3", "face": "shock", "camera": "push_in"},
+    {"id": 2, "voiceover": "תבינו, זה היה ציון דוגמה בלבד, אבל כולם כבר הלכו לחניה.", "on_screen_text": "דוגמה", "visual_type": "scoreboard", "camera": "static"},
+    {"id": 3, "voiceover": "המספר שחשוב פה הוא אחד.", "on_screen_text": "המספר שחשוב", "visual_type": "stat", "big_number": "1", "camera": "push_in"},
+    {"id": 4, "voiceover": "המאמן אמר אחרי המשחק משפט קצר.", "on_screen_text": "ציטוט לדוגמה", "visual_type": "quote", "face": "deadpan", "camera": "pull_out"},
+    {"id": 5, "voiceover": "זה כמו לשים את המפתחות תמיד באותו מקום.", "on_screen_text": "מפתחות באותו מקום", "visual_type": "comparison", "camera": "pan_right"},
+    {"id": 6, "voiceover": "ואז הוא עף לטבעת.", "on_screen_text": "דאנק", "visual_type": "moment", "camera": "push_in"},
+    {"id": 7, "voiceover": "תעשו מנוי, מחר יש עוד משחק.", "on_screen_text": "מחר עוד משחק", "visual_type": "cta", "camera": "static"}
+  ]
+}
