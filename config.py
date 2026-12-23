@@ -12,7 +12,22 @@ PLAYER_NAME_HE = os.getenv("PLAYER_NAME_HE", "דני אבדיה")
 PLAYER_JERSEY = os.getenv("PLAYER_JERSEY", "8")
 LOOKBACK_HOURS = int(os.getenv("LOOKBACK_HOURS", "24"))
 
-# --- Claude (research + script) -------------------------------------------
+# --- Writer: "gemini" (free tier), "claude" (paid), "template" (free, offline) or "auto" --------
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "auto")
+
+
+def llm_provider() -> str:
+    """auto = Gemini free tier if GEMINI_API_KEY is set, else Claude if ANTHROPIC_API_KEY, else templates."""
+    if LLM_PROVIDER != "auto":
+        return LLM_PROVIDER
+    if os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"):
+        return "gemini"
+    if os.getenv("ANTHROPIC_API_KEY"):
+        return "claude"
+    return "template"
+
+
+# --- Claude (optional, paid) -------------------------------------------------
 CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-opus-5-5")
 CLAUDE_EFFORT = os.getenv("CLAUDE_EFFORT", "medium")
 USE_WEB_RESEARCH = os.getenv("USE_WEB_RESEARCH", "true").lower() == "true"

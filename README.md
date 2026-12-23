@@ -11,8 +11,10 @@
 | `check_deni_game.py` | נקודת הכניסה היומית: בודק משחק ומריץ הכל |
 | `upload_youtube.py` | OAuth2 + העלאה (גם ידנית) |
 | `pipeline/espn.py` | חיפוש המשחק, סטטיסטיקה מלאה, מהלכים |
-| `pipeline/research.py` | ציטוטים, זווית תקשורתית, "הסיפור של המשחק" (Claude + חיפוש ברשת) |
-| `pipeline/script_writer.py` | תסריט, סצנות, כותרת, תיאור, תגיות (פלט JSON מובנה) |
+| `pipeline/template_writer.py` | כותב התסריט החינמי (עברית, מספרים במילים, Hook, היפוך, השוואה) |
+| `pipeline/polish.py`, `pipeline/gemini_client.py` | שיפור ניסוח חינמי עם Gemini, עם שומר עובדות |
+| `pipeline/research.py` | איסוף העובדות (ESPN + סיכום המשחק; חיפוש ברשת רק עם Claude) |
+| `pipeline/script_writer.py` | בוחר כותב: תבניות / Gemini / Claude, ובודק איכות |
 | `pipeline/render.py`, `pipeline/tts.py` | קריינות, גרפיקה, כתוביות, רינדור MP4 |
 | `.github/workflows/daily-deni-short.yml` | הרצה אוטומטית כל בוקר (08:30 שעון ישראל בחורף) |
 | `cron/` | חלופה: הרצה מהמחשב שלך עם cron |
@@ -20,9 +22,16 @@
 
 כל ריצה שומרת ב-`output/<תאריך>_<game>/`: `research.json`, `short.json`, `short.md`, `short.mp4`, `thumbnail.jpg`, קבצי קריינות.
 
+## עלות: 0 ₪
+- **כותב התסריט** בונה את הטקסט מנתוני ESPN ומהסיכום הרשמי של המשחק (AP/ESPN) לפי חוקי viral-explainer-shorts. חינם ובלי מפתח.
+- **Gemini (חינם, אופציונלי):** עם `GEMINI_API_KEY` מ-[AI Studio](https://aistudio.google.com/apikey) הוא משפר רק את הניסוח והכותרת.
+  שומר עובדות בודק כל סצנה: אם Gemini שינה מספר או שם, נשארת השורה המקורית. (בשכבה החינמית גוגל רשאית להשתמש בטקסט לשיפור המוצרים שלה, ונשלחים רק נתוני משחק ציבוריים.)
+- **Claude API (בתשלום, לא חובה):** רק אם מגדירים `ANTHROPIC_API_KEY` (בלי מפתח Gemini), או `LLM_PROVIDER=claude`.
+- קריינות (edge-tts), גרפיקה, GitHub Actions ו-YouTube API: חינם.
+
 ## מה צריך לספק (פעם אחת)
-1. **מפתח Claude API** – `ANTHROPIC_API_KEY` מ-console.anthropic.com (משמש למחקר ולתסריט).
-2. **פרויקט ב-Google Cloud**:
+1. **(אופציונלי) מפתח Gemini חינמי** – `GEMINI_API_KEY`.
+2. **פרויקט ב-Google Cloud** (חינם, בלי כרטיס אשראי):
    - להפעיל את **YouTube Data API v3**.
    - OAuth consent screen: סוג External, להוסיף את עצמך כ-Test user, ואז **Publish app** (מצב Production).
      במצב Testing גוגל מבטלת את ה-refresh token אחרי 7 ימים והאוטומציה תיפול.
@@ -36,7 +45,7 @@
 ## הפעלה ב-GitHub Actions (מומלץ)
 1. להעלות את התיקייה לריפו **פרטי** ב-GitHub (בלי `client_secrets.json` ו-`token.json` – הם ב-.gitignore).
 2. Settings → Secrets and variables → Actions → **Secrets**:
-   - `ANTHROPIC_API_KEY`
+   - `GEMINI_API_KEY` (אופציונלי, חינם)
    - `YOUTUBE_CLIENT_SECRETS_JSON` – כל התוכן של client_secrets.json
    - `YOUTUBE_TOKEN_JSON` – כל התוכן של token.json
 3. ב-**Variables**: `YOUTUBE_PRIVACY` = `private` / `unlisted` / `public` (ברירת מחדל: private).
@@ -44,7 +53,7 @@
 
 ## הפעלה מקומית עם cron
 ```bash
-cp .env.example .env   # למלא ANTHROPIC_API_KEY
+cp .env.example .env   # אופציונלי: GEMINI_API_KEY
 crontab -e             # להדביק את השורה מ-cron/crontab.example
 ```
 
@@ -52,7 +61,7 @@ crontab -e             # להדביק את השורה מ-cron/crontab.example
 ```bat
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
-copy .env.example .env      &rem למלא ANTHROPIC_API_KEY
+copy .env.example .env      &rem אופציונלי: GEMINI_API_KEY
 schtasks /Create /SC DAILY /ST 08:30 /TN "DeniShorts" /TR "\"%CD%\cron\run_daily_windows.bat\""
 ```
 צריך ffmpeg מותקן ב-PATH (למשל `winget install Gyan.FFmpeg`). המחשב צריך להיות דלוק בשעה הזו.
@@ -74,6 +83,5 @@ python upload_youtube.py --video output/X/short.mp4 --meta output/X/short.json -
 - **זכויות**: הפייפליין לא משתמש בצילומי משחק של ה-NBA (מוגן בזכויות יוצרים) – רק גרפיקה מקורית, סטטיסטיקה וקריינות.
   אפשר להוסיף תמונות רקע משלך דרך `image_path` בכל סצנה.
 - **מוזיקה**: לשים קובץ MP3 נטול תמלוגים ב-`assets/music/` והוא יתווסף בעוצמה נמוכה.
-- **עלות**: כ-2 קריאות ל-Claude Opus 5.5 ביום (מחקר עם חיפוש + תסריט). הקריינות (edge-tts) חינמית.
 - **בדיקת עובדות**: המודל מקבל הוראה להשתמש רק בעובדות מהמחקר, אבל כדאי להעיף מבט ב-`short.md` לפני שמעבירים ל-Public.
 - נתוני ESPN מגיעים מנקודות קצה ציבוריות לא רשמיות; אם המבנה ישתנה, הקוד ב-`pipeline/espn.py` הוא המקום לתקן.

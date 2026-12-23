@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 import unicodedata
 from typing import Any
 
@@ -162,8 +163,14 @@ def build_game(ev: dict, summary: dict, player_name: str) -> dict:
             top = (cat.get("leaders") or [{}])[0]
             leaders.append({"team": blk.get("team", {}).get("abbreviation"), "category": cat.get("displayName"),
                             "player": top.get("athlete", {}).get("displayName"), "value": top.get("displayValue")})
+    art = summary.get("article") or {}
+    story = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", art.get("story") or "")).strip()
+    periods = max([(p.get("period") or {}).get("number") or 0 for p in summary.get("plays") or []] or [4])
     return {
         "event_id": ev["id"],
+        "periods": periods,
+        "overtime": periods > 4,
+        "recap": {"headline": art.get("headline"), "text": story[:6000]} if story else None,
         "date_utc": ev.get("date") or comp.get("date"),
         "name": ev.get("name") or summary["header"].get("name"),
         "season": summary["header"].get("season", {}),

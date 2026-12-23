@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 
 import config
-from pipeline import claude_client
+from pipeline import gemini_client, template_writer
 
 VISUAL_TYPES = ["hook", "scoreboard", "stat", "moment", "quote", "comparison", "cta"]
 
@@ -90,17 +90,68 @@ METADATA:
 """
 
 
-def write_short(facts: dict) -> dict:
+def validate(short: dict) -> list[str]:
+    """Quality gate: anything that fails here falls back to the template writer."""
+    problems = []
+    scenes = short.get("scenes") or []
+    words = sum(len(str(sc.get("voiceover", "")).split()) for sc in scenes)
+    if len(scenes) < 8:
+        problems.append(f"only {len(scenes)} scenes")
+    if not 90 <= words <= 210:
+        problems.append(f"{words} words (want 110-170)")
+    if any(not str(sc.get("voiceover", "")).strip() for sc in scenes):
+        problems.append("empty voice-over")
+    if not short.get("title"):
+        problems.append("no title")
+    hebrew = sum("\u0590" <= ch <= "\u05ff" for sc in scenes for ch in sc.get("voiceover", ""))
+    if hebrew < words * 2:
+        problems.append("voice-over is not Hebrew")
+    return problems
+
+
+def _llm(facts: dict, provider: str) -> dict:
+    prompt = ("Research JSON for the latest game:\n" + json.dumps(facts, ensure_ascii=False, indent=1)
+              + "\n\nWrite the Short. Return only the JSON object.")
+    if provider == "gemini":
+        return gemini_client.structured(SYSTEM, prompt, SHORT_SCHEMA)
+    from pipeline import claude_client
     resp = claude_client.create(
         max_tokens=16000,
         thinking={"type": "adaptive"},
         output_config={"effort": "high", "format": {"type": "json_schema", "schema": SHORT_SCHEMA}},
         system=SYSTEM,
-        messages=[{"role": "user", "content":
-                   "Research JSON for the latest game:\n" + json.dumps(facts, ensure_ascii=False, indent=1)
-                   + "\n\nWrite the Short."}],
+        messages=[{"role": "user", "content": prompt}],
     )
-    short = json.loads(claude_client.text_of(resp))
+    return json.loads(claude_client.text_of(resp))
+
+
+def write_short(facts: dict) -> dict:
+    provider = config.llm_provider()
+    short = None
+    if provider == "gemini":
+        # free path: accurate template script, then a fact-locked style polish by Gemini
+        base = template_writer.write_short(facts)
+        try:
+            from pipeline import polish
+            return polish.polish(base)
+        except Exception as e:
+            print(f"  gemini polish skipped: {e}")
+            return base
+    if provider == "claude":
+        for attempt in range(2):
+            try:
+                cand = _llm(facts, provider)
+                problems = validate(cand)
+                if not problems:
+                    short = cand
+                    short["writer"] = provider
+                    break
+                print(f"  {provider} script rejected: {problems}")
+            except Exception as e:
+                print(f"  {provider} script failed: {e}")
+    if short is None:
+        print("  using the free template writer")
+        return template_writer.write_short(facts)
     short["schema_version"] = "1.0"
     short["game"] = facts.get("game")
     return short
