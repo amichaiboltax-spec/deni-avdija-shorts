@@ -25,7 +25,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 150   # the 3D frames are drawn on the CPU, about an hour on game days
+    timeout-minutes: 200   # the 3D frames are drawn on two CPU cores, one to two hours on game days
     steps:
       - uses: actions/checkout@v4
 

@@ -153,13 +153,14 @@ export class Arena {
   crowd(theme) {
     // low-poly fans: body + head + raised arms, all animated in the vertex shader
     const parts = [];
-    const add = (geo, kind) => { const g = geo.toNonIndexed(), n = g.attributes.position.count; g.setAttribute('kind', new THREE.BufferAttribute(new Float32Array(n).fill(kind), 1)); parts.push(g); };
+    const add = (g, kind) => { const n = g.attributes.position.count; g.setAttribute('kind', new THREE.BufferAttribute(new Float32Array(n).fill(kind), 1)); parts.push(g); };
     const b = new THREE.CapsuleGeometry(.2, .3, 3, 7); b.scale(1.05, 1, .7); b.translate(0, .42, 0); add(b, 0);
     const h = new THREE.SphereGeometry(.115, 8, 6); h.scale(.92, 1.15, 1); h.translate(0, .92, 0); add(h, 1);
     const hr = new THREE.SphereGeometry(.125, 8, 4, 0, 6.3, 0, 1.5); hr.translate(0, .955, .015); add(hr, 3);
     for (const s of [-1, 1]) { const a = new THREE.CylinderGeometry(.045, .055, .5, 5); a.translate(0, .25, 0); a.rotateZ(-s * .32); a.translate(s * .2, .62, -.03); add(a, 2); const f = new THREE.SphereGeometry(.055, 5, 4); f.translate(s * .37, 1.14, -.03); add(f, 2.5); }
     const tot = parts.reduce((s, g) => s + g.attributes.position.count, 0), geo = new THREE.BufferGeometry();
     for (const [k, n] of [['position', 3], ['normal', 3], ['kind', 1]]) { const a = new Float32Array(tot * n); let o = 0; for (const g of parts) { a.set(g.attributes[k].array, o); o += g.attributes[k].array.length; } geo.setAttribute(k, new THREE.BufferAttribute(a, n)); }
+    const index = []; let base = 0; for (const g of parts) { for (const i of g.index.array) index.push(i + base); base += g.attributes.position.count; } geo.setIndex(index);
     const seats = []; seed = 77;
     const stand = (fn, rows, cols) => { for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (rnd() > .05) seats.push(fn(r, c)); };
     stand((r, c) => [(c - 23) * .56 + (r % 2) * .28, r * .42 + .1 + (r > 9 ? 1.5 : 0), 5.4 + r * .8 + (r > 9 ? 1 : 0), Math.PI], 19, 47);       // behind the basket
@@ -181,9 +182,19 @@ export class Arena {
           vC *= (.10 + .55 * max(0., dot(wn, normalize(vec3(-wp.x, 5., -6. - wp.z)))) + .22 * max(0., wn.y)) * court * (.75 + .4 * fan.w); vC += vec3(.012,.016,.035) * (1. + wn.y);`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC;').replace('#include <color_fragment>', 'diffuseColor.rgb = vC;');
     };
-    const im = new THREE.InstancedMesh(geo, m, seats.length), f = new Float32Array(seats.length * 4), o = new THREE.Object3D();
-    seats.forEach(([x, y, z, ry], i) => { o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(.92 + rnd() * .16); o.updateMatrix(); im.setMatrixAt(i, o.matrix); f.set([rnd(), rnd(), rnd(), rnd()], i * 4); });
-    geo.setAttribute('fan', new THREE.InstancedBufferAttribute(f, 4)); im.frustumCulled = false; this.scene.add(im); this.fans = im;
+    // seats are grouped in blocks, so the ones outside the picture are not drawn at all
+    const blocks = new Map(), o = new THREE.Object3D();
+    seats.forEach(([x, y, z, ry]) => {
+      o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(.92 + rnd() * .16); o.updateMatrix();
+      const key = [ry, Math.floor(x / 4), Math.floor(z / 4)].join(); if (!blocks.has(key)) blocks.set(key, { mats: [], fan: [] });
+      const b = blocks.get(key); b.mats.push(o.matrix.clone()); b.fan.push(rnd(), rnd(), rnd(), rnd());
+    });
+    for (const { mats, fan } of blocks.values()) {
+      const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'kind']) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index);
+      g.setAttribute('fan', new THREE.InstancedBufferAttribute(new Float32Array(fan), 4));
+      const im = new THREE.InstancedMesh(g, m, mats.length); mats.forEach((q, i) => im.setMatrixAt(i, q));
+      im.computeBoundingSphere(); im.boundingSphere.radius += .6; this.scene.add(im);   // room for jumping and raised arms
+    }
     const step = new THREE.MeshBasicMaterial({ color: '#07080f' });
     const st = (w, d, x, z, r) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, .42, d), step); b.position.set(x, r * .42 - .1 + (r > 9 ? 1.5 : 0), z); this.scene.add(b); };
     for (let r = 0; r < 19; r++) st(30, .8, 0, 5.45 + r * .8 + (r > 9 ? 1 : 0), r);
