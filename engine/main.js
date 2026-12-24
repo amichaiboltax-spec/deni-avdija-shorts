@@ -63,9 +63,10 @@ function plan(s, i) {
   let live = cue + tail; const rest = D - live;
   if (rest < .8) live = D;
   let cutIn = false; const c1 = cue - (p.late || .62) / sp;   // the other angles only frame the rim: follow the run-up with the tracking camera and cut to them for the finish
-  if (p.preEnd != null && cue < p.hit - p.preEnd + .5) {   // too little time for the whole action: show the pass, cut, show the finish
+  const onWord = s.cuePass && p.pass != null && cue - s.cuePass < p.hit - p.pass - .3;   // the word for the pass comes too close to the word for the basket to play both in one go
+  if (p.preEnd != null && (onWord || cue < p.hit - p.preEnd + .5)) {   // too little time for the whole action: show the pass, cut, show the finish
     // the pass leaves the hands on the word that says so (s.cuePass)
-    if (s.cuePass) {   // pass on the word, then the shot from behind the shooter: release, flight and net in one take
+    if (onWord) {   // pass on the word, then the shot from behind the shooter: release, flight and net in one take
       const hit = clamp(Math.max(cue + .5, s.cuePass + 1.6), 2.2, D - .6), A = clamp(s.cuePass + .05, .8, hit - 1.55), q = Math.min(1.6, (p.hit - p.preEnd + .36) / (hit - A)); cue = hit; live = D;
       segs.push({ d0: 0, d1: A, t0: Math.max(p.start, p.pass + .15 - A), sp: 1, cam: 0 }); segs.push({ d0: A, d1: hit, t0: p.hit - (hit - A) * q, sp: q, cam: 3 });
       segs.push({ d0: hit, d1: D, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (D - hit)), cam: 3, cont: true }); return segs;

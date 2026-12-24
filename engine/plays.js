@@ -196,10 +196,10 @@ export const PLAYS = {
     return { start: brk ? -2.1 : cut ? .1 : -.75, hit: HIT, end: HIT + 1.0, split: fin === 'float' ? REL : undefined, cut: 2, alt: 3, at, ev: [...dr, ...S.steps(brk ? -2.1 : -1, 1.3), { t: 1.35, type: 'squeak' }, fin === 'glass' ? { t: REL + .2, type: 'board' } : { t: REL, type: 'release' }, { t: HIT, type: 'swish' }, { t: HIT + .12, type: 'cheer', v: brk ? 1 : .8 }],
       cams: [
         (t, f) => cam(V((fin === 'euro' ? 1 : -1) * (3.4 + w * .4), 1.55, mix(f.z - 1.2, Math.min(-3.1, -far - 1.5), ss(.4, 1.7, t))), V(f.x * .6 + .1, mix(1.3, 2.25, ss(1.1, 1.9, t)), f.z + mix(.7, .25 + w * .7, ss(1, 1.8, t))), 47 + 5 * w),
-        (t, f) => far ? cam(V(-3.5, 1.5, .9), V(f.x * .5, mix(1.3, 2.4, ss(1, 2, t)), mix(f.z, -far * .5, ss(.9, 1.8, t))), 50)   // from the side, the big man would hide him
+        (t, f) => far ? cam(V(-3.5, 1.5, .9), V(f.x * .5, mix(1.3, 2.95, ss(1, 1.9, t)), mix(f.z, -far * .5, ss(.9, 1.8, t))), mix(50, 58, ss(1, 1.9, t)))   // from the side, the big man would hide him
           : cam(V(mix(2.9, 2.3, ss(0, 1.8, t)), .85, 2.3), V(f.x * .6, mix(1.25, 2.3, ss(.9, 1.9, t)), mix(f.z, -.5, ss(.9, 1.8, t))), mix(brk ? 24 : 34, 46, ss(-.6, 1.6, t))),
         t => cam(V(2.7, 3.3, -2.7 - w), V(-.1, 2.5 - w * .2, -.35 - w * .8), 48),
-        (t, f) => cam(V(fin === 'euro' ? 1.5 : -1.5, 1.15, f.z + 3.3), V(f.x + .1, 1.2, f.z + .2), 46)] };   // ahead of him, face on
+        (t, f) => cam(V(fin === 'euro' ? 1.5 : -1.5, 1.15, f.z + mix(3.3, 3.8, ss(1, 1.6, t))), V(f.x + .1, mix(1.2, f.y + 1, ss(1, 1.5, t)), f.z + .2), mix(46, 54, ss(1, 1.6, t)))] };   // ahead of him, face on; it looks up with the jump
   },
 
   // Every jump shot. lead: dribble (stops and shoots) | catch | back (step back) | turn (back to the basket, turns and shoots)
