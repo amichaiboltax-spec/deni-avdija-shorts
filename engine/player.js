@@ -270,8 +270,9 @@ export class Player {
   // where the wrist and the hand should be after all requests, and how far the elbow has to swing for a natural wrist
   reachFor(s, log) {
     for (const c of log) if (c.s === s) c.k === 'arm' ? this.reach(s, c.target, c.w, c.pole) : c.k === 'aim' ? this.face(s, c.d, c.n, c.w) : this.grip(s, c.ball, c.from, c.d, c.w);
-    const g = { sh: this.q(s + 'Shoulder').clone(), H: this.p(s + 'Hand').clone(), hand: this.q(s + 'Hand').clone() };
-    let best = [1e9, 0]; const cost = a => { const x = this.elbow(s, g, a), out = Math.max(0, -x.phi, x.phi - 3.05), sw = Math.max(0, x.swing - 1.15); return out * out * 6 + sw * sw * 6 + a * a * .5 + Math.max(0, x.E.y - x.A.y - .1) * .6; };
+    const g = { sh: this.q(s + 'Shoulder').clone(), H: this.p(s + 'Hand').clone(), hand: this.q(s + 'Hand').clone(),
+      firm: Math.max(0, ...log.filter(c => c.s === s && c.k !== 'arm').map(c => c.w)) };  // firm: the hand has a job, otherwise it just follows the arm
+    let best = [1e9, 0]; const cost = a => { const x = this.elbow(s, g, a), out = Math.max(0, -x.phi, x.phi - 3.05), sw = Math.max(0, x.swing - 1.15); return (out * out * 6 + sw * sw * 6) * g.firm + a * a * .5 + Math.max(0, x.E.y - x.A.y - .1) * .6; };
     for (let a = -1.9; a <= 1.901; a += .1) { const c = cost(a); if (c < best[0]) best = [c, a]; }
     const a = best[1], c0 = cost(a - .1), c1 = best[0], c2 = cost(a + .1), k = c0 - 2 * c1 + c2;
     g.swivel = a + (k > 1e-6 ? clamp(.05 * (c0 - c2) / k, -.05, .05) : 0);
@@ -298,10 +299,11 @@ export class Player {
     // the model rests with bent elbows, which gives the plane they bend in
     const R0 = b => b === 'Arm' ? [u0, w0.clone().addScaledVector(u0, -k0).normalize()] : [w0, u0.clone().negate().addScaledVector(w0, k0).normalize()];
     const turn = (v0, f0, v, f) => { const B = (p, q) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(p, q, p.clone().cross(q))); return B(v, f).multiply(B(v0, f0).invert()); };
-    const phi = clamp(x.phi, -.05, 3.2), hand = g.hand.clone();
+    // a hand with nothing to do hangs in the middle of its range, thumb forward
+    const phi = mix(1.6, clamp(x.phi, -.05, 3.2), ss(0, .6, g.firm)), hand = g.hand.clone();
     const side = x.f.clone().cross(x.m).dot(x.v) > 0 ? 1 : -1;
     hand.premultiply(new THREE.Quaternion().setFromAxisAngle(x.v, (phi - x.phi) * side));
-    const fd = this.hand[s].d.clone().applyQuaternion(hand), sw = fd.angleTo(x.v), lim = 1.35;
+    const fd = this.hand[s].d.clone().applyQuaternion(hand), sw = fd.angleTo(x.v), lim = mix(.12, 1.35, ss(0, .6, g.firm));
     if (sw > lim) hand.premultiply(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(fd, x.v), 1 - lim / sw));
     // the skin of the forearm shares the roll with the wrist
     const [v0, f0] = R0('ForeArm'), m0 = s === 'Left' ? v0.clone().cross(f0) : f0.clone().cross(v0), n0 = this.hand[s].n;

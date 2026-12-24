@@ -12,6 +12,7 @@ import datetime as dt
 import re
 
 import config
+from pipeline import plays
 
 TEAMS_HE = {
     "ATL": "אטלנטה", "BOS": "בוסטון", "BKN": "ברוקלין", "CHA": "שארלוט", "CHI": "שיקגו",
@@ -220,7 +221,7 @@ def clutch_plays(g: dict, limit: int = 4) -> list[dict]:
             item = ("דני עולה", "וחוסם!", "חסימה!", "block")
         if item:
             pts = 0 if item[3] in ("steal", "block") else 3 if "three point" in low else 2
-            out.append({"sec": sec, "mine": mine, "theirs": theirs, "item": item,
+            out.append({"src": p, "sec": sec, "mine": mine, "theirs": theirs, "item": item,
                         "bug": {"a0": mine - pts, "b0": theirs, "a": mine, "b": theirs, "clock": sec,
                                 "period": "הארכה" if last_p > 4 else "רבע 4"}})
     return out[-limit:]
@@ -336,7 +337,7 @@ def write_short(facts: dict) -> dict:
             S.append(_scene(f"{when_c}, {lead}... {bang} {_margin_call(c['mine'], c['theirs'])}", txt, "moment",
                             beat="turn", play="three" if play == "mid" else play,
                             energy=3, **({"dist": 4.6} if play == "mid" else {})))
-            S[-1]["bug"] = c["bug"]
+            S[-1]["bug"], S[-1]["src"] = c["bug"], c["src"]
     else:
         used = 0
         for hp in g.get("highlight_plays", []):
@@ -346,6 +347,7 @@ def write_short(facts: dict) -> dict:
                 S.append(_scene(d[0].rstrip(".") + "!", d[1], "moment", beat="turn", energy=3,
                                 play="assist3" if d[1] == "אסיסט לשלשה" else pl.get(d[1], "assist"),
                                 **({"dist": 4.6} if d[1] == "קליעה" else {})))
+                S[-1]["src"] = hp
                 used += 1
 
     # 6. REVEAL: plus-minus + household comparison
@@ -366,6 +368,7 @@ def write_short(facts: dict) -> dict:
                         "ההופעה של הלילה", "scoreboard", camera="static", beat="payoff", play="dunk", replay=True, energy=3))
     S.append(_scene("תעשו מנוי, המשחק הבא כבר בדרך!", "המשחק הבא בדרך", "cta", camera="static", beat="cta",
                     play="celebrate" if won else "hero", energy=2))
+    plays.assign(S, g, config.PLAYER_NAME)   # every scene shows a move from this very game
     for i, s in enumerate(S, 1):
         s["id"] = i
 

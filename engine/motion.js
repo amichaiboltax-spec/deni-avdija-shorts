@@ -22,6 +22,21 @@ function smooth(n, get, set, sigma, quat = false) {
   }
 }
 
+// An arm turns fast in a throw, but not faster than a person can: the moments above the limit are spread over their neighbours.
+const LIMIT = .3;   // radians per frame, about 1000 degrees a second
+function calm(fr, n, joints) {
+  for (let pass = 0; pass < 6; pass++) {
+    const over = fr.map((f, i) => { const g = fr[i - 1]; return [f && g ? Math.max(...joints.map(a => f.pose.q[a].angleTo(g.pose.q[a]))) > LIMIT ? 1 : 0 : 0]; });
+    if (!over.some(o => o[0])) return;
+    const w = over.map((_, i) => { let m = 0; for (let j = -7; j <= 7; j++) if (over[i + j]?.[0]) m = Math.max(m, 1 - ss(2, 8, Math.abs(j))); return m; });
+    for (const a of joints) {
+      const keep = fr.map(f => f && f.pose.q[a].clone()), soft = [];
+      smooth(n, i => fr[i] && fr[i].pose.q[a].toArray(), (i, v) => soft[i] = v, 3, true);
+      fr.forEach((f, i) => { if (f && w[i] && soft[i]) f.pose.q[a].copy(keep[i].slerp(new THREE.Quaternion(...soft[i]), w[i])); });
+    }
+  }
+}
+
 function plantFeet(pl, fr, n) {
   const rest = pl.J[pl.i.LeftToeBase].y;
   for (const s of ['Left', 'Right']) {
@@ -40,7 +55,10 @@ function plantFeet(pl, fr, n) {
     const gap = (a, b, A, B) => { for (let i = a + 1; i < b; i++) off[i].lerpVectors(A, B, ss(a, b, i)); };
     if (at.length) { gap(-1, at[0][0], V(), off[at[0][0]]); for (let k = 0; k + 1 < at.length; k++) gap(at[k][1], at[k + 1][0], off[at[k][1]], off[at[k + 1][0]]); gap(at.at(-1)[1], n, off[at.at(-1)[1]], V()); }
     smooth(n, i => off[i].toArray(), (i, v) => off[i].fromArray(v), 1.5);
-    fr.forEach((f, i) => { if (!f) return; const lift = Math.max(0, rest - .012 - P[i].y); if (off[i].lengthSq() > 1e-7 || lift) { pl.set(f.pose); pl.leg(s, V(off[i].x, lift, off[i].z)); } });
+    // a swinging foot clears the floor, it does not skim it
+    const clear = P.map((p, i) => { if (!p) return [0]; const a = P[Math.max(0, i - 1)] || p, b = P[Math.min(n - 1, i + 1)] || p, v = Math.hypot(b.x - a.x, b.z - a.z) * FPS / 2; return [on[i] ? 0 : .055 * ss(1.2, 3.5, v)]; });
+    smooth(n, i => clear[i], (i, v) => clear[i] = v, 2);
+    fr.forEach((f, i) => { if (!f) return; const lift = Math.max(0, rest - .012 + clear[i][0] - P[i].y); if (off[i].lengthSq() > 1e-7 || lift) { pl.set(f.pose); pl.leg(s, V(off[i].x, lift, off[i].z)); } });
   }
 }
 
@@ -73,12 +91,13 @@ export function bake(P, cast, span) {
       smooth(n, i => sw[i], (i, v) => sw[i][0] = v[0], 5);
       fr.forEach((f, i) => { if (goal[i]) { pl.set(f.pose); pl.settle(s, goal[i], sw[i][0], ss(0, 1, W[i][0])); } });
       for (const b of ARM) { const a = pl.i[s + b]; smooth(n, i => fr[i] && fr[i].pose.q[a].toArray(), (i, v) => fr[i].pose.q[a].fromArray(v), 1.6, true); }
+      calm(fr, n, ARM.map(b => pl.i[s + b]));
     }
     // the ball sits in the hand that carries it
     fr.forEach((f, i) => {
       if (!f || !R[i].ball) return; pl.set(f.pose);
       const h = f.log.filter(c => c.k === 'hold' && c.w > .5).map(c => { const g = pl.palm(c.s); return [c.w, g, c.ball]; }).filter(h => h[2].distanceTo(R[i].ball) < .02);
-      if (h.length) { const e = V(); let w = 0; for (const [a, g] of h) { e.addScaledVector(g.clone().sub(R[i].ball), a); w += a; } e.multiplyScalar(1 / w); if (e.length() > .16) e.setLength(.16); err[i] = e.multiplyScalar(ss(.5, 1, Math.max(...h.map(x => x[0])))).toArray(); }
+      if (h.length) { const e = V(); let w = 0; for (const [a, g] of h) { e.addScaledVector(g.clone().sub(R[i].ball), a); w += a; } e.multiplyScalar(1 / w); if (e.length() > .24) e.setLength(.24); err[i] = e.multiplyScalar(ss(.5, 1, Math.max(...h.map(x => x[0])))).toArray(); }
     });
   }
   smooth(n, i => err[i], (i, v) => err[i] = v, 1.8);

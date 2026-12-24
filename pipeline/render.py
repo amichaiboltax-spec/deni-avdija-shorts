@@ -132,7 +132,10 @@ def build_timeline(short: dict, takes: list[dict]) -> tuple[dict, np.ndarray]:
         frames = max(int(round(dur * FPS)), 6)
         play = sc.get("play") or infer_play(sc)
         n = used[play] = used.get(play, -1) + 1
-        scenes.append(dict(i=i, frames=frames, play=play, opt={**(v[n % len(v)] if (v := VARIANTS.get(play)) else {}), **(sc.get("play_opt") or {})},
+        opt = dict(sc.get("play_opt") or {})
+        if not opt.pop("real", False):   # a move taken from the game keeps its own shape
+            opt = {**(v[n % len(v)] if (v := VARIANTS.get(play)) else {}), **opt}
+        scenes.append(dict(i=i, frames=frames, play=play, opt=opt,
                            camera=n, bug=sc.get("bug"), kind=sc.get("visual_type", "moment"), energy=int(sc.get("energy") or 2),
                            text=sc.get("on_screen_text", ""), big=str(sc.get("big_number") or ""), cue=cue_time(play, take["words"], i == 0),
                            cuePass=next((a for a, _, t in take["words"] if re.search(r"מוסר|מסיר", t)), None) if play == "assist3" else None,
