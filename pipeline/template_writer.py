@@ -13,7 +13,7 @@ import re
 import zlib
 
 import config
-from pipeline import plays
+from pipeline import length, plays
 
 TEAMS_HE = {
     "ATL": "אטלנטה", "BOS": "בוסטון", "BKN": "ברוקלין", "CHA": "שארלוט", "CHI": "שיקגו",
@@ -308,6 +308,20 @@ def _filter_news(game: dict) -> list[dict]:
 
 # ---------------------------------------------------------------- main
 def write_short(facts: dict) -> dict:
+    """The script for a video of length.TOTAL seconds: as many clutch plays as fit, then the best other lines."""
+    for n in (4, 3, 2, 1):
+        short = _write(facts, n)
+        if length.spoken_time(short["scenes"]) <= length.TOTAL - length.OUTRO + 2:
+            break
+    return short
+
+
+def _optional(sc: dict, weight: float, group: str = "") -> dict:
+    """A line that may be left out when the time is short; the higher the weight, the later it goes."""
+    return {**sc, "w": weight, **({"grp": group} if group else {})}
+
+
+def _write(facts: dict, max_clutch: int) -> dict:
     g = facts["game"]
     st = g["stats"]
     last = config.PLAYER_NAME.split()[-1]
@@ -328,7 +342,7 @@ def write_short(facts: dict) -> dict:
     score_vo = f"{num(me['score'])} מול {num(opp['score'])}"
     S = []
     ot = periods > 4
-    clutch = clutch_plays(g)
+    clutch = clutch_plays(g, max_clutch)
     near = sum(v >= 10 for v in (p, r, a)) == 2 and min(p, r, a) in (8, 9)
 
     # 1. HOOK: the numbers, shouted
@@ -379,6 +393,7 @@ def write_short(facts: dict) -> dict:
 
     # 3. SHOOTING
     ftm, fta = map(int, st["ft"].split("/"))
+    mark = len(S)
     fg_vo = f"{num(fgm)} מתוך {num(fga)} מהשדה"
     if fta >= 4 and ftm == fta:
         S.append(_scene(f"הוא קולע {fg_vo}!", f"{fgm}/{fga} מהשדה", "stat", f"{fgm}/{fga}", beat="plant", play="layup", energy=2))
@@ -396,7 +411,17 @@ def write_short(facts: dict) -> dict:
         S.append(_scene(f"הוא קולע {fg_vo}{', ולא מפסיק לתקוף' if fga >= 10 else ''}!", f"{fgm}/{fga} מהשדה", "stat", f"{fgm}/{fga}",
                         beat="plant", play="layup", energy=2))
 
+    said = " ".join(x["voiceover"] for x in S)
+    if tpa >= 3 and "לשלוש" not in said:
+        S.append(_optional(_scene(f"ומחוץ לקשת? {num(tpm)} מתוך {num(tpa)}!", f"{tpm}/{tpa} לשלוש", "stat", f"{tpm}/{tpa}", beat="plant",
+                                  play="three", energy=2, **({} if tpm else {"miss": True})), 3))
+    if fta >= 2 and "העונשין" not in said:
+        S.append(_optional(_scene(f"ומקו העונשין? {num(ftm)} מתוך {num(fta)}!", f"{ftm}/{fta} מהקו", "stat", f"{ftm}/{fta}", beat="plant",
+                                  play="ft", energy=2), 2))
+    S[mark:] = [x if x.get("w") else _optional(x, 4) for x in S[mark:]]
+
     # 4. BOARDS and ASSISTS
+    mark = len(S)
     if r >= 5:
         double = " דאבל דאבל!" if r >= 10 and sum(v >= 10 for v in (p, r, a)) == 2 else ""
         S.append(_scene(f"{_pick(['כדור חוזר מהטבעת? שלו!', 'מי לוקח את הכדור מתחת לסל? הוא!', 'הכדור קופץ מהטבעת? הוא כבר שם!'], g)} {REB(r)}!{double}", f"{r} ריבאונדים", "stat", r, beat="rival",
@@ -413,6 +438,27 @@ def write_short(facts: dict) -> dict:
         S.append(_scene(f"ובהגנה? {first}!", "נועל את ההגנה", "stat", "", beat="rival", play=kind, energy=2))
         if n1 and n2:
             S.append(_scene(f"ועוד {second}! לא היום!", "לא היום!", "stat", "", beat="rival", play="block" if kind == "steal" else "steal", energy=3))
+    S[mark:] = [_optional(x, 3, "defense") if x["play"] in ("steal", "block") else _optional(x, 12 if angle == {"rebound": "boards", "assist": "playmaker"}.get(x["play"]) else 5)
+                for x in S[mark:]]   # the number the title is about always stays
+    few = [w for w, n, lim in ((REB(r), r, 5), (AST(a), a, 3)) if 0 < n < lim]
+    if few:   # small numbers, but they are his
+        few_txt = " + ".join(f"{n} {w}" if n > 1 else f"{w[:-2]} אחד" for w, n, lim in (("ריבאונדים", r, 5), ("אסיסטים", a, 3)) if 0 < n < lim)
+        S.append(_optional(_scene(f"{'והוא מוסיף' if p else 'ויש לו'} גם {' ו'.join(few)}!", few_txt, "stat", beat="rival", play="rebound" if 0 < r < 5 else "assist", energy=2), 3))
+
+    # the story of the game itself, from the score by quarters ("per": its place between the plays)
+    mark = len(S)
+    q1, q2 = me.get("quarters") or [], opp.get("quarters") or []
+    if len(q1) == len(q2) >= 4 and sum(q1) == me["score"] and sum(q2) == opp["score"]:
+        k = max(range(4), key=lambda i: abs(q1[i] - q2[i]))
+        hi, lo, team = (q1[k], q2[k], me_he) if q1[k] > q2[k] else (q2[k], q1[k], opp_he)
+        if hi - lo >= 8:
+            S.append(_optional(_scene(f"הרבע הכי חד צדדי? {QUARTERS[k + 1].split()[1]}! {num(hi)} מול {num(lo)} {to(team)}!", QUARTERS[k + 1], "stat", f"{hi}-{lo}",
+                                      beat="rival", play="cross", energy=2), 3.5))
+            S[-1]["per"] = k + 1.5
+        h1, h2 = sum(q1[:2]), sum(q2[:2])
+        S.append(_optional(_scene("ובמחצית? " + (f"שוויון, {num(h1)} {num(h2)}!" if h1 == h2 else f"{num(max(h1, h2))} מול {num(min(h1, h2))} {to(me_he if h1 > h2 else opp_he)}!"),
+                                  "במחצית", "stat", f"{max(h1, h2)}-{min(h1, h2)}", beat="rival", play="arena", energy=2), 2.5))
+        S[-1]["per"] = 2.6
 
     # 5. DRAMA: overtime, then the real clutch plays in order (or the best plays of the night)
     def overtime():
@@ -421,7 +467,24 @@ def write_short(facts: dict) -> dict:
         if tie:
             S[-1]["bug"] = {"a0": tie, "b0": tie, "a": tie, "b": tie, "clock": None, "period": "תיקו"}
 
+    def other_plays(allowed) -> None:
+        """More plays of the night, in order; the first two different ones matter most."""
+        kinds = []
+        for hp in g.get("highlight_plays", []):
+            d = describe_play(hp, last) if allowed(hp) else None
+            if not d or kinds.count(d[1]) >= 2:
+                continue
+            new = d[1] not in kinds and d[1] not in {x["on_screen_text"] for x in S}
+            pl = {"דאנק": "dunk", "שלשה": "three", "חדירה": "layup", "חטיפה": "steal", "חסימה": "block", "קליעה": "three"}
+            S.append(_optional(_scene(d[0].rstrip(".") + "!", d[1], "moment", beat="turn", energy=3,
+                                      play="assist3" if d[1] == "אסיסט לשלשה" else pl.get(d[1], "assist"),
+                                      **({"dist": 4.6} if d[1] == "קליעה" else {})), 6 if new and len(set(kinds)) < 2 else 2.5))
+            S[-1]["per"], S[-1]["src"], S[-1]["when"] = hp.get("period") or 0, hp, _clock_phrase(hp.get("period"), hp.get("clock"))
+            kinds.append(d[1])
+        S[mark:] = sorted(S[mark:], key=lambda x: x["per"])
+
     if clutch:
+        other_plays(lambda hp: (hp.get("period") or 0) < periods and hp["text"] not in {c["src"]["text"] for c in clutch})
         if ot:
             overtime()
         for i, c in enumerate(clutch):
@@ -434,29 +497,16 @@ def write_short(facts: dict) -> dict:
                             energy=3, **({"dist": 4.6} if play == "mid" else {})))
             S[-1]["bug"], S[-1]["src"] = c["bug"], c["src"]
     else:
-        used, said = 0, ""
-        for hp in g.get("highlight_plays", []):
-            d = describe_play(hp, last)
-            if d and used < 2 and d[1] not in {x["on_screen_text"] for x in S}:
-                when = _clock_phrase(hp.get("period"), hp.get("clock"))
-                if when and when == said and when in QUARTERS.values():   # not the same opening twice in a row
-                    d = (d[0].replace(when, "ועוד באותו רבע", 1), d[1])
-                said = when
-                pl = {"דאנק": "dunk", "שלשה": "three", "חדירה": "layup", "חטיפה": "steal", "חסימה": "block", "קליעה": "three"}
-                S.append(_scene(d[0].rstrip(".") + "!", d[1], "moment", beat="turn", energy=3,
-                                play="assist3" if d[1] == "אסיסט לשלשה" else pl.get(d[1], "assist"),
-                                **({"dist": 4.6} if d[1] == "קליעה" else {})))
-                S[-1]["src"] = hp
-                used += 1
+        other_plays(lambda hp: True)
         if ot:   # it goes between the plays before it and the plays in it
-            k = next((i for i, x in enumerate(S) if (x.get("src") or {}).get("period", 0) > 4), len(S))
+            k = next((i for i, x in enumerate(S) if i >= mark and (x.get("src") or {}).get("period", 0) > 4), len(S))
             overtime()
             S.insert(k, S.pop())
 
     # 6. REVEAL: plus-minus + household comparison
     if pm_val >= 5 and angle != "quiet_plus":   # there it already opened the video
-        S.append(_scene(f"{_pick(['ותקשיבו לזה:', 'ועכשיו שימו לב:', 'ויש עוד מספר:'], g, 2)} כש{NICK} היה על הפרקט, {me_he} הייתה בפלוס {num(pm_val)}!",
-                        f"כש{NICK} על הפרקט", "stat", f"{pm_val:+d}", beat="reveal", play="cross", energy=2))
+        S.append(_optional(_scene(f"{_pick(['ותקשיבו לזה:', 'ועכשיו שימו לב:', 'ויש עוד מספר:'], g, 2)} כש{NICK} היה על הפרקט, {me_he} הייתה בפלוס {num(pm_val)}!",
+                        f"כש{NICK} על הפרקט", "stat", f"{pm_val:+d}", beat="reveal", play="cross", energy=2), 4))
     comp = angle if angle in ("defense", "cold_loss", "role_loss") or angle.startswith("quiet") else "tough_loss" if not won else "near_triple" if near else angle
     comp_vo, comp_txt = _pick(COMPARISONS[comp], g)
     S.append(_scene(comp_vo, comp_txt, "comparison", camera="pan_right", beat="reveal", energy=2,
@@ -474,8 +524,21 @@ def write_short(facts: dict) -> dict:
         end, txt = (f"אבל ההופעה של הלילה? של {NICK}!", "ההופעה של הלילה") if big else (f"לילה גדול של {NICK}, והפעם זה לא הספיק!" if p >= 20 else "הפעם זה לא הספיק!", "לא הספיק")
         S.append(_scene(f"סיום! {num(opp['score'])} {num(me['score'])} {to(opp_he)}. {end}", txt, "scoreboard", camera="static",
                         beat="payoff", energy=3, **({"play": "dunk", "replay": True} if big else {"play": "hero"})))
+    rec = re.fullmatch(r"(\d+)-(\d+)", me.get("record") or "")
+    if rec:
+        S.append(_optional(_scene(f"{me_he} עומדת עכשיו על {count(int(rec[1]), 'ניצחונות', False, 'ניצחון')} ו{count(int(rec[2]), 'הפסדים', False, 'הפסד')}!",
+                                  f"המאזן של {me_he}", "stat", f"{rec[1]}-{rec[2]}", beat="payoff", play="hero", energy=2), 2))
+    S.append(_optional(_scene(f"ואיזה ציון אתם נותנים ל{NICK}? תכתבו בתגובות!", "איזה ציון הוא מקבל?", "moment", beat="cta", energy=2,
+                              **({"play": "layup", "replay": True} if fgm else {"play": "hero"})), 3))
     S.append(_scene("תעשו מנוי, המשחק הבא כבר בדרך!", "המשחק הבא בדרך", "cta", camera="static", beat="cta",
                     play="celebrate" if won else "hero", energy=2))
+    S = length.choose(S)
+    for x, y in zip(S, S[1:]):   # not the same opening twice in a row
+        if y.get("when") in QUARTERS.values() and x.get("when") == y["when"]:
+            y["voiceover"] = y["voiceover"].replace(y["when"], "ועוד באותו רבע" if "ברבע" in x["voiceover"] else "ושוב, באותו רבע", 1)
+            x["grp"] = y["grp"] = y["when"]   # the second line makes no sense without the first
+    for x in S:
+        x.pop("when", None), x.pop("per", None)
     plays.assign(S, g, config.PLAYER_NAME)   # every scene shows a move from this very game
     for i, s in enumerate(S, 1):
         s["id"] = i

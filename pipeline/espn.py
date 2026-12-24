@@ -165,6 +165,7 @@ def build_game(ev: dict, summary: dict, player: Player) -> dict:
             "color": c["team"].get("color"), "alternate_color": c["team"].get("alternateColor"),
             "home_away": c.get("homeAway"), "score": int(c.get("score") or 0),
             "winner": c.get("winner", False),
+            "quarters": [int(q["displayValue"]) for q in c.get("linescores") or [] if str(q.get("displayValue")).isdigit()],
             "record": next((r.get("summary") for r in c.get("record", []) if r.get("type") in ("total", None)), None),
         })
     mine = next(t for t in teams if t["abbr"] == team.get("abbreviation"))

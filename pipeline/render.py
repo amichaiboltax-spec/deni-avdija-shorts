@@ -24,11 +24,11 @@ from pathlib import Path
 import numpy as np
 
 import config
-from pipeline import sound, tts
+from pipeline import length, sound, tts
 
 W, H, FPS = config.WIDTH, config.HEIGHT, config.FPS
 ENGINE = config.ROOT / "engine"
-GAP, OUTRO = 0.0, 1.3   # seconds of air between lines, and after the last one
+GAP, OUTRO = 0.0, length.OUTRO   # seconds of air between lines, and after the last one (length.fit gives its own)
 
 # the word on which the finish has to land, per play
 CUES = {
@@ -148,12 +148,13 @@ def cut_scene(base: dict, cuts: list[dict], words: list, used: dict) -> list[dic
     return out
 
 
-def build_timeline(short: dict, takes: list[dict]) -> tuple[dict, np.ndarray]:
+def build_timeline(short: dict, takes: list[dict], gaps: list[float] | None = None) -> tuple[dict, np.ndarray]:
     """Engine config + the narration on the frame grid."""
-    scenes, used, voice, f0 = [], {}, [], 0
+    scenes, used, voice, f0, end = [], {}, [], 0, 0.0
+    gaps = gaps or [GAP] * (len(takes) - 1) + [OUTRO]
     for i, (sc, take) in enumerate(zip(short["scenes"], takes)):
-        dur = len(take["y"]) / tts.SR + (OUTRO if i == len(takes) - 1 else GAP)
-        frames = max(int(round(dur * FPS)), 6)
+        end += len(take["y"]) / tts.SR + gaps[i]
+        frames = max(int(round(end * FPS)) - f0, 6)   # on the running total, so the rounding does not add up
         play = sc.get("play") or infer_play(sc)
         n = used[play] = used.get(play, -1) + 1
         opt = dict(sc.get("play_opt") or {})
@@ -259,7 +260,10 @@ def render(short: dict, out_dir: Path, music: Path | None = None) -> dict:
     ensure_font()
     takes, voice_name = tts.narrate(short["scenes"])
     print(f"  voice: {voice_name}")
-    cfg, voice = build_timeline(short, takes)
+    gaps = None
+    if short.get("game"):
+        short["scenes"], takes, gaps = length.fit(short["scenes"], takes, tts.SR, tts._tempo)
+    cfg, voice = build_timeline(short, takes, gaps)
     (out_dir / "timeline.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding="utf-8")
 
     st = Stage(cfg)

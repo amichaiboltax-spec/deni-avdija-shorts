@@ -71,12 +71,12 @@ FORMULA: one strange/surprising thing happened, people doubted it, it got bigger
 - One household comparison that explains the mechanism (e.g. "זה כמו...").
 - Link beats with consequence words (אבל, אז, עד ש, באותו רגע), never "ואז" chains.
 - A small joke every 8-10 seconds (a face, a sign, a caption).
-- LENGTH: 45-60 seconds of narration = 120-165 Hebrew words, 12-16 sentences mixing long lines and short jabs.
+- LENGTH: the video is exactly 45 seconds = 95-110 Hebrew words, 9-12 sentences mixing long lines and short jabs.
 - VOICE: a fired-up play-by-play announcer. Short bursts, a question and its answer, "..." before a finish and "!" on it.
 - Natural spoken Hebrew, TTS-friendly: write numbers as words when they are spoken ("שלושים ושתיים נקודות"), no abbreviations, no English inside the voice-over except names that TTS reads well.
 - ENDING: the punch line, then ONE short call to action of at most 6 words (e.g. "תעשו מנוי, מחר יש עוד משחק."). The CTA is the last scene, max 2.5 s.
 
-SCENES: a new scene every 2-4 seconds (so ~16-22 scenes). For each scene give:
+SCENES: a new scene every 2-4 seconds (so ~11-15 scenes). For each scene give:
 voiceover (the exact narration slice; all voiceovers concatenated = full_text), on_screen_text (1-5 words of Hebrew, a fact or a joke sign),
 visual_type (one of {VISUAL_TYPES}), visual (what is drawn, in Hebrew), big_number (a stat to show huge, e.g. "32", "7/9", or ""),
 camera, face and image_prompt (not used by the 3D engine, keep them short),
