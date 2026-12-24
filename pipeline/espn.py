@@ -138,8 +138,9 @@ def _player_plays(summary: dict, name: str) -> list[dict]:
 
 def _pick_highlights(plays: list[dict], n: int = 6) -> list[dict]:
     def score(p):
-        t = p["text"].lower()
-        s = sum(w in t for w in HIGHLIGHT_WORDS) * 2
+        t = f"{p['type']} {p['text']}".lower()   # the kind of shot is often only in the type
+        s = -9 if re.search(r"turnover|misses|foul|rebound", t) and " blocks " not in t else 0   # nothing to show
+        s += sum(w in t for w in HIGHLIGHT_WORDS) * 2
         s += 3 if (p["period"] or 0) >= 4 else 0
         s += 1 if p["scoring"] else 0
         return s
