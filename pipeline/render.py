@@ -83,10 +83,12 @@ def theme(game: dict | None) -> dict:
     home = b if away and _lum(b) > .03 and _lum(b) < .5 else a   # an away game is played in the other team's colours
     crowd = home * .72
     city = lambda t: re.sub(r"\s+\S+$", "", (g.get(t) or {}).get("name") or "").upper()
+    who, jersey = getattr(config, "PLAYER_NAME_HE", "דני אבדיה"), config.PLAYER_JERSEY
+    label, model = f"{who} {jersey}", (getattr(getattr(config, "PLAYER", None), "look", None) or {}).get("model", "hero")
     host, words = city("opponent" if away else "team").replace(" TRAIL", ""), {}
     if home is b and host:
-        words = dict(ribbon=[host, "דני אבדיה 8", host, "LIVE"], floorText=host, centre=host[:1])
-    return dict(jersey=_hex(a), trim=_hex(trim(a, a2)), ink=ink(a), number=config.PLAYER_JERSEY, name=config.PLAYER_NAME.split()[-1].upper(), word="",
+        words = dict(ribbon=[host, label, host, "LIVE"], floorText=host, centre=host[:1])
+    return dict(jersey=_hex(a), trim=_hex(trim(a, a2)), ink=ink(a), who=who, label=label, model=model, number=jersey, name=config.PLAYER_NAME.split()[-1].upper(), word="",
                 rival=_hex(b), rivalTrim=_hex(trim(b, b2)), rivalInk=ink(b), paint=_hex(home * .85), home=_hex(home), **words,
                 crowd1=",".join(f"{x:.3f}" for x in crowd ** 2.0), rimA="#ffb27a")
 

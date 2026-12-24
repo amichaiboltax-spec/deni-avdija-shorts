@@ -20,14 +20,14 @@ window.init = async (config) => {
   R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.02;
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(45, W / H, .08, 90);
   const T = cfg.theme; arena = new Arena(scene, R, T, k);
-  const [hero, rival, mv] = await Promise.all([loadBin('hero'), loadBin('rival'), loadBin('moves')]);
+  const [hero, rival, mv] = await Promise.all([loadBin(cfg.theme.model || 'hero'), loadBin('rival'), loadBin('moves')]), extra = cfg.theme.model && cfg.theme.model !== 'hero' ? await loadBin('hero') : hero;
   const moves = new Moves(mv);
   const rv = { jersey: T.rival, trim: T.rivalTrim, ink: T.rivalInk, word: '' };
   cast = {
     hero: new Player(hero, moves, { jersey: T.jersey, trim: T.trim, ink: T.ink, num: T.number, name: T.name, word: T.word }, scene),
     mate: new Player(rival, moves, { jersey: T.jersey, trim: T.trim, ink: T.ink, num: '24', name: '', word: T.word }, scene),
     riv1: new Player(rival, moves, { ...rv, num: '11', skin: '#ffffff' }, scene),
-    riv2: new Player(hero, moves, { ...rv, num: '32', skin: '#e2c3ae', hair: '#c08a55' }, scene),
+    riv2: new Player(extra, moves, { ...rv, num: '32', skin: '#e2c3ae', hair: '#c08a55' }, scene),
   };
   stage = new Stage(moves, arena, cast);
   // small light studio for reflections on skin, ball and rim

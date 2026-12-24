@@ -46,9 +46,9 @@ function courtTexture(col, floorText, centre) {
   const mid = BASE - 14.325; g.beginPath(); g.moveTo(X(-7.62), Z(mid)); g.lineTo(X(7.62), Z(mid)); g.stroke();
   g.save(); g.globalAlpha = .9; g.fillStyle = col; g.beginPath(); g.arc(X(0), Z(mid), 1.83 * S, 0, 7); g.fill(); g.restore();
   g.beginPath(); g.arc(X(0), Z(mid), 1.83 * S, 0, 7); g.stroke();
-  g.save(); g.translate(X(0), Z(mid)); g.fillStyle = '#fff'; g.font = '900 230px Heebo'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(centre ?? '8', 0, 14); g.restore();
+  g.save(); g.translate(X(0), Z(mid)); g.fillStyle = '#fff'; g.font = '900 230px Heebo'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(centre, 0, 14); g.restore();
   g.save(); g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '900 78px Heebo'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.translate(X(0), Z(BASE + 0.75)); g.rotate(Math.PI); g.fillText(floorText ?? 'דני אבדיה', 0, 0); g.restore();
+  g.translate(X(0), Z(BASE + 0.75)); g.rotate(Math.PI); g.fillText(floorText, 0, 0); g.restore();
   return { t: tex(c), Wm, Hm, cz: -Z0 + Hm / 2 };
 }
 
@@ -66,7 +66,7 @@ export class Arena {
   }
   jumboLayer(sharp) { this.jumboM.color.setScalar(sharp ? 1 : .13); this.jumboG.traverse(o => o.layers.set(sharp ? 0 : 1)); }
   floor(theme) {
-    const { t, Wm, Hm, cz } = courtTexture(theme.paint, theme.floorText, theme.centre);
+    const { t, Wm, Hm, cz } = courtTexture(theme.paint, theme.floorText || theme.who, theme.centre || theme.number);
     this.rt = new THREE.WebGLRenderTarget(270, 480, { samples: 0 });
     this.rt.texture.minFilter = this.rt.texture.magFilter = THREE.LinearFilter;
     const m = new THREE.MeshLambertMaterial({ map: t });
@@ -223,7 +223,7 @@ export class Arena {
     // LED ribbon around the court
     const [c, g] = canvas(4096, 128); this.rib = { c, g, t: tex(c) }; this.rib.t.wrapS = THREE.RepeatWrapping;
     g.fillStyle = theme.home || theme.jersey; g.fillRect(0, 0, 4096, 128); g.fillStyle = '#fff'; g.font = '900 92px Heebo'; g.textBaseline = 'middle';
-    const words = theme.ribbon || ['דני אבדיה', '8', 'יאללה דני', '8']; let x = 60, k = 0; while (x < 3900) { const w = words[k++ % words.length]; g.fillText(w, x, 68); x += g.measureText(w).width + 130; }
+    const words = theme.ribbon || [theme.who, theme.number]; let x = 60, k = 0; while (x < 3900) { const w = words[k++ % words.length]; g.fillText(w, x, 68); x += g.measureText(w).width + 130; }
     const mk = (w, h, px, py, pz, ry, rep) => { const t = this.rib.t.clone(); t.repeat.set(rep, 1); t.needsUpdate = true; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: '#bbb' })); m.position.set(px, py, pz); m.rotation.y = ry; this.scene.add(m); (this.ribbons ||= []).push(t); };
     mk(26, .75, 0, .42, 4.85, Math.PI, 1.1); for (const s of [-1, 1]) mk(36, .75, s * 9.65, .42, -12.5, -s * Math.PI / 2, 1.5);
     mk(30, .7, 0, 5.0, 13.4, Math.PI, 1.2); for (const s of [-1, 1]) mk(40, .7, s * 18.2, 5.0, -13, -s * Math.PI / 2, 1.6);

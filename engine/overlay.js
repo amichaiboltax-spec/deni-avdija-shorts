@@ -111,5 +111,5 @@ export function jumbo(g, w, h, cfg, sa = cfg.game?.a?.score, sb = cfg.game?.b?.s
   const G = cfg.game || {}; const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#101a44'); gr.addColorStop(1, '#070a18'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.textBaseline = 'middle'; g.textAlign = 'center';
   if (G.a) { g.fillStyle = G.a.color; g.fillRect(0, 0, w / 2 - 6, 150); g.fillStyle = G.b.color; g.fillRect(w / 2 + 6, 0, w / 2 - 6, 150); g.fillStyle = '#fff'; g.direction = 'ltr'; g.font = F(120); g.fillText(G.a.abbr, w / 4, 84); g.fillText(G.b.abbr, w * .75, 84);
     g.font = F(250); g.fillStyle = '#ffd34d'; g.fillText(sa, w / 4, 330); g.fillText(sb, w * .75, 330); }
-  g.direction = 'rtl'; g.fillStyle = cfg.theme.jersey; g.fillRect(0, h - 130, w, 130); g.fillStyle = '#fff'; g.font = F(92); g.fillText('דני אבדיה  8', w / 2, h - 60);
+  g.direction = 'rtl'; g.fillStyle = cfg.theme.jersey; g.fillRect(0, h - 130, w, 130); g.fillStyle = '#fff'; g.font = F(92); g.fillText(cfg.theme.label, w / 2, h - 60);
 }
