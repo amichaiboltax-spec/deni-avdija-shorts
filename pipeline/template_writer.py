@@ -135,9 +135,9 @@ def describe_play(p: dict, last: str) -> tuple[str, str] | None:
             return f"{when}, {NICK} מרים מחוץ לקשת, ושלשה.", "שלשה"
         if "free throw" in t:
             return None
-        if "layup" in t.lower() or "driving" in t.lower():
+        if "layup" in t.lower():
             return f"{when}, {NICK} חודר עד הסל ומניח.", "חדירה"
-        return f"{when}, {NICK} קולע {'מחצי מרחק' if _feet(t) >= 10 else 'מקרוב'}.", "קליעה"
+        return f"{when}, {NICK} קולע{'' if not _feet(t) else ' מחצי מרחק' if _feet(t) >= 10 else ' מקרוב'}.", "קליעה"
     return None
 
 
@@ -236,7 +236,7 @@ def _margin_call(mine: int, theirs: int) -> str:
     d = mine - theirs
     if d == 0:
         return "שוויון!"
-    n = {1: "אחת", 2: "שתיים"}.get(abs(d), num(abs(d)))
+    n = {1: "נקודה", 2: "שתיים"}.get(abs(d), num(abs(d)))
     return f"{'יתרון' if d > 0 else 'פיגור'} {n}!"
 
 
@@ -272,7 +272,7 @@ def clutch_plays(g: dict, limit: int = 4) -> list[dict]:
             elif board is not None and board - sec <= 3:
                 item = (f"{NICK} קוטף ריבאונד בהתקפה", "ומחזיר פנימה!", "ריבאונד וסל", "putback")
             elif "layup" in low:
-                item = (f"{NICK} שוב חודר", "ושוב בפנים!", "חדירה וסל", "layup")
+                item = (f"{NICK} שוב חודר", "ושוב בפנים!", "חדירה וסל", "layup") if any(o["item"][3] in ("layup", "dunk") for o in out) else (f"{NICK} חודר", "בפנים!", "חדירה וסל", "layup")
             else:
                 item = (f"{NICK} זורק", "בפנים!", "קליעה גדולה", "mid")
         elif f"({name} steals)" in t:
@@ -316,7 +316,7 @@ def write_short(facts: dict) -> dict:
     me_he = TEAMS_HE.get(me["abbr"], me["name"])
     when_utc = dt.datetime.fromisoformat(g["date_utc"].replace("Z", "+00:00"))
     day = WEEKDAYS[(when_utc - dt.timedelta(hours=5)).weekday()]
-    where = f"בחוץ, אצל {opp_he}" if me["home_away"] == "away" else f"בבית, מול {opp_he}"
+    where = f"מול {opp_he}" if g.get("neutral_site") else f"בחוץ, אצל {opp_he}" if me["home_away"] == "away" else f"בבית, מול {opp_he}"
     angle = _angle(st, won)
     pm_val = _plus_minus(st)
     periods = g.get("periods") or max([x.get("period") or 0 for x in g.get("all_player_plays", [])] or [4])
@@ -338,7 +338,7 @@ def write_short(facts: dict) -> dict:
                         beat="hook", play="three", energy=3, miss=True))
     elif not won and p >= 15:
         S.append(_scene(f"{' '.join([PTS(p) + '!'] + [REB(r) + '!'] * (r >= 3) + [AST(a) + '!'] * (a >= 3))} ו{ME} עדיין הולך הביתה בלי ניצחון!",
-                        "ענק. ולא הספיק.", "hook", p, beat="hook", play="dunk", energy=3))
+                        "ענק. ולא הספיק." if p >= 20 else "לא הספיק", "hook", p, beat="hook", play="dunk", energy=3))
     elif p >= 20:
         S.append(_scene(f"{PTS(p)}! {ME} פשוט השתולל הלילה, ו{to(opp_he)} לא הייתה תשובה!",
                         f"{p} נקודות", "hook", p, beat="hook", play="dunk", energy=3))
@@ -422,7 +422,7 @@ def write_short(facts: dict) -> dict:
         for i, c in enumerate(clutch):
             lead, bang, txt, play = c["item"]
             when_c = _time_call(c["sec"]) if i == 0 or clutch[i - 1]["sec"] - c["sec"] >= 4 else "ומיד אחר כך"
-            if i:
+            if i and "שניות" in when_c:
                 when_c = when_c.replace(" לסיום", "")
             S.append(_scene(f"{when_c}, {lead}... {bang} {_margin_call(c['mine'], c['theirs'])}", txt, "moment",
                             beat="turn", play="three" if play == "mid" else play,
@@ -439,8 +439,10 @@ def write_short(facts: dict) -> dict:
                                 **({"dist": 4.6} if d[1] == "קליעה" else {})))
                 S[-1]["src"] = hp
                 used += 1
-        if ot:   # these plays came before it
+        if ot:   # it goes between the plays before it and the plays in it
+            k = next((i for i, x in enumerate(S) if (x.get("src") or {}).get("period", 0) > 4), len(S))
             overtime()
+            S.insert(k, S.pop())
 
     # 6. REVEAL: plus-minus + household comparison
     if pm_val >= 5 and angle != "quiet_plus":   # there it already opened the video
@@ -452,7 +454,9 @@ def write_short(facts: dict) -> dict:
                     **({"play": "hero"} if won or angle in ("defense", "role_loss") else {"play": "three", "miss": True, "ang": -0.5})))
 
     # 7. PAYOFF + CTA. "His night" is only said when the numbers carry it
-    big = (p >= 20 or sum(v >= 10 for v in (p, r, a)) == 3) and (won or opp["score"] - me["score"] < 15)
+    tops = [int(x["value"]) for x in g.get("game_leaders") or [] if x.get("category") == "Points" and str(x.get("value")).isdigit()]
+    led = p >= 20 and bool(tops) and p >= max(tops)
+    big = (led or sum(v >= 10 for v in (p, r, a)) == 3) and (won or opp["score"] - me["score"] < 15)
     if won:
         end = f"והלילה הזה? כולו של {NICK}!" if big else "וגם ערב שקט נגמר בחיוך!" if angle == "quiet_win" else f"וגם ל{NICK} יש חלק בזה!"
         S.append(_scene(f"סיום! {score_vo}, ניצחון {to(me_he)}! {end}", "ניצחון!", "scoreboard",

@@ -22,14 +22,13 @@ ACTION = re.compile("טביע|שלשה|חטיפ|חוטף|חסימ|חוסם|מו�
 SCHEMA = {
     "type": "object",
     "properties": {
-        "title": {"type": "string"},
         "scenes": {"type": "array", "items": {
             "type": "object",
             "properties": {"id": {"type": "integer"}, "voiceover": {"type": "string"},
                            "on_screen_text": {"type": "string"}},
             "required": ["id", "voiceover", "on_screen_text"]}},
     },
-    "required": ["title", "scenes"],
+    "required": ["scenes"],
 }
 
 SYSTEM = f"""אתה עורך תסריטים של סרטוני Shorts ויראליים בעברית על {config.PLAYER_NAME_HE}.
@@ -41,8 +40,7 @@ SYSTEM = f"""אתה עורך תסריטים של סרטוני Shorts ויראל�
 - לקרוא לשחקן בדיוק כמו בשורה המקורית ({config.PLAYER_NAME_HE} או {config.PLAYER.nick_he}), בלי כינויים אחרים.
 - לשמור על "תבינו:" איפה שהוא מופיע, ועל משפט הסיום והקריאה לפעולה.
 - התאמת מין ומספר בעברית (שתים עשרה נקודות, שנים עשר ריבאונדים).
-- on_screen_text: עד 5 מילים, ספרות מותרות, אותם מספרים בלבד.
-- כותרת: 4 עד 8 מילים, בלי אימוג'י, מציגה את התעלומה ולא את התשובה."""
+- on_screen_text: עד 5 מילים, ספרות מותרות, אותם מספרים בלבד."""
 
 
 def _facts(text: str) -> tuple[set, set]:
@@ -60,7 +58,7 @@ def _names(text: str) -> set[str]:
 def polish(short: dict) -> dict:
     src = [{"id": s["id"], "voiceover": s["voiceover"], "on_screen_text": s["on_screen_text"]}
            for s in short["scenes"]]
-    out = gemini_client.structured(SYSTEM, json.dumps({"title": short["title"], "scenes": src},
+    out = gemini_client.structured(SYSTEM, json.dumps({"scenes": src},
                                                       ensure_ascii=False, indent=1), SCHEMA)
     by_id = {s.get("id"): s for s in out.get("scenes", [])}
     kept = 0
@@ -78,10 +76,7 @@ def polish(short: dict) -> dict:
         if ok:
             s["voiceover"], s["on_screen_text"] = vo, txt or s["on_screen_text"]
             kept += 1
-    title = (out.get("title") or "").replace("#Shorts", "").strip()
-    if 3 <= len(title.split()) <= 9 and not re.search(r"\d", title) and _names(title) == _names(short["title"]):
-        short["title_options"] = [title] + short.get("title_options", [])
-        short["title"] = title + " #Shorts"
+    # the title stays the template's: a free rewrite cannot be checked against the facts
     short["script"]["full_text"] = " ".join(s["voiceover"] for s in short["scenes"])
     short["writer"] = f"template+gemini-polish ({kept}/{len(short['scenes'])} scenes rewritten)"
     return short

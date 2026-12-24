@@ -74,6 +74,8 @@ def _played(hit) -> bool:
 
 def get_game(event_id: str, player: Player) -> dict:
     summary = _get(SUMMARY, event=event_id)
+    if not summary["header"]["competitions"][0].get("status", {}).get("type", {}).get("completed"):
+        raise SystemExit(f"Game {event_id} is not over yet.")
     if not _played(_find_player(summary, player)):
         raise SystemExit(f"{player.name} did not play in game {event_id}.")
     comp = summary["header"]["competitions"][0]
@@ -183,6 +185,7 @@ def build_game(ev: dict, summary: dict, player: Player) -> dict:
     return {
         "event_id": ev["id"],
         "periods": periods,
+        "neutral_site": bool(comp.get("neutralSite")),
         "overtime": periods > 4,
         "recap": {"headline": art.get("headline"), "text": story[:6000]} if story else None,
         "date_utc": ev.get("date") or comp.get("date"),

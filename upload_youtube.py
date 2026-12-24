@@ -107,7 +107,7 @@ def upload(video: Path, meta: dict, privacy: str | None = None, thumbnail: Path 
     response, attempt = None, 0
     while response is None:
         try:
-            status, response = request.next_chunk()
+            status, response = request.next_chunk(num_retries=5)   # also covers a dropped connection
             if status:
                 print(f"  upload {int(status.progress() * 100)}%")
         except HttpError as e:

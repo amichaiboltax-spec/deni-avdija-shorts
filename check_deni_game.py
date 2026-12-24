@@ -67,6 +67,8 @@ def main() -> int:
               f"{s['assists']} ast in {s['minutes']} min" + (" | already has a video, use --force to redo" if done else ""))
         if not done:
             pending.append(game)
+    if a.force:
+        pending = pending[-1:]   # only the newest one, not everything of the last days
     if not games:
         print(f"{config.PLAYER_NAME} did not play in the last {a.lookback} hours. Nothing to do.")
     if a.check_only:
