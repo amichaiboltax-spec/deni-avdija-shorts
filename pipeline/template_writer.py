@@ -458,11 +458,11 @@ def write_short(facts: dict) -> dict:
     led = p >= 20 and bool(tops) and p >= max(tops)
     big = (led or sum(v >= 10 for v in (p, r, a)) == 3) and (won or opp["score"] - me["score"] < 15)
     if won:
-        end = f"והלילה הזה? כולו של {NICK}!" if big else "וגם ערב שקט נגמר בחיוך!" if angle == "quiet_win" else f"וגם ל{NICK} יש חלק בזה!"
+        end = f"והלילה הזה? כולו של {NICK}!" if big else "וגם ערב שקט נגמר בחיוך!" if angle == "quiet_win" else f"ולילה ענק של {NICK}!" if p >= 20 else f"וגם ל{NICK} יש חלק בזה!"
         S.append(_scene(f"סיום! {score_vo}, ניצחון {to(me_he)}! {end}", "ניצחון!", "scoreboard",
                         camera="static", beat="payoff", play="celebrate", energy=3))
     else:
-        end, txt = (f"אבל ההופעה של הלילה? של {NICK}!", "ההופעה של הלילה") if big else ("הפעם זה לא הספיק!", "לא הספיק")
+        end, txt = (f"אבל ההופעה של הלילה? של {NICK}!", "ההופעה של הלילה") if big else (f"לילה גדול של {NICK}, והפעם זה לא הספיק!" if p >= 20 else "הפעם זה לא הספיק!", "לא הספיק")
         S.append(_scene(f"סיום! {num(opp['score'])} {num(me['score'])} {to(opp_he)}. {end}", txt, "scoreboard", camera="static",
                         beat="payoff", energy=3, **({"play": "dunk", "replay": True} if big else {"play": "hero"})))
     S.append(_scene("תעשו מנוי, המשחק הבא כבר בדרך!", "המשחק הבא בדרך", "cta", camera="static", beat="cta",
