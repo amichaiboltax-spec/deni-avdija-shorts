@@ -244,7 +244,7 @@ export class Arena {
   // key light and shadow follow the action
   focus(p, cam) {
 const d = cam.position.clone().sub(p).setY(0).normalize(), k = this.key; // key light 50 degrees off the lens
-    k.position.set(p.x + (d.x * .64 - d.z * .77) * 7.5, 8.2, p.z + (d.z * .64 + d.x * .77) * 6.5); k.target.position.set(p.x, 1.3, p.z); k.angle = .4;
+    k.position.set(p.x + (d.x * .64 - d.z * .77) * 7.5, 8.2, p.z + (d.z * .64 + d.x * .77) * 6.5); k.target.position.set(p.x, 1.3, p.z); k.angle = .4; k.intensity = 285;
     this.rimA.position.copy(p).add(V(-d.x * 6 + d.z * 5, 5, -d.z * 6 - d.x * 5)); this.rimA.target.position.copy(p).setY(1.2);
     this.rimB.position.copy(p).add(V(-d.x * 6 - d.z * 6, 4, -d.z * 6 + d.x * 6)); this.rimB.target.position.copy(p).setY(1.2);
   }

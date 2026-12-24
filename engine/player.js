@@ -144,9 +144,8 @@ export class Player {
       g.setAttribute('loose', new THREE.BufferAttribute(new Float32Array(b, p.loose[0], n), 1));
       g.setIndex(new THREE.BufferAttribute(new Uint32Array(b, p.idx[0], p.idx[1]), 1));
       const m = new THREE.MeshStandardMaterial({ side: p.two ? THREE.DoubleSide : THREE.FrontSide });
-      if (p.name === 'skin') { m.vertexColors = true; m.roughness = 0.48; if (st.skin) m.color.set(st.skin); }
+      if (p.name === 'skin') { m.vertexColors = true; m.roughness = 0.62; if (st.skin) m.color.set(st.skin); }
       if (p.name === 'eyes') { m.vertexColors = true; m.roughness = 0.08; }
-      if (p.name === 'hair') { m.vertexColors = true; m.roughness = 0.75; if (st.hair) m.color.set(st.hair); }
       if (p.name === 'shoes') { m.vertexColors = true; m.roughness = 0.35; }
       if (p.name === 'socks') { m.color.set(st.sock || '#f2f2f2'); m.roughness = 0.9; }
       if (cloth) {
@@ -167,10 +166,37 @@ export class Player {
         };
         m.customProgramCacheKey = () => 'cloth' + shorts;
       }
+      if (p.name === 'hair') { this.hair(g, p.root, st.hair); continue; }
       const mesh = new THREE.SkinnedMesh(g, m);
       mesh.bind(this.skel, new THREE.Matrix4());
       mesh.frustumCulled = false; mesh.castShadow = p.name !== 'eyes'; mesh.receiveShadow = true;
       this.group.add(mesh);
+    }
+  }
+  // short hair: a stack of thin shells, each one keeps only the strands that are long enough to reach it
+  hair(g, root, tint) {
+    const N = 14, col = tint ? new THREE.Color(tint) : new THREE.Color().setRGB(...root, THREE.SRGBColorSpace);
+    for (let k = 0; k < N; k++) {
+      const m = new THREE.MeshStandardMaterial({ color: col, roughness: .8, envMapIntensity: .5 }), h = { value: k / (N - 1) };
+      m.onBeforeCompile = s => {
+        s.uniforms.uK = h;
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float loose; attribute vec3 color; uniform float uK; varying vec3 vRoot; varying vec2 vCov;')
+          .replace('#include <begin_vertex>', `#include <begin_vertex>
+            vRoot = position; vCov = color.rg;
+            transformed += loose * (objectNormal * uK + vec3(0., -.12, -.75) * uK * uK * color.g);`);
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+            uniform float uK; varying vec3 vRoot; varying vec2 vCov;
+            float hh(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+            float vn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+              return mix(mix(mix(hh(i), hh(i + vec3(1, 0, 0)), f.x), mix(hh(i + vec3(0, 1, 0)), hh(i + vec3(1, 1, 0)), f.x), f.y),
+                mix(mix(hh(i + vec3(0, 0, 1)), hh(i + vec3(1, 0, 1)), f.x), mix(hh(i + vec3(0, 1, 1)), hh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
+          .replace('#include <map_fragment>', `#include <map_fragment>
+            float st = vn(vRoot * vec3(330., 330., 150.) + 40.) * .62 + vn(vRoot * vec3(95., 120., 60.) + 9.) * .38;
+            if (st < .16 + .52 * uK || vCov.x < .25 + .75 * vn(vRoot * 420. + 70.)) discard;
+            diffuseColor.rgb *= (.35 + 1.0 * uK) * (.7 + .8 * vn(vRoot * vec3(260., 260., 40.) + 3.));`);
+      };
+      m.customProgramCacheKey = () => 'hair';
+      const mesh = new THREE.SkinnedMesh(g, m); mesh.bind(this.skel, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.castShadow = k === 6; this.group.add(mesh);
     }
   }
   set visible(v) { this.group.visible = v; }

@@ -255,7 +255,7 @@ export const PLAYS = {
       const wind = V(.12, 3.05, -.55), w = ss(-.4, -.12, u) * (1 - ss(.22, .55, u)), sw = lerp3(wind, hitP.clone().add(V(0, .06, .15)), ss(-.12, 0, u)).add(V(-.12 * ss(0, .16, u), -.42 * ss(0, .18, u), -.12 * ss(0, .1, u)));
       hero.arm('Right', sw, w); hero.aim('Right', V(0, .9, -.45 - .5 * ss(0, .15, u)), V(0, -.25, -1), w);
       hero.arm('Left', hero.p('LeftArm').clone().add(V(-.28, .25, -.3)), w * .8);
-      if (u >= 0) { const T = .85; ball = u < T ? arc(hitP, V(-1.5, .12, -6.6), T, u) : V(-1.5 - (u - T) * 1.2, .12 + Math.abs(Math.sin((u - T) * 5)) * .8, -6.6 - (u - T) * 4); }
+      if (u >= 0) { const T = .6; ball = u < T ? arc(hitP, V(-1.5, .12, -6.6), T, u) : V(-1.5 - (u - T) * 1.2, .12 + Math.abs(Math.sin((u - T) * 5)) * .8, -6.6 - (u - T) * 4); }
       hero.look(ball, .7); r.look(u < 0 ? RIM : ball, .6);
       S.defender(S.c.riv2, t, 2.6, -3.6, .3, null, null, 1);
       return { ball, net: null, focus: hero.p('Hips').clone(), hype: ss(-.1, .2, u) };

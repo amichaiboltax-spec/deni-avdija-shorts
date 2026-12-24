@@ -412,16 +412,15 @@ def build(data: Path, out: Path, name: str, cfg: dict):
     front_line = head - 0.235 * hh - 0.10 * hh * sstep(0.030, 0.062, ax)          # rounded hairline, temples drop
     back = sstep(fz - 0.055, fz - 0.10, z)
     line = front_line * (1 - back) + (head - (0.40 + 0.30 * sstep(fz - 0.10, fz - 0.17, z)) * hh) * back
-    ears = (ax > 0.066) & (y < head - 0.44 * hh) & (z > hc[2] - 0.03) & (z < hc[2] + 0.05)
+    ears = (ax > 0.073) & (y < head - 0.44 * hh) & (z > hc[2] - 0.03) & (z < hc[2] + 0.05)
     hair_f = np.where(ears | (headW < 0.5), -0.05, y - line)
-    top_f = np.minimum(hair_f - 0.002, y - (head - 0.36 * hh))
-    th = cfg["hair_t"]
-    F, X, Wt, fl = garment(np.where(headW > 0.5, top_f, -0.1), lambda X: 0.0015 + 0 * X[:, 0], 2, 0, 2)
-    wave = noise3(X * [1.0, 0.7, 0.55], 3)
-    lift = sstep(0, 0.045, fl) * th * (0.72 + 0.28 * wave) * (1 + 0.35 * sstep(fz - 0.09, fz - 0.03, X[:, 2]))
-    X = X + normals(X, F) * lift[:, None]
-    C = np.array(cfg["hair"]) * (0.75 + 0.5 * sstep(-1, 1.2, wave))[:, None]
-    add("hair", F, X, Wt, np.clip(C, 0, 1), None, None, True)
+    # roots of the hair on the scalp; the engine grows strands on it (loose = strand length)
+    F, X, Wt, fl = garment(np.where(headW > 0.5, hair_f, -0.1), lambda X: 0.0008 + 0 * X[:, 0], 2, 0, 2)
+    up = sstep(head - 0.47 * hh, head - 0.22 * hh, X[:, 1])
+    length = cfg["hair_t"] * (0.10 + 0.90 * up) * (0.45 + 0.55 * sstep(0, 0.03, fl)) * (1 + 0.35 * up * sstep(fz - 0.09, fz - 0.03, X[:, 2]))
+    C = np.c_[sstep(0, 0.022, fl), up, np.ones(len(X))]                                # cover, top-ness
+    add("hair", F, X, Wt, C, None, length)
+    parts[-1]["root"] = cfg["hair"]
     # ---- skin: hide what the clothes cover, paint brows, lips, stubble
     hide = (jersey_f > 0.012) | (shorts_f > 0.05) | (shoe_f > 0.02) | (sock_f > 0.02)
     Fb = body[~hide[body].all(1)]
@@ -438,13 +437,15 @@ def build(data: Path, out: Path, name: str, cfg: dict):
     clear = sstep(0.75, 1.25, np.sqrt((x / 0.030) ** 2 + ((y - mouth_y) / 0.0125) ** 2))
     nose = 1 - sstep(0.026, 0.016, ax) * sstep(mouth_y + 0.018, mouth_y + 0.026, y)
     bm = jaw * cheek * clear * nose * face * cfg["beard"]
+    burn = sstep(hc[2] - 0.004, hc[2] + 0.010, z) * sstep(hc[2] + 0.046, hc[2] + 0.030, z) * sstep(ey[1] - 0.075, ey[1] - 0.05, y) * (ax > 0.05) * face
+    bm = np.maximum(bm, 0.75 * burn)
     C = C * (1 - bm[:, None]) + np.array(cfg["hair"]) * 1.3 * bm[:, None]
     C = C * (1 - 0.55 * lips[:, None] * face[:, None]) + skin * np.array([0.95, 0.62, 0.60]) * 0.55 * lips[:, None] * face[:, None]
     bx = (ax - ey[0]) / 0.027
     brow_y = ey[1] + 0.0225 + 0.0035 * bx + 0.0015 * (1 - bx ** 2)
     brow = sstep(1.15, 0.8, np.abs(bx)) * sstep(0.0085, 0.004, np.abs(y - brow_y)) * sstep(fz - 0.07, fz - 0.05, z) * face
     C = C * (1 - 0.9 * brow[:, None]) + np.array(cfg["hair"]) * 0.9 * brow[:, None]
-    fade = sstep(-0.004, 0.016, hair_f + noise3(P, 5) * 0.0015) * (0.55 + 0.45 * sstep(head - 0.62 * hh, head - 0.38 * hh, y))
+    fade = sstep(-0.004, 0.016, hair_f + noise3(P, 5) * 0.0015) * (0.50 + 0.47 * sstep(head - 0.70 * hh, head - 0.42 * hh, y))
     C = C * (1 - fade[:, None]) + np.array(cfg["hair"]) * 1.15 * fade[:, None]
     ao = 1 - 0.25 * (sstep(chin_y + 0.0, chin_y - 0.05, y) * (y > neck[1]))
     C = C * ao[:, None]
@@ -487,7 +488,7 @@ def build(data: Path, out: Path, name: str, cfg: dict):
         w = np.take_along_axis(p["W"], top, 1)
         w /= np.maximum(w.sum(1, keepdims=True), 1e-9)
         head_js["parts"].append({
-            "name": p["name"], "two": p["two"], "pos": put(p["X"].astype("<f4")), "nor": put(p["N"].astype("<f4")),
+            "name": p["name"], "two": p["two"], **({"root": p["root"]} if "root" in p else {}), "pos": put(p["X"].astype("<f4")), "nor": put(p["N"].astype("<f4")),
             "uv": put(p["UV"].astype("<f4")), "col": put((np.clip(p["C"], 0, 1) * 255).astype("u1")),
             "si": put(top.astype("u1")), "sw": put(w.astype("<f4")), "loose": put(p["L"].astype("<f4")),
             "idx": put(p["F"].astype("<u4"))})

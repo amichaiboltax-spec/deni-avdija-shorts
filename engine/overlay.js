@@ -92,7 +92,7 @@ export function drawOverlay(g, W, H, cfg, s, d, info) {
     g.beginPath(); g.arc(x + w - 38, y + 36, 11 + 3 * Math.sin(u * 9), 0, 7); g.fillStyle = '#e0142c'; g.fill(); g.restore(); }
   captions(g, W, H, s, d);
   // cuts: quick diagonal wipe into every scene and every replay
-  for (const g0 of s.plan) { if (g0.cont) continue; const u = d - g0.d0; if (u >= 0 && u < .2 && (s.i > 0 || g0.d0 > 0)) { const k = out3(u / .2), L = W * 1.7;
+  for (const g0 of s.plan) { if (g0.cont || (g0.d0 > 0 && !g0.replay) || (g0.d0 > 0 && s.play === 'cross')) continue; const u = d - g0.d0; if (u >= 0 && u < .2 && (s.i > 0 || g0.d0 > 0)) { const k = out3(u / .2), L = W * 1.7;
     [[T.jersey, 0], ['#ffcf3a', .16], [T.home || T.rival, .26]].forEach(([c, o]) => { const x = -W * .35 - (k * 1.45 - o) * L; g.save(); g.beginPath(); g.moveTo(x + 260, 0); g.lineTo(x + L + 260, 0); g.lineTo(x + L - 260, H); g.lineTo(x - 260, H); g.closePath(); g.globalAlpha = .96; g.fillStyle = c; g.fill(); g.restore(); }); } }
   // progress bar
   g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, H - 10, W, 10); g.fillStyle = '#ffcf3a'; const p = (s.f0 / cfg.fps + d) / (cfg.total / cfg.fps); g.fillRect(W * (1 - p), H - 10, W * p, 10);
