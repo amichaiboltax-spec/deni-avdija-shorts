@@ -1,0 +1,16 @@
+name: Key check (temporary)
+on:
+  push:
+    branches: [claude/project-thread-k2j6u3]
+    paths: [".github/workflows/keycheck.yml"]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          [ -n "$GEMINI_API_KEY" ] && echo "RESULT set" || echo "RESULT empty"
+          curl -s -o /dev/null -w "RESULT google %{http_code}\n" -H "x-goog-api-key: $GEMINI_API_KEY" https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-tts-preview
