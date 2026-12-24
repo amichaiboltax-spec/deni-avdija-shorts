@@ -51,7 +51,7 @@ def get_credentials(interactive: bool = False) -> Credentials:
         creds = Credentials.from_authorized_user_info(json.loads(env_token), SCOPES)
     elif config.TOKEN_FILE.exists():
         creds = Credentials.from_authorized_user_file(str(config.TOKEN_FILE), SCOPES)
-    if creds and creds.expired and creds.refresh_token:
+    if creds and not creds.valid and creds.refresh_token:
         creds.refresh(Request())
         if not env_token:
             config.TOKEN_FILE.write_text(creds.to_json())
