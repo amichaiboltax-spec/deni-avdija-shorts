@@ -248,9 +248,6 @@ def _narrate(scenes: list[dict]) -> tuple[list[dict], str]:
         takes = list(pool.map(lambda l: edge_line(l[0], l[1], config.TTS_VOICE), lines))
     for (t, _), (y, w) in zip(lines, takes):
         out.append(_cut(y, w, t))
-    k = min(1.15, sum(len(o["y"]) for o in out) / SR / 60)  # keep the Short at about a minute
-    if k > 1.02:
-        out = [{"y": _tempo(o["y"], k), "words": [(a / k, b / k, t) for a, b, t in o["words"]]} for o in out]
     return out, f"edge/{config.TTS_VOICE}"
 
 

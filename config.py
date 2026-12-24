@@ -4,13 +4,16 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from pipeline import players
+
 ROOT = Path(__file__).resolve().parent
 
 # --- Player -----------------------------------------------------------------
-PLAYER_NAME = os.getenv("PLAYER_NAME", "Deni Avdija")
-PLAYER_NAME_HE = os.getenv("PLAYER_NAME_HE", "דני אבדיה")
-PLAYER_JERSEY = os.getenv("PLAYER_JERSEY", "8")
-LOOKBACK_HOURS = int(os.getenv("LOOKBACK_HOURS", "24"))
+PLAYER = players.get(os.getenv("PLAYER") or "avdija")   # profile from pipeline/players.py
+PLAYER_NAME, PLAYER_NAME_HE, PLAYER_JERSEY = PLAYER.name, PLAYER.name_he, PLAYER.jersey
+# three days back, so a failed or late morning run is made up for on the next one.
+# Games that already have a video are skipped with the state file.
+LOOKBACK_HOURS = int(os.getenv("LOOKBACK_HOURS", "72"))
 
 # --- Writer: "gemini" (free tier), "claude" (paid), "template" (free, offline) or "auto" --------
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "auto")
@@ -56,4 +59,4 @@ YOUTUBE_CATEGORY_ID = os.getenv("YOUTUBE_CATEGORY_ID", "17")  # 17 = Sports
 
 # --- Paths ------------------------------------------------------------------
 OUTPUT_DIR = Path(os.getenv("OUTPUT_DIR", str(ROOT / "output")))
-STATE_FILE = ROOT / "state" / "processed_games.json"
+STATE_FILE = ROOT / "state" / PLAYER.state_file

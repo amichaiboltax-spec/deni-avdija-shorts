@@ -1,4 +1,4 @@
-name: Daily Deni Avdija Short
+name: Daily player Shorts (Avdija, Wolf)
 
 on:
   schedule:
@@ -6,44 +6,115 @@ on:
     - cron: "30 6 * * *"
   workflow_dispatch:
     inputs:
+      player:
+        description: "Which player"
+        type: choice
+        options: [all, avdija, wolf]
+        default: all
+      game_id:
+        description: "ESPN game id, for a certain game (choose one player; with force to build it again)"
+        type: string
+        default: ""
       force:
         description: "Re-run even if the game was already processed"
         type: boolean
         default: false
       no_upload:
-        description: "Build the video but do not upload"
+        description: "(kept for old links) every build now waits for the blind review; nothing goes up straight from a build"
         type: boolean
-        default: false
+        default: true
+      upload_run:
+        description: "Upload the video that an earlier no_upload run built, as it is: that run's id (choose one player)"
+        type: string
+        default: ""
+      review_run:
+        description: "Make the review copy again for a video that an earlier run built: that run's id (choose one player)"
+        type: string
+        default: ""
 
 permissions:
-  contents: write   # to commit state/processed_games.json
+  actions: write    # to keep the schedule on and to read the video of an earlier run
+  contents: write   # to commit state/processed_games*.json
 
 concurrency:
-  group: deni-short
+  # one build at a time per branch. Uploads and review copies do not wait behind a build: a group holds only one
+  # waiting run, so a second upload would push the first one out without a word
+  group: deni-short-${{ github.ref_name }}-${{ inputs.upload_run || inputs.review_run || 'build' }}
   cancel-in-progress: false
 
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 200   # the 3D frames are drawn on two CPU cores, one to two hours on game days
+    timeout-minutes: 350   # the 3D frames are drawn on the CPU: one to two hours per game
+    strategy:
+      fail-fast: false     # each player has his own machine, video and state file
+      matrix:              # keys from pipeline/players.py
+        player: ${{ fromJSON((inputs.player || 'all') == 'all' && '["avdija","wolf"]' || format('["{0}"]', inputs.player)) }}
+    env:
+      PLAYER: ${{ matrix.player }}
+      GAME_ID: ${{ inputs.game_id }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # the newest state, also when this run waited or is a re-run, so no game goes up twice
+
+      # GitHub switches off the schedule of a public repo after 60 quiet days (the summer break). This resets the count.
+      - name: Keep the schedule on
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/daily-deni-short.yml/enable"
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
 
+      - name: Upload a video that is already built
+        if: inputs.upload_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPLOAD_RUN: ${{ inputs.upload_run }}
+          YOUTUBE_CLIENT_SECRETS_JSON: ${{ secrets.YOUTUBE_CLIENT_SECRETS_JSON }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY || 'public' }}
+        run: |
+          pip install -q -r requirements.txt
+          gh run download "$UPLOAD_RUN" -n "short-$PLAYER-$UPLOAD_RUN" -D output
+          DIRS=(output/*_"$PLAYER"_${GAME_ID:-*})   # a run after two games holds two videos: game_id says which one passed
+          [ "${#DIRS[@]}" = 1 ] || { echo "Run $UPLOAD_RUN holds ${#DIRS[@]} videos, choose one with game_id"; exit 1; }
+          python check_deni_game.py --upload-built "${DIRS[0]}" ${{ inputs.force && '--force' || '' }}
+          # the review copies of this game are no longer needed once the video is on YouTube
+          for BR in $(git ls-remote origin "refs/heads/review/$PLAYER-*-${DIRS[0]##*_}" | cut -f2); do
+            git push -q origin --delete "$BR" || true
+          done
+
+      - name: Is there a game that needs a video?
+        if: inputs.upload_run == '' && inputs.review_run == ''
+        id: check
+        run: |
+          pip install -q requests
+          # a game whose video already waits for its review is not built again (force builds it anyway)
+          WAITING=$(git ls-remote origin "refs/heads/review/$PLAYER-*" | sed 's/.*-//' | sort -u | paste -sd, -)
+          echo "WAITING_GAMES=$WAITING" >> "$GITHUB_ENV"
+          export WAITING_GAMES="$WAITING"
+          python check_deni_game.py --check-only ${{ inputs.force && '--force' || '' }} ${GAME_ID:+--game-id "$GAME_ID"}
+
       - name: Install ffmpeg
+        if: steps.check.outputs.pending == 'true'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
       - name: Install Python packages
+        if: steps.check.outputs.pending == 'true'
         run: pip install -r requirements.txt
 
       - name: Install Chromium (draws the 3D engine)
+        if: steps.check.outputs.pending == 'true'
         run: python -m playwright install --with-deps chromium
 
-      - name: Check for a game and produce the Short
+      - name: Produce the Short
+        if: steps.check.outputs.pending == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}        # free tier (aistudio.google.com)
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # optional, paid
@@ -51,27 +122,67 @@ jobs:
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY || 'public' }}
         run: |
-          ARGS=""
+          # Nothing goes up straight from a build: every video waits for the blind review (docs/review.md),
+          # which then uploads it exactly as built with upload_run=<this run id>.
+          ARGS="--no-upload"
           if [ "${{ inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
-          if [ "${{ inputs.no_upload }}" = "true" ]; then ARGS="$ARGS --no-upload"; fi
-          python check_deni_game.py $ARGS
+          # both players on the same day: the free Gemini voice has a small quota per minute, so they do not ask together
+          if [ "$PLAYER" != "avdija" ]; then sleep 300; fi
+          python check_deni_game.py $ARGS ${GAME_ID:+--game-id "$GAME_ID"}
 
       - name: Keep the video, script and research as a run artifact
-        if: always()
+        if: always() && inputs.upload_run == '' && inputs.review_run == ''
         uses: actions/upload-artifact@v4
         with:
-          name: deni-short-${{ github.run_id }}
+          name: short-${{ matrix.player }}-${{ github.run_id }}
           path: output/
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Fetch a video that is already built, for its review copy
+        if: inputs.review_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_RUN: ${{ inputs.review_run }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          gh run download "$REVIEW_RUN" -n "short-$PLAYER-$REVIEW_RUN" -D output
+
+      # Artifacts are kept on a host that the review session cannot reach, so the review copy goes to a branch
+      # review/<player>-<run id>-<game id>: frames, contact sheets, facts, script and a small copy of the video.
+      # One branch per video, also when an earlier step failed for another game of the same run
+      - name: Hand the video to the blind review
+        if: "!cancelled() && (steps.check.outputs.pending == 'true' || inputs.review_run != '')"
+        env:
+          BUILD_RUN: ${{ inputs.review_run || github.run_id }}
+        run: |
+          for DIR in output/*_"$PLAYER"_*; do
+            [ -f "$DIR/short.mp4" ] || { echo "no video in $DIR"; continue; }
+            BR="review/$PLAYER-$BUILD_RUN-${DIR##*_}"
+            OUT="/tmp/$BR"
+            python tools/review_prep.py "$DIR" "$OUT"
+            ffmpeg -loglevel error -y -i "$DIR/short.mp4" -vf scale=540:-2 -c:v libx264 -crf 30 -preset veryfast \
+              -c:a aac -b:a 64k "$OUT/short_small.mp4"
+            cp "$DIR/short.json" "$DIR/research.json" "$DIR/thumbnail.jpg" "$OUT/"
+            git -C "$OUT" init -q -b "$BR"
+            git -C "$OUT" add -A
+            git -C "$OUT" -c user.name=deni-shorts-bot -c user.email=actions@users.noreply.github.com \
+              commit -qm "Waiting for the blind review: $PLAYER, run $BUILD_RUN"
+            git -C "$OUT" push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BR"
+            echo "Review copy: branch $BR. Nothing is on YouTube until the review passes it (docs/review.md)."
+          done
+
       - name: Save processed-games state
-        if: success()
+        if: always()   # a game that was uploaded is recorded even if a later one failed, so it never goes up twice
         run: |
           if [ -n "$(git status --porcelain state/)" ]; then
             git config user.name "deni-shorts-bot"
             git config user.email "actions@users.noreply.github.com"
-            git add state/processed_games.json
-            git commit -m "Mark game as processed [skip ci]"
-            git push
+            git add state/
+            git commit -m "Mark $PLAYER game as processed [skip ci]"
+            for i in 1 2 3 4 5; do   # the other player's job may have pushed in the meantime
+              git pull --rebase && git push && exit 0
+              sleep 5
+            done
+            exit 1
           fi

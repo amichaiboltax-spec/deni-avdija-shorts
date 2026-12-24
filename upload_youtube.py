@@ -107,7 +107,7 @@ def upload(video: Path, meta: dict, privacy: str | None = None, thumbnail: Path 
     response, attempt = None, 0
     while response is None:
         try:
-            status, response = request.next_chunk()
+            status, response = request.next_chunk(num_retries=5)   # also covers a dropped connection
             if status:
                 print(f"  upload {int(status.progress() * 100)}%")
         except HttpError as e:
@@ -120,8 +120,8 @@ def upload(video: Path, meta: dict, privacy: str | None = None, thumbnail: Path 
     if thumbnail and thumbnail.exists():
         try:  # custom thumbnails need a verified channel; ignore if not allowed
             youtube.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(str(thumbnail))).execute()
-        except HttpError as e:
-            print(f"  thumbnail skipped: {e.resp.status}")
+        except Exception as e:  # the video is already up: nothing here may make the run look failed, or it goes up again
+            print(f"  thumbnail skipped: {str(e)[:200]}")
     return video_id
 
 
