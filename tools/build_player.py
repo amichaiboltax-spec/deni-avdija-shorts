@@ -265,7 +265,7 @@ def build(data: Path, out: Path, name: str, cfg: dict):
     P, palms = V.copy(), {}
     for s, sg in (("L", 1), ("R", -1)):
         wrist, mid, idx, pin = jp(f"wrist.{s}"), jp(f"finger3-1.{s}"), jp(f"finger2-1.{s}"), jp(f"finger5-1.{s}")
-        palm = np.cross(mid - wrist, pin - idx) * sg
+        palm = np.cross(pin - idx, mid - wrist) * sg  # out of the palm, not the back of the hand
         palm /= np.linalg.norm(palm)
         palms["Left" if s == "L" else "Right"] = palm.tolist()
         for f in range(1, 6):
@@ -417,7 +417,7 @@ def build(data: Path, out: Path, name: str, cfg: dict):
     # roots of the hair on the scalp; the engine grows strands on it (loose = strand length)
     F, X, Wt, fl = garment(np.where(headW > 0.5, hair_f, -0.1), lambda X: 0.0008 + 0 * X[:, 0], 2, 0, 1)
     up = sstep(head - 0.47 * hh, head - 0.22 * hh, X[:, 1])
-    length = cfg["hair_t"] * (0.10 + 0.90 * up) * (0.45 + 0.55 * sstep(0, 0.03, fl)) * (1 + 0.35 * up * sstep(fz - 0.09, fz - 0.03, X[:, 2]))
+    length = cfg["hair_t"] * (0.10 + 0.90 * up ** cfg.get("crop", 1)) * (0.45 + 0.55 * sstep(0, 0.03, fl)) * (1 + 0.35 * up * sstep(fz - 0.09, fz - 0.03, X[:, 2]))
     C = np.c_[sstep(0, 0.022, fl), up, np.ones(len(X))]                                # cover, top-ness
     add("hair", F, X, Wt, C, None, length)
     parts[-1]["root"] = cfg["hair"]
@@ -438,8 +438,8 @@ def build(data: Path, out: Path, name: str, cfg: dict):
     nose = 1 - sstep(0.026, 0.016, ax) * sstep(mouth_y + 0.018, mouth_y + 0.026, y)
     bm = jaw * cheek * clear * nose * face * cfg["beard"]
     burn = sstep(hc[2] - 0.004, hc[2] + 0.010, z) * sstep(hc[2] + 0.046, hc[2] + 0.030, z) * sstep(ey[1] - 0.075, ey[1] - 0.05, y) * (ax > 0.05) * face
-    bm = np.maximum(bm, 0.75 * burn)
-    C = C * (1 - bm[:, None]) + np.array(cfg["hair"]) * 1.3 * bm[:, None]
+    bm = np.maximum(bm, cfg.get("burn", 0.75) * burn)
+    C = C * (1 - bm[:, None]) + np.array(cfg.get("beard_col", cfg["hair"])) * 1.3 * bm[:, None]
     C = C * (1 - 0.55 * lips[:, None] * face[:, None]) + skin * np.array([0.95, 0.62, 0.60]) * 0.55 * lips[:, None] * face[:, None]
     bx = (ax - ey[0]) / 0.027
     brow_y = ey[1] + 0.0225 + 0.0035 * bx + 0.0015 * (1 - bx ** 2)
@@ -505,6 +505,11 @@ if __name__ == "__main__":
     build(data, out, "hero", dict(targets={**ATH, M + "caucasian-male-young": 1.0}, height=2.03, smile=0.4, face="caucasian",
           skin=[0.76, 0.535, 0.41], hair=[0.05, 0.034, 0.026], hair_t=0.021, beard=0.62, iris=[0.23, 0.14, 0.07],
           shoe=[0.93, 0.93, 0.95], shoe2=[0.80, 0.07, 0.12]))
+    build(data, out, "wolf", dict(targets={**ATH, M + "caucasian-male-young": 1.0, M + "universal-male-young-maxmuscle-maxweight": 0.28, "head/head-scale-vert-incr": 0.35,
+          "head/head-rectangular": 0.5, "chin/chin-prominent-incr": 0.35, "chin/chin-width-incr": 0.3, "nose/nose-greek-incr": 0.4, "nose/nose-scale-vert-incr": 0.3,
+          "ears/l-ear-wing-incr": 0.7, "ears/r-ear-wing-incr": 0.7}, height=2.09, smile=0.35, face="caucasian",
+          skin=[0.84, 0.60, 0.50], hair=[0.31, 0.225, 0.135], hair_t=0.027, crop=3, burn=0.22, beard=0.30, beard_col=[0.42, 0.25, 0.15], iris=[0.24, 0.30, 0.25],
+          shoe=[0.93, 0.93, 0.95], shoe2=[0.10, 0.10, 0.12]))
     build(data, out, "rival", dict(targets={**ATH, M + "african-male-young": 1.0}, height=2.0, face="african",
           skin=[0.36, 0.215, 0.145], hair=[0.03, 0.025, 0.025], hair_t=0.012, beard=0.45, iris=[0.12, 0.07, 0.04],
           shoe=[0.10, 0.10, 0.12], shoe2=[0.9, 0.9, 0.9]))

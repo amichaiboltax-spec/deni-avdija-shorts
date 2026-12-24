@@ -30,14 +30,14 @@ class Player:
 PLAYERS = {p.key: p for p in (
     Player(
         key="avdija", name="Deni Avdija", name_he="דני אבדיה", nick_he="דני", espn_id="4683021", jersey="8",
-        state_file="processed_games.json", say={"דני": "דֶני"}, look={"model": "hero"},
+        state_file="processed_games.json", say={"דני": "דֶנִי"}, look={"model": "hero"},
         hashtags=("#דניאבדיה", "#DeniAvdija"),
         tags=("דני אבדיה", "Deni Avdija", "אבדיה", "Avdija highlights", "Deni Avdija highlights"),
     ),
     # he is a Danny too, so the script calls him by his last name and nobody mixes up the two
     Player(
         key="wolf", name="Danny Wolf", name_he="דני וולף", nick_he="וולף", espn_id="5107173", jersey="2",
-        state_file="processed_games_wolf.json", say={"דני": "דָני"}, look={"model": "wolf"},
+        state_file="processed_games_wolf.json", say={"דני": "דָני"}, look={"model": "wolf", "chant": "chant_wolf"},
         hashtags=("#דניוולף", "#DannyWolf"),
         tags=("דני וולף", "Danny Wolf", "וולף", "Danny Wolf highlights", "Danny Wolf Nets"),
     ),

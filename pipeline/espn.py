@@ -119,9 +119,11 @@ def _player_plays(summary: dict, name: str) -> list[dict]:
     plays = []
     for p in summary.get("plays", []) or []:
         text = p.get("text", "")
-        if _norm(name) not in _norm(text):
+        if _norm(name) not in _norm(text) or "enters the game" in text:
             continue
+        spot = p.get("coordinate") or {}
         plays.append({
+            "type": (p.get("type") or {}).get("text"), "x": spot.get("x"), "y": spot.get("y"),
             "period": p.get("period", {}).get("number"),
             "clock": p.get("clock", {}).get("displayValue"),
             "text": text,
@@ -194,7 +196,7 @@ def build_game(ev: dict, summary: dict, player: Player) -> dict:
         "final_score": f'{mine["abbr"]} {mine["score"]} - {opp["score"]} {opp["abbr"]}',
         "stats": _stat_line(entry, labels),
         "highlight_plays": _pick_highlights(plays),
-        "all_player_plays": plays[-60:],
+        "all_player_plays": plays[-120:],
         "game_leaders": leaders,
         "espn_news": news,
         "espn_url": f'https://www.espn.com/nba/game/_/gameId/{ev["id"]}',

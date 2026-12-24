@@ -83,10 +83,12 @@ def theme(game: dict | None) -> dict:
     home = b if away and _lum(b) > .03 and _lum(b) < .5 else a   # an away game is played in the other team's colours
     crowd = home * .72
     city = lambda t: re.sub(r"\s+\S+$", "", (g.get(t) or {}).get("name") or "").upper()
+    who, jersey = getattr(config, "PLAYER_NAME_HE", "דני אבדיה"), config.PLAYER_JERSEY
+    label, model = f"{who} {jersey}", (getattr(getattr(config, "PLAYER", None), "look", None) or {}).get("model", "hero")
     host, words = city("opponent" if away else "team").replace(" TRAIL", ""), {}
     if home is b and host:
-        words = dict(ribbon=[host, "דני אבדיה 8", host, "LIVE"], floorText=host, centre=host[:1])
-    return dict(jersey=_hex(a), trim=_hex(trim(a, a2)), ink=ink(a), number=config.PLAYER_JERSEY, name=config.PLAYER_NAME.split()[-1].upper(), word="",
+        words = dict(ribbon=[host, label, host, "LIVE"], floorText=host, centre=host[:1])
+    return dict(jersey=_hex(a), trim=_hex(trim(a, a2)), ink=ink(a), who=who, label=label, model=model, number=jersey, name=config.PLAYER_NAME.split()[-1].upper(), word="",
                 rival=_hex(b), rivalTrim=_hex(trim(b, b2)), rivalInk=ink(b), paint=_hex(home * .85), home=_hex(home), **words,
                 crowd1=",".join(f"{x:.3f}" for x in crowd ** 2.0), rimA="#ffb27a")
 
@@ -124,6 +126,26 @@ def cue_time(play: str, words: list, hook: bool = False) -> float | None:
     return shouted[-1] if shouted else None
 
 
+def cut_scene(base: dict, cuts: list[dict], words: list, used: dict) -> list[dict]:
+    """One line of narration over several plays, each on the words that belong to it (`word` = index of its first word)."""
+    at, keep = [0], [cuts[0]]
+    for c in cuts[1:]:
+        f = int(round((words[c["word"]][0] - .06) * FPS)) if c["word"] < len(words) else base["frames"]
+        if f - at[-1] >= .85 * FPS and base["frames"] - f >= .85 * FPS:   # shorter than that is a flash, not a shot
+            at.append(f)
+            keep.append(c)
+    out = []
+    for k, (c, f) in enumerate(zip(keep, at)):
+        end = at[k + 1] if k + 1 < len(at) else base["frames"]
+        opt = {q: v for q, v in c["play_opt"].items() if q != "real"}
+        own = [(a - f / FPS, b - f / FPS, t) for a, b, t in words if f / FPS - .07 <= a < end / FPS - .07]
+        n = used[c["play"]] = used.get(c["play"], -1) + 1
+        out.append({**base, "i": base["i"] + k, "bugIn": base["bugIn"] and k == 0, "frames": end - f, "play": c["play"], "opt": opt, "camera": n,
+                    "cut": True, "text": c.get("text", ""), "big": str(c.get("big") or ""), "cue": cue_time(c["play"], own, True), "cuePass": None,
+                    "caps": caption_chunks(own, (end - f) / FPS)})
+    return out
+
+
 def build_timeline(short: dict, takes: list[dict]) -> tuple[dict, np.ndarray]:
     """Engine config + the narration on the frame grid."""
     scenes, used, voice, f0 = [], {}, [], 0
@@ -132,11 +154,17 @@ def build_timeline(short: dict, takes: list[dict]) -> tuple[dict, np.ndarray]:
         frames = max(int(round(dur * FPS)), 6)
         play = sc.get("play") or infer_play(sc)
         n = used[play] = used.get(play, -1) + 1
-        scenes.append(dict(i=i, frames=frames, play=play, opt={**(v[n % len(v)] if (v := VARIANTS.get(play)) else {}), **(sc.get("play_opt") or {})},
+        opt = dict(sc.get("play_opt") or {})
+        if not opt.pop("real", False):   # a move taken from the game keeps its own shape
+            opt = {**(v[n % len(v)] if (v := VARIANTS.get(play)) else {}), **opt}
+        first = len(scenes)
+        scenes.append(dict(i=first, bugIn=i == 1, frames=frames, play=play, opt=opt,
                            camera=n, bug=sc.get("bug"), kind=sc.get("visual_type", "moment"), energy=int(sc.get("energy") or 2),
                            text=sc.get("on_screen_text", ""), big=str(sc.get("big_number") or ""), cue=cue_time(play, take["words"], i == 0),
                            cuePass=next((a for a, _, t in take["words"] if re.search(r"מוסר|מסיר", t)), None) if play == "assist3" else None,
                            caps=caption_chunks(take["words"], frames / FPS)))
+        if sc.get("cuts"):
+            scenes[first:] = cut_scene(scenes[first], sc["cuts"], take["words"], used)
         need = int(round((f0 + frames) / FPS * tts.SR)) - int(round(f0 / FPS * tts.SR))
         voice.append(np.pad(take["y"], (0, max(0, need - len(take["y"]))))[:need])
         sc["start"], sc["end"] = round(f0 / FPS, 2), round((f0 + frames) / FPS, 2)
@@ -240,7 +268,10 @@ def render(short: dict, out_dir: Path, music: Path | None = None) -> dict:
         raise RuntimeError(f"engine: {st.errors[0]}")
     st.close()
 
-    marks = [dict(start=s["start"], end=s["end"], energy=c["energy"], kind=c["kind"]) for s, c in zip(short["scenes"], cfg["scenes"])]
+    marks, t = [], 0
+    for c in cfg["scenes"]:
+        marks.append(dict(start=t / FPS, end=(t + c["frames"]) / FPS, energy=c["energy"], kind=c["kind"]))
+        t += c["frames"]
     music = music or next(iter(sorted(config.MUSIC_DIR.glob("*.mp3"))), None)
     wav = sound.mix(voice, tts.SR, events, marks, total, out_dir / "audio.wav", track=music)
     silent = draw_video(cfg, out_dir)

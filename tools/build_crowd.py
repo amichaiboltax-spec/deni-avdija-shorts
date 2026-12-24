@@ -1,6 +1,6 @@
 """Offline tool: build the arena crowd (murmur, chant, cheer, groan) from many layered neural voices.
 
-    python3 tools/build_crowd.py assets/sound [chant murmur cheer groan]
+    python3 tools/build_crowd.py assets/sound [chant chant_wolf murmur cheer groan]
 Every sound is made here, so there is nothing to license. Run again only to change the crowd.
 """
 from __future__ import annotations
@@ -25,9 +25,10 @@ CACHE = Path(tempfile.gettempdir()) / "crowd_clips.pkl"
 R = np.random.default_rng(8)
 VOICES = ["he-IL-AvriNeural", "he-IL-HilaNeural", "en-US-AndrewMultilingualNeural", "en-US-AvaMultilingualNeural",
           "en-US-BrianMultilingualNeural", "en-US-EmmaMultilingualNeural"]
-CHANT, YELL = ["דני!"], ["יש!", "וואו!", "יאללה!", "כן!", "דני!", "איזה מלך!", "אוווו!", "אאאה!"]
+CHANTS = {"chant": "דֶנִי!", "chant_wolf": "ווּלְף!"}   # one per player; pipeline/players.py names the file in look["chant"]
+YELL = ["יש!", "וואו!", "יאללה!", "כן!", "איזה מלך!", "אוווו!", "אאאה!"]
 SIGH, TALK = ["אוי!", "אוף!", "נו...", "אההה..."], ["ראית את המהלך הזה? איזה שחקן, אין דברים כאלה", "תביא לי משהו לשתות, המשחק כבר מתחיל",
-                                                    "קדימה דני, קדימה, עוד סל אחד ואנחנו שם", "מה התוצאה עכשיו? כמה זמן נשאר לסוף?"]
+                                                    "קדימה, קדימה, עוד סל אחד ואנחנו שם", "מה התוצאה עכשיו? כמה זמן נשאר לסוף?"]
 
 
 def say(job):
@@ -115,7 +116,7 @@ def loop(x, fade=1.5):
 
 def main(out: Path, only: list[str]):
     out.mkdir(parents=True, exist_ok=True)
-    jobs = [(t, v) for t in CHANT + YELL + SIGH + TALK for v in VOICES]
+    jobs = [(t, v) for t in [*CHANTS.values()] + YELL + SIGH + TALK for v in VOICES]
     if CACHE.exists():
         got = pickle.loads(CACHE.read_bytes())
     else:
@@ -123,17 +124,17 @@ def main(out: Path, only: list[str]):
             got = [g for g in p.map(say, dict.fromkeys(jobs)) if g]
         CACHE.write_bytes(pickle.dumps(got))
     sel = lambda names: {t: [y for k, y in got if k == t] for t in names}
-    if "chant" in only:
-        # 100 bpm chant: DA-ni ... DA-ni ... (clap clap)
+    for name in [c for c in CHANTS if c in only]:
+        # 100 bpm chant: DE-ni ... DE-ni ... (clap clap)
         beat = .6
-        chant = crowd(sel(CHANT), 12 * beat * 2 + 1.5, 150, lambda: [k * beat * 2 + abs(R.normal(0, .035)) for k in range(13)], (1, 1.4))
+        chant = crowd(sel([CHANTS[name]]), 12 * beat * 2 + 1.5, 150, lambda: [k * beat * 2 + abs(R.normal(0, .035)) for k in range(13)], (1, 1.4))
         for k in range(13):
             for d in (.5, .75):
                 for _ in range(60):
                     t, g, p = (k + d) * beat * 2 + R.normal(0, .014), far() * .55, R.uniform(.1, .9)
                     c = sound.clap(R.integers(1e9))
                     put(chant[0], c, t, g * np.cos(p * 1.57)); put(chant[1], c, t, g * np.sin(p * 1.57))
-        save(out / "chant.ogg", loop(chant, 1.5), .25)
+        save(out / f"{name}.ogg", loop(chant, 1.5), .25)
     if "murmur" in only:
         save(out / "murmur.ogg", loop(crowd(sel(TALK), 16, 170, lambda: [R.uniform(-3, 15)], (1, 1)), 2), .55)
     n = int(5 * SR); t = np.arange(n) / SR
@@ -150,4 +151,4 @@ def main(out: Path, only: list[str]):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1] if len(sys.argv) > 1 else "assets/sound"), sys.argv[2:] or ["chant", "murmur", "cheer", "groan"])
+    main(Path(sys.argv[1] if len(sys.argv) > 1 else "assets/sound"), sys.argv[2:] or [*CHANTS, "murmur", "cheer", "groan"])

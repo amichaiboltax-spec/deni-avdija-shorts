@@ -28,22 +28,22 @@ function bug(g, W, cfg, a, s, d, hitAt) {
 
 function headline(g, W, H, s, d, D, cfg, hitAt) {
   // never over the finish: either gone before the take-off, or stamped in right after the ball is through
-  if (hitAt < 90 && s.play !== 'cross') {
+  if (hitAt < 90 && s.play !== 'cross' && !s.cut) {
     const rep = s.plan.find(q => q.replay), room = (rep ? rep.d0 : D) - hitAt - .22;   // and gone again before the replay
     if (room < .6 && hitAt > 1.75) D = Math.min(D, hitAt - .95); else { d -= hitAt + .22; D = Math.min(room, 2.1); }
   }
   if (d < 0 || d > D) return;
-  const T = cfg.theme, y0 = 245, big = String(s.big || ''), text = s.text || '';
+  const T = cfg.theme, tight = s.cut && s.kind === 'hook', y0 = tight ? 70 : 245, big = String(s.big || ''), text = s.text || '';
   const o = 1 - cl((d - (D - .12)) / .12); g.save(); g.globalAlpha = o; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineJoin = 'round';
   let y = y0;
   if (big) {
     // count up when it is a plain number, otherwise stamp it in
     const m = big.match(/^([+-]?)(\d+)$/), k = back(d / .28), n = m ? m[1] + Math.round(+m[2] * out3(d / .65)) : big;
-    g.save(); g.translate(W / 2, y + (s.kind === 'hook' ? 150 : 125)); g.transform(1, 0, -.12, 1, 0, 0); g.scale(k, k); g.direction = 'ltr';
-    const sz = fit(g, big, 860, s.kind === 'hook' ? 330 : 270); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 40; g.shadowOffsetY = 12;
+    g.save(); g.translate(W / 2, y + (tight ? 105 : s.kind === 'hook' ? 150 : 125)); g.transform(1, 0, -.12, 1, 0, 0); g.scale(k, k); g.direction = 'ltr';
+    const sz = fit(g, big, 860, tight ? 220 : s.kind === 'hook' ? 330 : 270); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 40; g.shadowOffsetY = 12;
     g.lineWidth = sz * .1; g.strokeStyle = '#0b0d18'; g.strokeText(n, 0, 0); g.shadowColor = 'transparent';
     const gr = g.createLinearGradient(0, -sz * .4, 0, sz * .4); gr.addColorStop(0, '#fff6c9'); gr.addColorStop(.5, '#ffcf3a'); gr.addColorStop(1, '#ff8a1c'); g.fillStyle = gr; g.fillText(n, 0, 0); g.restore();
-    y += s.kind === 'hook' ? 320 : 262;
+    y += tight ? 215 : s.kind === 'hook' ? 320 : 262;
   }
   const same = big && text.replace(/[^\d/+\-]/g, '') === big.replace(/[^\d/+\-]/g, '');
   const label = same ? text.replace(big, '').trim() || text : text;
@@ -84,7 +84,7 @@ export function drawOverlay(g, W, H, cfg, s, d, info) {
   const D = s.frames / cfg.fps, T = cfg.theme;
   // white kick on the big moment
   const h = info.sinceHit; if (h > 0 && h < .1 && !info.g.replay && ['dunk', 'block', 'assist', 'three', 'layup'].includes(s.play)) { g.fillStyle = `rgba(255,245,225,${.3 * (1 - h / .1)})`; g.fillRect(0, 0, W, H); }
-  if (s.kind !== 'hook' && s.kind !== 'cta') bug(g, W, cfg, s.i === 1 ? out3(d / .4) : 1, s, d, info.hitAt);
+  if (s.kind !== 'hook' && s.kind !== 'cta') bug(g, W, cfg, s.bugIn ? out3(d / .4) : 1, s, d, info.hitAt);
   headline(g, W, H, s, d, D, cfg, info.hitAt);
   if (s.kind === 'cta') cta(g, W, H, d);
   const tag = (s.opt || {}).replay;
@@ -92,7 +92,7 @@ export function drawOverlay(g, W, H, cfg, s, d, info) {
     g.beginPath(); g.arc(x + w - 38, y + 36, 11 + 3 * Math.sin(u * 9), 0, 7); g.fillStyle = '#e0142c'; g.fill(); g.restore(); }
   captions(g, W, H, s, d);
   // cuts: quick diagonal wipe into every scene and every replay
-  for (const g0 of s.plan) { if (g0.cont || (g0.d0 > 0 && !g0.replay) || (g0.d0 > 0 && s.play === 'cross')) continue; const u = d - g0.d0; if (u >= 0 && u < .2 && (s.i > 0 || g0.d0 > 0)) { const k = out3(u / .2), L = W * 1.7;
+  for (const g0 of s.plan) { if (g0.cont || (g0.d0 > 0 && !g0.replay) || (g0.d0 > 0 && s.play === 'cross')) continue; const u = d - g0.d0; if (u >= 0 && u < .2 && ((s.i > 0 && !s.cut) || g0.d0 > 0)) { const k = out3(u / .2), L = W * 1.7;
     [[T.jersey, 0], ['#ffcf3a', .16], [T.home || T.rival, .26]].forEach(([c, o]) => { const x = -W * .35 - (k * 1.45 - o) * L; g.save(); g.beginPath(); g.moveTo(x + 260, 0); g.lineTo(x + L + 260, 0); g.lineTo(x + L - 260, H); g.lineTo(x - 260, H); g.closePath(); g.globalAlpha = .96; g.fillStyle = c; g.fill(); g.restore(); }); } }
   // progress bar
   g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, H - 10, W, 10); g.fillStyle = '#ffcf3a'; const p = (s.f0 / cfg.fps + d) / (cfg.total / cfg.fps); g.fillRect(W * (1 - p), H - 10, W * p, 10);
@@ -111,5 +111,5 @@ export function jumbo(g, w, h, cfg, sa = cfg.game?.a?.score, sb = cfg.game?.b?.s
   const G = cfg.game || {}; const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#101a44'); gr.addColorStop(1, '#070a18'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.textBaseline = 'middle'; g.textAlign = 'center';
   if (G.a) { g.fillStyle = G.a.color; g.fillRect(0, 0, w / 2 - 6, 150); g.fillStyle = G.b.color; g.fillRect(w / 2 + 6, 0, w / 2 - 6, 150); g.fillStyle = '#fff'; g.direction = 'ltr'; g.font = F(120); g.fillText(G.a.abbr, w / 4, 84); g.fillText(G.b.abbr, w * .75, 84);
     g.font = F(250); g.fillStyle = '#ffd34d'; g.fillText(sa, w / 4, 330); g.fillText(sb, w * .75, 330); }
-  g.direction = 'rtl'; g.fillStyle = cfg.theme.jersey; g.fillRect(0, h - 130, w, 130); g.fillStyle = '#fff'; g.font = F(92); g.fillText('דני אבדיה  8', w / 2, h - 60);
+  g.direction = 'rtl'; g.fillStyle = cfg.theme.jersey; g.fillRect(0, h - 130, w, 130); g.fillStyle = '#fff'; g.font = F(92); g.fillText(cfg.theme.label, w / 2, h - 60);
 }

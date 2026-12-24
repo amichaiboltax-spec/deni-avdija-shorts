@@ -394,7 +394,7 @@ def mix(voice: np.ndarray, voice_sr: int, events: list[dict], scenes: list[dict]
             lift += .45 * np.exp(-((ms - e["t"]) / .7) ** 2) * (ms <= e["t"])
     en = np.interp(ms, [s["start"] for s in scenes], [s["energy"] for s in scenes]) if scenes else np.full(len(ms), 2.0)
     loop = lambda a: np.tile(a, (1, n // a.shape[1] + 1))[:, :n]
-    murmur, chant = loop(_asset("murmur")), loop(_asset("chant"))
+    murmur, chant = loop(_asset("murmur")), loop(_asset((getattr(getattr(config, "PLAYER", None), "look", None) or {}).get("chant", "chant")))
     g_chant = np.zeros(len(ms))
     for s in scenes:  # the chant is up at the opening and in the money time
         g_chant[(ms >= s["start"]) & (ms < s["end"])] = {3: .55, 2: .22, 1: .1}.get(s["energy"], .2)

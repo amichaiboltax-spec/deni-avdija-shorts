@@ -214,9 +214,16 @@ export class Player {
   q(n) { return this.pose.q[this.i[n]]; }
   shift(v) { this.pose.r.add(v); this.fk(); }
   bend(n, delta) { this.q(n).premultiply(delta); this.fk(); }
+  // while a play is being recorded, remember what the hands were asked to do (see motion.js)
+  note(c) {
+    if (!this.log) return;
+    this.free[c.s] ||= ['Shoulder', 'Arm', 'ForeArm', 'Hand'].map(b => this.q(c.s + b).clone());
+    this.log.push(c);
+  }
+  arm(s, target, w = 1, pole = null) { if (w > 0) { this.note({ k: 'arm', s, target: target.clone(), w, pole: pole?.clone() }); this.reach(s, target, w, pole); } }
+  aim(s, d, n, w = 1) { if (w > 0) { this.note({ k: 'aim', s, d: d.clone(), n: n.clone(), w }); this.face(s, d, n, w); } }
   // two-bone IK, wrist -> target
-  arm(s, target, w = 1, pole = null) {
-    if (w <= 0) return;
+  reach(s, target, w = 1, pole = null) {
     const A = this.p(s + 'Arm').clone(), E = this.p(s + 'ForeArm').clone(), H = this.p(s + 'Hand').clone();
     const T = H.clone().lerp(target, w), l1 = A.distanceTo(E), l2 = E.distanceTo(H);
     // let the shoulder girdle follow far reaches
@@ -238,7 +245,7 @@ export class Player {
     this.q(s + 'ForeArm').premultiply(r2); this.q(s + 'Hand').premultiply(r2); this.fk();
   }
   // fingers point along d, palm faces n
-  aim(s, d, n, w = 1) {
+  face(s, d, n, w = 1) {
     const D = d.clone().normalize(), N = n.clone().addScaledVector(D, -n.dot(D)).normalize();
     const b = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(D, N, D.clone().cross(N))).multiply(this.hand[s].basis.clone().invert());
     this.q(s + 'Hand').slerp(b, w);
@@ -250,9 +257,67 @@ export class Player {
   }
   // put the hand on a ball: from = unit vector ball centre -> palm, d = finger direction
   hold(s, ball, from, d, w = 1) {
+    if (w <= 0) return;
+    this.note({ k: 'hold', s, ball: ball.clone(), from: from.clone(), d: d.clone(), w });
+    this.grip(s, ball, from, d, w);
+  }
+  grip(s, ball, from, d, w) {
     const D = d.clone().addScaledVector(from, -d.dot(from)).normalize();
-    this.arm(s, ball.clone().addScaledVector(from, 0.137).addScaledVector(D, -0.115), w);
-    this.aim(s, D, from.clone().negate(), w);
+    this.reach(s, ball.clone().addScaledVector(from, 0.137).addScaledVector(D, -0.115), w);
+    this.face(s, D, from.clone().negate(), w);
+  }
+  // ---- the arm as a real joint chain
+  // where the wrist and the hand should be after all requests, and how far the elbow has to swing for a natural wrist
+  reachFor(s, log) {
+    for (const c of log) if (c.s === s) c.k === 'arm' ? this.reach(s, c.target, c.w, c.pole) : c.k === 'aim' ? this.face(s, c.d, c.n, c.w) : this.grip(s, c.ball, c.from, c.d, c.w);
+    const g = { sh: this.q(s + 'Shoulder').clone(), H: this.p(s + 'Hand').clone(), hand: this.q(s + 'Hand').clone(),
+      firm: Math.max(0, ...log.filter(c => c.s === s && c.k !== 'arm').map(c => c.w)) };  // firm: the hand has a job, otherwise it just follows the arm
+    let best = [1e9, 0]; const cost = a => { const x = this.elbow(s, g, a), out = Math.max(0, -x.phi, x.phi - 3.05), sw = Math.max(0, x.swing - 1.15); return (out * out * 6 + sw * sw * 6) * g.firm + a * a * .5 + Math.max(0, x.E.y - x.A.y - .1) * .6; };
+    for (let a = -1.9; a <= 1.901; a += .1) { const c = cost(a); if (c < best[0]) best = [c, a]; }
+    const a = best[1], c0 = cost(a - .1), c1 = best[0], c2 = cost(a + .1), k = c0 - 2 * c1 + c2;
+    g.swivel = a + (k > 1e-6 ? clamp(.05 * (c0 - c2) / k, -.05, .05) : 0);
+    return g;
+  }
+  // arm geometry for one elbow swing: phi = palm roll, 0 palm up (at a bent elbow), pi/2 thumb up, pi palm down
+  elbow(s, g, a) {
+    const A = this.p(s + 'Arm'), l1 = this.J[this.i[s + 'Arm']].distanceTo(this.J[this.i[s + 'ForeArm']]), l2 = this.J[this.i[s + 'ForeArm']].distanceTo(this.J[this.i[s + 'Hand']]);
+    const D = g.H.clone().sub(A), d = clamp(D.length(), .16, (l1 + l2) * .995); D.normalize();
+    // a relaxed elbow hangs down, a little out and back
+    if (!g.pole) { const b = V(0, 0, 1).applyQuaternion(this.q('Spine1')); b.y = 0; b.normalize(); const out = V(b.z, 0, -b.x).multiplyScalar(s === 'Left' ? 1 : -1); g.pole = V(0, -1, 0).addScaledVector(out, .45).addScaledVector(b, D.y > .5 ? .45 : -.35); }
+    const ph = g.pole.clone().addScaledVector(D, -g.pole.dot(D)).normalize().applyAxisAngle(D, a);
+    const c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), E = A.clone().addScaledVector(D, l1 * c).addScaledVector(ph, l1 * Math.sqrt(1 - c * c)), H = A.clone().addScaledVector(D, d);
+    const u = E.clone().sub(A).normalize(), v = H.clone().sub(E).normalize(), perp = x => ph.clone().negate().addScaledVector(x, ph.dot(x)).normalize(), f = perp(v);
+    const m = s === 'Left' ? v.clone().cross(f) : f.clone().cross(v), hd = this.hand[s], n = hd.n.clone().applyQuaternion(g.hand), D2 = hd.d.clone().applyQuaternion(g.hand);
+    // roll of the hand once the wrist bend is taken away
+    n.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(D2, v));
+    let phi = Math.atan2(n.dot(m), n.dot(f)); if (phi < -Math.PI / 2) phi += 2 * Math.PI;
+    return { A, E, H, u, v, f, fu: perp(u), m, phi, swing: D2.angleTo(v), D2 };
+  }
+  settle(s, g, a, w) {
+    this.q(s + 'Shoulder').slerp(g.sh, w); this.fk();
+    const x = this.elbow(s, g, a), J = b => this.J[this.i[s + b]], u0 = J('ForeArm').clone().sub(J('Arm')).normalize(), w0 = J('Hand').clone().sub(J('ForeArm')).normalize(), k0 = u0.dot(w0);
+    // the model rests with bent elbows, which gives the plane they bend in
+    const R0 = b => b === 'Arm' ? [u0, w0.clone().addScaledVector(u0, -k0).normalize()] : [w0, u0.clone().negate().addScaledVector(w0, k0).normalize()];
+    const turn = (v0, f0, v, f) => { const B = (p, q) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(p, q, p.clone().cross(q))); return B(v, f).multiply(B(v0, f0).invert()); };
+    // a hand with nothing to do hangs in the middle of its range, thumb forward
+    const phi = mix(1.6, clamp(x.phi, -.05, 3.2), ss(0, .6, g.firm)), hand = g.hand.clone();
+    const side = x.f.clone().cross(x.m).dot(x.v) > 0 ? 1 : -1;
+    hand.premultiply(new THREE.Quaternion().setFromAxisAngle(x.v, (phi - x.phi) * side));
+    const fd = this.hand[s].d.clone().applyQuaternion(hand), sw = fd.angleTo(x.v), lim = mix(.12, 1.35, ss(0, .6, g.firm));
+    if (sw > lim) hand.premultiply(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(fd, x.v), 1 - lim / sw));
+    // the skin of the forearm shares the roll with the wrist
+    const [v0, f0] = R0('ForeArm'), m0 = s === 'Left' ? v0.clone().cross(f0) : f0.clone().cross(v0), n0 = this.hand[s].n;
+    const phi0 = Math.atan2(n0.dot(m0), n0.dot(f0)), fore = turn(v0, f0, x.v, x.f).premultiply(new THREE.Quaternion().setFromAxisAngle(x.v, .55 * (phi - phi0) * side));
+    this.q(s + 'Arm').slerp(turn(...R0('Arm'), x.u, x.fu), w); this.q(s + 'ForeArm').slerp(fore, w); this.q(s + 'Hand').slerp(hand, w); this.fk();
+  }
+  // move a foot by off, the knee follows
+  leg(s, off) {
+    const A = this.p(s + 'UpLeg').clone(), K = this.p(s + 'Leg').clone(), F = this.p(s + 'Foot').clone(), l1 = A.distanceTo(K), l2 = K.distanceTo(F);
+    const D = F.clone().add(off).sub(A), d = clamp(D.length(), .2, (l1 + l2) * .998); D.normalize();
+    const ph = K.clone().sub(A).addScaledVector(V(0, 0, 1).applyQuaternion(this.q('Hips')), .04); ph.addScaledVector(D, -ph.dot(D)).normalize();
+    const c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), k = A.clone().addScaledVector(D, l1 * c).addScaledVector(ph, l1 * Math.sqrt(1 - c * c));
+    this.q(s + 'UpLeg').premultiply(new THREE.Quaternion().setFromUnitVectors(K.sub(A).normalize(), k.clone().sub(A).normalize())); this.fk();
+    this.q(s + 'Leg').premultiply(new THREE.Quaternion().setFromUnitVectors(this.p(s + 'Foot').clone().sub(this.p(s + 'Leg')).normalize(), A.addScaledVector(D, d).sub(k).normalize())); this.fk();
   }
   look(target, w = 0.7) {
     const h = this.p('Head'), want = target.clone().sub(h).normalize(), cur = V(0, 0, 1).applyQuaternion(this.q('Head'));

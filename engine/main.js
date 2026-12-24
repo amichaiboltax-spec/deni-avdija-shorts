@@ -3,6 +3,7 @@ import * as THREE from './three.module.js';
 import { V, clamp, ss, mix, loadBin, Moves, Player } from './player.js';
 import { Arena } from './arena.js';
 import { Stage, PLAYS } from './plays.js';
+import { bake } from './motion.js';
 import { drawOverlay, drawCover, jumbo } from './overlay.js';
 
 const W = 1080, H = 1920;
@@ -19,14 +20,14 @@ window.init = async (config) => {
   R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.02;
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(45, W / H, .08, 90);
   const T = cfg.theme; arena = new Arena(scene, R, T, k);
-  const [hero, rival, mv] = await Promise.all([loadBin('hero'), loadBin('rival'), loadBin('moves')]);
+  const [hero, rival, mv] = await Promise.all([loadBin(cfg.theme.model || 'hero'), loadBin('rival'), loadBin('moves')]), extra = cfg.theme.model && cfg.theme.model !== 'hero' ? await loadBin('hero') : hero;
   const moves = new Moves(mv);
   const rv = { jersey: T.rival, trim: T.rivalTrim, ink: T.rivalInk, word: '' };
   cast = {
     hero: new Player(hero, moves, { jersey: T.jersey, trim: T.trim, ink: T.ink, num: T.number, name: T.name, word: T.word }, scene),
     mate: new Player(rival, moves, { jersey: T.jersey, trim: T.trim, ink: T.ink, num: '24', name: '', word: T.word }, scene),
     riv1: new Player(rival, moves, { ...rv, num: '11', skin: '#ffffff' }, scene),
-    riv2: new Player(hero, moves, { ...rv, num: '32', skin: '#e2c3ae', hair: '#c08a55' }, scene),
+    riv2: new Player(extra, moves, { ...rv, num: '32', skin: '#e2c3ae', hair: '#c08a55' }, scene),
   };
   stage = new Stage(moves, arena, cast);
   // small light studio for reflections on skin, ball and rim
@@ -43,6 +44,8 @@ window.init = async (config) => {
 };
 
 const getPlay = s => plays[s.play + JSON.stringify(s.opt || {})] ||= PLAYS[s.play](stage, s.opt || {});
+// the same play after the motion clean-up, only prepared when it is drawn
+const clean = s => { const p = getPlay(s); if (!p.clean || p.span < s.frames) { p.span = s.frames; p.clean = bake(p, cast, p.loop ? s.frames / cfg.fps + .5 : 60); } return p.clean; };
 
 // Cut a play to the length of the narration: live action first, then a slow-motion replay from another angle.
 function plan(s, i) {
@@ -59,19 +62,23 @@ function plan(s, i) {
   if (cue > lead) { sp = Math.max(.72, lead / cue); cue = lead / sp; t0 = p.start; }
   let live = cue + tail; const rest = D - live;
   if (rest < .8) live = D;
-  const c1 = cue - .62 / sp;   // the other angles only frame the rim: follow the run-up with the tracking camera and cut to them for the finish
+  let cutIn = false; const c1 = cue - .62 / sp;   // the other angles only frame the rim: follow the run-up with the tracking camera and cut to them for the finish
   if (p.preEnd != null && cue < p.hit - p.preEnd + .5) {   // too little time for the whole action: show the pass, cut, show the finish
     // the pass leaves the hands on the word that says so (s.cuePass)
     if (s.cuePass) {   // pass on the word, then the shot from behind the shooter: release, flight and net in one take
-      const q = 1.25, B = 1.2, hit = clamp(cue + .5, 2.2, D - .6), A = hit - B; cue = hit; live = D;
-      segs.push({ d0: 0, d1: A, t0: Math.max(p.start, p.pass + .25 - A), sp: 1, cam: 0 }); segs.push({ d0: A, d1: hit, t0: p.hit - B * q, sp: q, cam: 3 });
+      const hit = clamp(Math.max(cue + .5, s.cuePass + 1.6), 2.2, D - .6), A = clamp(s.cuePass + .15, .8, hit - 1.45), q = Math.min(1.45, (p.hit - p.preEnd + .22) / (hit - A)); cue = hit; live = D;
+      segs.push({ d0: 0, d1: A, t0: Math.max(p.start, p.pass + .15 - A), sp: 1, cam: 0 }); segs.push({ d0: A, d1: hit, t0: p.hit - (hit - A) * q, sp: q, cam: 3 });
       segs.push({ d0: hit, d1: D, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (D - hit)), cam: 3, cont: true }); return segs;
     }
     const A = cue - p.preCut; segs.push({ d0: 0, d1: A, t0: p.preEnd - A, sp: 1, cam: 0 }); segs.push({ d0: A, d1: cue, t0: p.hit - p.preCut, sp: 1, cam: v % n, cont: true });
+  } else if (p.split != null && cue < p.hit - p.split + .8) {   // too little time for the whole flight: the release, cut, the ball drops in
+    cue = Math.max(cue, Math.min(1.3, D - .5)); live = Math.max(live, cue + .5); if (D - live < .8) live = D; const A = cue * .62; cutIn = true;
+    segs.push({ d0: 0, d1: A, t0: p.split + .12 - A, sp: 1, cam: 0 }); segs.push({ d0: A, d1: cue, t0: p.hit - (cue - A), sp: 1, cam: p.cut ?? 0, cont: true });
+    segs.push({ d0: cue, d1: live, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (live - cue)), cam: p.cut ?? 0, cont: true });
   } else if (v % n && !['steal', 'cross', 'block'].includes(s.play) && c1 > .25) {
     segs.push({ d0: 0, d1: c1, t0, sp, cam: 0 }); segs.push({ d0: c1, d1: cue, t0: t0 + c1 * sp, sp, cam: v % n, cont: true });
   } else segs.push({ d0: 0, d1: cue, t0, sp, cam: v % n });
-  segs.push({ d0: cue, d1: live, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (live - cue)), cam: v % n, cont: true });
+  if (!cutIn) segs.push({ d0: cue, d1: live, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (live - cue)), cam: v % n, cont: true });
   if (live < D) {
     const k = rest > 4.2 && n > 2 ? 2 : 1;
     for (let j = 0; j < k; j++) { const len = rest / k, q = clamp(1.25 / len, .3, .55), span = len * q, a = Math.max(p.start, Math.min(p.hit - Math.min(.55, span * .62), p.end - span));
@@ -105,7 +112,7 @@ function finish(time) {
 
 const hitTime = (s, p) => { const g = s.plan.find(q => !q.replay && p.hit <= q.t0 + (q.d1 - q.d0) * q.sp + 1e-3); return g ? g.d0 + (p.hit - g.t0) / g.sp : 1e9; };
 window.pose = (sc, d, raw) => { // raw = {t, cam} for debugging
-  const s = cfg.scenes[sc], p = getPlay(s), g = raw ? null : s.plan.find(q => d < q.d1) || s.plan.at(-1);
+  const s = cfg.scenes[sc], p = clean(s), g = raw ? null : s.plan.find(q => d < q.d1) || s.plan.at(-1);
   const t = raw ? raw.t : g.t0 + (d - g.d0) * g.sp, ci = raw ? raw.cam : g.cam;
   Object.values(cast).forEach(c => { c.visible = false; c.pose = null; });
   const time = s.f0 / cfg.fps + d; arena.time.value = time;
@@ -159,5 +166,6 @@ window.thumb = (text) => {
   const s = cfg.scenes.find(q => !getPlay(q).loop && !getPlay(q).whole) || cfg.scenes[0], p = getPlay(s), info = window.pose(cfg.scenes.indexOf(s), 0, { t: p.loop ? 1 : p.hit - .04, cam: 0 });
   window.draw(info); drawCover(ctx, W, H, cfg, text); return out.toDataURL('image/jpeg', .93);
 };
+window._mo = { play: (n, o) => bake(PLAYS[n](stage, o), cast, 5), raw: (n, o) => PLAYS[n](stage, o), get cast() { return cast; }, reset: () => Object.values(cast).forEach(c => { c.pose = null; c.visible = false; }) };
 window._dbg = { get R() { return R; }, get scene() { return scene; }, get cam() { return cam; }, get arena() { return arena; }, finish, out };
 window.ready = true;
