@@ -62,7 +62,7 @@ function plan(s, i) {
   if (cue > lead) { sp = Math.max(.72, lead / cue); cue = lead / sp; t0 = p.start; }
   let live = cue + tail; const rest = D - live;
   if (rest < .8) live = D;
-  let cutIn = false; const c1 = cue - .62 / sp;   // the other angles only frame the rim: follow the run-up with the tracking camera and cut to them for the finish
+  let cutIn = false; const c1 = cue - (p.late || .62) / sp;   // the other angles only frame the rim: follow the run-up with the tracking camera and cut to them for the finish
   if (p.preEnd != null && cue < p.hit - p.preEnd + .5) {   // too little time for the whole action: show the pass, cut, show the finish
     // the pass leaves the hands on the word that says so (s.cuePass)
     if (s.cuePass) {   // pass on the word, then the shot from behind the shooter: release, flight and net in one take

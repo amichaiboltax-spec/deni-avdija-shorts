@@ -75,7 +75,7 @@ def moves(game: dict, name: str) -> list[dict]:
             if _three(p, low):
                 play, opt = "assist3", {"ang": _clip(abs(spot[1]), .45, 1.35)} if spot else {}
             else:
-                play, opt = "assist", {"fin": "lob" if "alley" in kind.lower() or "alley" in low else "dunk" if "dunk" in low else "layup"}
+                play, opt = "assist", {"fin": "lob" if "alley" in kind.lower() or "alley" in low else "dunk" if "dunk" in low else "layup" if "layup" in low else "float"}
         elif f"({name} steals)" in text:
             play, opt = "steal", {"lane": True} if "bad pass" in low else {}
         elif text.startswith(name) and " blocks " in text:

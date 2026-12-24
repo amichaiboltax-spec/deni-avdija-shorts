@@ -127,16 +127,16 @@ export const PLAYS = {
           hero.arm('Right', hero.p('RightArm').clone().addScaledVector(out, .2).addScaledVector(b, .3).add(V(0, .2 + .05 * Math.sin((t - HIT) * 9), 0)), roar); }
       }
       hero.look(t < HIT ? RIM : V(X, 1.7, -6), .6);
-      S.defender(d1, t - .1, .75, -.95, PI, 1.72, V(.32, 2.72, -.42), .3);
+      S.defender(d1, t - .1, 1.05, -1.0, PI + .35, 1.72, V(.72, 2.72, -.6), .3);
       S.defender(d2, t, 2.3, -2.9 + .5 * ss(.6, 1.6, t), PI + .5, null, null, 1);
       return { ball, net, focus: hero.p('Hips').clone(), bend, hype: ss(HIT - .4, HIT + .15, t) };
     };
     const rb = S.bounceBeats(-1.2, 1.1, 1.9, .055);
-    return { start: -.75, hit: HIT, end: 4.6, at, ev: [...rb, ...S.steps(-1, 1.3), { t: 1.38, type: 'squeak' }, { t: HIT, type: 'slam' }, { t: HIT + .1, type: 'cheer', v: 1 }, { t: HIT + .62, type: 'bounce' }, { t: HIT + 1.22, type: 'bounce', v: .6 }],
+    return { start: -.75, hit: HIT, end: 4.6, late: .42, at, ev: [...rb, ...S.steps(-1, 1.3), { t: 1.38, type: 'squeak' }, { t: HIT, type: 'slam' }, { t: HIT + .1, type: 'cheer', v: 1 }, { t: HIT + .62, type: 'bounce' }, { t: HIT + 1.22, type: 'bounce', v: .6 }],
       cams: [
         (t, f) => cam(V(mix(-3.3, -2.5, ss(.2, HIT, t)), mix(1.3, 1.75, ss(1.2, HIT, t)), mix(f.z - 2.6, -3.7, ss(.6, 1.8, t))), V(f.x + .15, mix(1.35, 2.35, ss(1.1, 1.8, t)), f.z + mix(.9, .05, ss(1.0, 1.8, t))), 48),
-        t => cam(V(1.75 + .15 * t, .75, 2.75), V(-.05, 2.3, -.5), 52),
-        t => cam(V(-3.9, 2.3 + .1 * t, -.9), V(-.05, 2.15, -.45), 44),
+        (t, f) => { const k = ss(1.35, 1.75, t); return cam(V(3.0, 1.0, mix(f.z + 1.4, .55, k)), V(mix(f.x, -.02, k), mix(1.6, 2.2, k), mix(f.z, -.5, k)), 50); },
+        (t, f) => cam(V(-3.9, 2.3 + .1 * t, -.9), V(-.05, mix(1.6, 2.15, ss(1.3, 1.75, t)), mix(f.z, -.45, ss(1.35, 1.8, t))), 44),
         t => cam(V(.55, 4.7, 1.9), V(0, 2.5, -.5), 50)] };
   },
 
@@ -156,7 +156,7 @@ export const PLAYS = {
             let ball, net = null; const sp = hero.p('Spine1'), sh = hero.p('RightArm'), G = V(sp.x - .1, sp.y - .02, sp.z + .36);
       const g0 = cut ? .82 : 1.02;
       if (!cut && t < 1.12) ball = S.dribble(hero, t, { rate: 1.9, ph: .055 });
-      if (cut && t < g0) { const from = V(3.2, 1.5, -4.6), u = clamp((t - .3) / (g0 - .3)); ball = t < .3 ? from : arc(from, G, g0 - .3, t - .3).lerp(G, ss(.8, 1, u) * .5); const w = ss(.35, g0, t); hero.arm('Right', G.clone().add(V(-.12, 0, -.06)), w * .9); hero.arm('Left', G.clone().add(V(.14, 0, -.04)), w * .9); }
+      if (cut && t < g0) { const from = V(-2.7, 1.5, -1.1), u = clamp((t - .3) / (g0 - .3)); ball = t < .3 ? from : arc(from, G, g0 - .3, t - .3).lerp(G, ss(.8, 1, u) * .5); const w = ss(.35, g0, t); hero.arm('Right', G.clone().add(V(-.12, 0, -.06)), w * .9); hero.arm('Left', G.clone().add(V(.14, 0, -.04)), w * .9); }
       if (t >= g0 && t < REL) {
         const up = ss(1.15, REL - .1, t), top = fin === 'glass' ? V(sh.x + .1, sh.y + .66, sh.z + .3) : fin === 'float' ? V(sh.x + .05, sh.y + .55, sh.z + .3) : V(sh.x + .06, sh.y + .6, sh.z + .36);
         // the euro step swings the ball from hip to hip
@@ -181,7 +181,7 @@ export const PLAYS = {
         hero.arm('Right', lerp3(low, high, show), cel);
         hero.arm('Left', L.addScaledVector(out, -.16).addScaledVector(b, .16 - sw).add(rest), cel);
       }
-      hero.look(RIM, .6 * (1 - cel));
+      hero.look(cut && t < g0 ? ball : RIM, .6 * (1 - cel));
       if (brk) { // nobody ahead, one man hunting him down
         const z = Math.min(hero.p('Hips').z - 1.5 + .35 * ss(-1, 1.3, t), -1.7), zz = -1.9 - 3.6 * Math.max(0, 1.35 - t) * 1.05, q = S.loopRun(t + .2, 'run'); q.r.z = Math.min(z, zz + .2);
         const st = S.m.sample('stand', .4); st.r.x = st.r.z = 0; st.r.z = q.r.z; d1.set(place(blend(q, st, ss(1.5, 2.0, t)), 0, .75, 0)); d1.look(hero.p('Head'), .6);
@@ -251,7 +251,7 @@ export const PLAYS = {
 
   assist(S, o = {}) {
     // Deni drives, draws two, drops it off, the team-mate finishes above the rim
-    const lay = o.fin === 'layup', D = lay ? PLAYS.layup(S, { who: 'mate', fin: 'roll' }) : PLAYS.dunk(S, { who: 'mate', two: o.fin === 'lob', lob: o.fin === 'lob' }), hero = S.c.hero, mate = S.c.mate, lob = o.fin === 'lob', PASS = .62, CATCH = lob ? 1.54 : 1.1;
+    const lay = o.fin === 'layup' || o.fin === 'float', D = lay ? PLAYS.layup(S, { who: 'mate', fin: o.fin === 'float' ? 'float' : 'roll', dist: o.dist }) : PLAYS.dunk(S, { who: 'mate', two: o.fin === 'lob', lob: o.fin === 'lob' }), hero = S.c.hero, mate = S.c.mate, lob = o.fin === 'lob', PASS = .62, CATCH = lob ? 1.54 : 1.1;
     let oop;   // where the lob is caught
     const path = t => { const p = S.m.sample('driveR', clamp(t + 1.45, 0, 2.5)); const e = S.m.sample('driveR', 2.07); const c = Math.cos(-.55), n = Math.sin(-.55); return place(p, -.55, 2.0 - (e.r.x * c + e.r.z * n), -3.5 - (-e.r.x * n + e.r.z * c)); };
     const at = t => {
@@ -270,10 +270,11 @@ export const PLAYS = {
       S.defender(S.c.riv2, t, 1.55, -2.45, PI - .5, null, null, 1);
       return { ...r, ball, focus: lerp3(hero.p('Hips'), mate.p('Hips'), ss(PASS - .1, CATCH + .1, t)), hype: r.hype };
     };
-    return { start: -.85, hit: D.hit, end: 3.6, at, ev: [...S.bounceBeats(-1, .28, 1.9, .52), ...S.steps(-1, 1.3), { t: PASS, type: 'pass' }, { t: CATCH, type: 'catch' }, ...D.ev.filter(e => e.t > 1.3)],
+    const far = o.fin === 'float', own = i => (t, f, b) => D.cams[i](t, mate.p('Hips').clone(), b);   // a shot from further out is filmed with the shooter's own cameras
+    return { start: -.85, hit: D.hit, end: 3.6, ...(far ? { preEnd: CATCH + .1, preCut: 1.1 } : {}), at, ev: [...S.bounceBeats(-1, .28, 1.9, .52), ...S.steps(-1, 1.3), { t: PASS, type: 'pass' }, { t: CATCH, type: 'catch' }, ...D.ev.filter(e => e.t > 1.3)],
       cams: [
-        (t, f) => cam(V(mix(-3.6, -3.9, ss(0, 1.5, t)), mix(1.7, 1.9, ss(1, 2, t)), mix(-7.6, -3.9, ss(.2, 1.7, t))), lerp3(f.clone().setY(1.3), V(.1, 2.2, -.6), ss(.85, 1.6, t)), mix(44, 48, ss(.6, 1.6, t))),
-        t => cam(V(-2.2, .85, 2.5), V(.3, 2.1, -.9), 52), D.cams[2]] };
+        (t, f, b) => far && t > CATCH + .12 ? own(0)(t, f, b) : cam(V(mix(-3.6, -3.9, ss(0, 1.5, t)), mix(1.7, 1.9, ss(1, 2, t)), mix(-7.6, -3.9, ss(.2, 1.7, t))), lerp3(f.clone().setY(1.3), V(.1, 2.2, -.6), ss(.85, 1.6, t)), mix(44, 48, ss(.6, 1.6, t))),
+        far ? own(0) : t => cam(V(-2.2, .85, 2.5), V(.3, 2.1, -.9), 52), far ? own(2) : D.cams[2]] };
   },
 
   rebound(S, o = {}) {
@@ -304,7 +305,7 @@ export const PLAYS = {
       if (u >= 0) r.arm('Right', V(.1, 2.5, zH + .25), 1 - ss(.1, .5, u));
       S.defender(hero, t, .02, -.52, PI, HIT - .02, null, .2); hero.shift(V(0, .2 * ss(-.42, -.02, u) * (1 - ss(.08, .5, u)), 0));
       // the open hand comes down on the ball and drives it back
-      const wind = V(.12, 3.15, -.55), w = ss(-.5, -.26, u) * (1 - ss(.22, .55, u)), sw = lerp3(wind, hitP.clone().add(V(0, .02, .13)), ss(-.24, -.04, u)).add(V(-.12 * ss(0, .16, u), -.42 * ss(0, .18, u), -.12 * ss(0, .1, u)));
+      const wind = V(.12, 3.15, -.55), w = ss(-.5, -.26, u) * (1 - ss(.22, .55, u)), sw = lerp3(wind, hitP.clone().add(V(0, -.1, .15)), ss(-.24, -.04, u)).add(V(-.12 * ss(0, .16, u), -.42 * ss(0, .18, u), -.12 * ss(0, .1, u)));
       hero.arm('Right', sw, w); hero.aim('Right', V(0, .9, -.45 - .5 * ss(0, .15, u)), V(0, -.25, -1), w);
       hero.arm('Left', hero.p('LeftArm').clone().add(V(-.3, -.22, -.3)), w * .8);
       if (u >= 0) { const T = .6; ball = u < T ? arc(hitP, V(-1.5, .12, -6.6), T, u) : V(-1.5 - (u - T) * 1.2, .12 + Math.abs(Math.sin((u - T) * 5)) * .8, -6.6 - (u - T) * 4); }
@@ -313,26 +314,27 @@ export const PLAYS = {
       return { ball, net: null, focus: hero.p('Hips').clone(), hype: ss(-.1, .2, u) };
     };
     return { start: -.6, hit: HIT, end: 3.1, at, ev: [...S.bounceBeats(-1.2, 1.1, 1.9, .055), ...S.steps(-1, 1.3, .2), { t: HIT, type: 'block' }, { t: HIT + .08, type: 'cheer', v: 1 }],
-      cams: [(t, f) => cam(V(-3.7, 1.75, mix(-2.4, -1.75, ss(.6, 1.8, t))), V(.05, mix(1.45, 2.2, ss(.9, 1.7, t)), mix(-2.2, -1.25, ss(.6, 1.7, t))), 50), t => cam(V(-2.9, 1.1, -3.0), V(.1, 2.25, -1.15), 50), t => cam(V(-3.2, 3.1, -1.4), V(.1, 2.3, -1.0), 46)] };
+      cams: [(t, f) => cam(V(-3.7, 1.75, mix(-2.4, -1.75, ss(.6, 1.8, t))), V(.05, mix(1.45, 2.2, ss(.9, 1.7, t)), mix(-1.75, -1.25, ss(.6, 1.7, t))), mix(62, 50, ss(.8, 1.7, t))), t => cam(V(-2.9, 1.1, -3.0), V(.1, 2.25, -1.15), 50), t => cam(V(-3.2, 3.1, -1.4), V(.1, 2.3, -1.0), 46)] };
   },
 
   lane(S) {
     // Deni reads the pass, jumps into its way, takes it with both hands and runs
-    const HIT = .95, hero = S.c.hero, r = S.c.riv1, z0 = -11, dx = S.m.sample('defend', 2).r.x, P = V(.4, 1.42, z0 + 1.62), REL = HIT - .24, yr = 1.95, rf = V(Math.sin(yr), 0, Math.cos(yr)), fw = V(0, 0, 1);
+    const HIT = .95, hero = S.c.hero, r = S.c.riv1, z0 = -11, P = V(0, 1.12, z0 + 1.76), REL = HIT - .24, yr = 1.95, rf = V(Math.sin(yr), 0, Math.cos(yr)), fw = V(0, 0, 1);
     const at = t => {
       const u = t - HIT, rp = S.m.sample('defend', clamp(1.0 + t * .5, 0, 5.6)); rp.r.x = rp.r.z = 0;
-      r.set(place(rp, yr, -1.0, z0 + 2.15)); const ch = r.p('Spine1').clone().addScaledVector(rf, .34), out = ch.clone().addScaledVector(rf, .3);
+      r.set(place(rp, yr, -1.15, z0 + 2.2)); const ch = r.p('Spine1').clone().addScaledVector(rf, .34), out = ch.clone().addScaledVector(rf, .3);
       const jump = ss(-.4, 0, u), hp = S.m.sample('defend', clamp(2.0 + t, 0, 5.6)), h1 = S.m.sample('defend', 2.0 + HIT), run = S.m.sample('goright', clamp(u - .1, 0, 1.2)); if (u > 1.3) run.r.z += (u - 1.3) * 4.6;
-      hp.r.x = mix(h1.r.x, hp.r.x, .2); hp.r.z = mix(h1.r.z, hp.r.z, .2);
-      hero.set(blend(place(hp, -.35 * (1 - jump), 1.12 - dx - .66 * jump, z0 + .7 + .5 * jump), place(run, 0, .5, z0 + 1.2), ss(.1, .5, u))); let ball;
+      hp.r.x = (hp.r.x - h1.r.x) * .2; hp.r.z = (hp.r.z - h1.r.z) * .2;
+      const face = -(.35 + .6 * jump) * (1 - ss(.12, .5, u)), cf = V(Math.sin(face), 0, Math.cos(face));   // he meets the ball chest first, then turns up the floor
+      hero.set(blend(place(hp, face, 1.2 - .55 * jump, z0 + 1 + .3 * jump), place(run, 0, .65, z0 + 1.3), ss(.1, .5, u))); let ball;
       if (t < REL) { ball = lerp3(ch, out, ss(REL - .16, REL, t)); S.carry(r, ball, rf, 1); }
       else { const w = 1 - ss(.15, .5, t - REL); r.arm('Right', out.clone().add(V(-.05, 0, -.13)), w); r.arm('Left', out.clone().add(V(.05, 0, .13)), w); }
-      if (t >= REL && u < 0) { ball = lerp3(out, P, (t - REL) / .24); const w = ss(-.36, -.04, u); hero.arm('Right', P.clone().add(V(-.13, 0, -.1)), w); hero.arm('Left', P.clone().add(V(.13, 0, -.1)), w); }
-      else if (u < 0) { const w = ss(-.36, -.04, u); hero.arm('Right', P.clone().add(V(-.13, 0, -.1)), w); hero.arm('Left', P.clone().add(V(.13, 0, -.1)), w); }
+      if (t >= REL && u < 0) { ball = lerp3(out, P, (t - REL) / .24); const w = ss(-.36, -.04, u); hero.arm('Right', P.clone().addScaledVector(cf, -.08).add(V(-.08, 0, -.1)), w); hero.arm('Left', P.clone().addScaledVector(cf, -.08).add(V(.08, 0, .12)), w); }
+      else if (u < 0) { const w = ss(-.36, -.04, u); hero.arm('Right', P.clone().addScaledVector(cf, -.08).add(V(-.08, 0, -.1)), w); hero.arm('Left', P.clone().addScaledVector(cf, -.08).add(V(.08, 0, .12)), w); }
       if (u >= 0) {
-        const k = ss(.3, .52, u), c = hero.p('Spine1').clone().add(V(.02, .02, .36)), hold = lerp3(P, c, ss(0, .2, u));
+        const k = ss(.3, .52, u), c = hero.p('Spine1').clone().addScaledVector(cf, .38), hold = lerp3(P, c, ss(0, .2, u));
         ball = u > .3 ? lerp3(hold, S.dribble(hero, t, { yaw: 0, rate: 1.9, ph: .2, w: k, side: .36, ahead: .6, hand: 'Left' }), k) : hold;
-        S.carry(hero, ball, lerp3(rf.clone().negate(), fw, ss(0, .25, u)).normalize(), 1 - ss(.3, .45, u));
+        S.carry(hero, ball, cf, 1 - ss(.3, .45, u));
       }
       hero.look(u < .3 ? ball : RIM, .7); r.look(u < 0 ? P : ball, .7); S.c.riv2.visible = false;
       return { ball, net: null, focus: hero.p('Hips').clone(), hype: .3 + .5 * ss(0, .3, u) };
