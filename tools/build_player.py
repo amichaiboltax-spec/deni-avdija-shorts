@@ -2,7 +2,7 @@
 
     python tools/build_player.py <makehuman checkout>/makehuman/data engine/assets
 
-Writes hero.bin/json and rival.bin/json. The daily pipeline only reads those files; run this
+Writes hero.bin/json and rival.bin/json. Needs scikit-image. The daily pipeline only reads those files; run this
 again only to change the look of the players. Units: metres, Y up, facing +Z.
 """
 from __future__ import annotations
@@ -163,6 +163,64 @@ def smooth_edge(X, F, it=14):
     return X
 
 
+def even(X, F, keep, sigma=0.026, it=3):
+    """Area-weighted blur in space: flattens anatomy under the cloth, however dense the mesh is there."""
+    a = np.linalg.norm(np.cross(X[F[:, 1]] - X[F[:, 0]], X[F[:, 2]] - X[F[:, 0]]), axis=1) / 6
+    area = np.zeros(len(X))
+    for k in range(3):
+        np.add.at(area, F[:, k], a)
+    nb = cKDTree(X).sparse_distance_matrix(cKDTree(X), 2.6 * sigma, output_type="coo_matrix")
+    K = coo_matrix((np.exp(-(nb.data / sigma) ** 2 / 2) * area[nb.col], (nb.row, nb.col)), shape=nb.shape).tocsr()
+    K = diags(1 / np.asarray(K.sum(1)).ravel()) @ K
+    for _ in range(it):
+        X = X + keep[:, None] * (K @ X - X)
+    return X
+
+
+def sneaker(heel, toe, ankle, half_w, c1, c2):
+    """A basketball shoe sculpted as an implicit surface. Points are on the floor plane, metres."""
+    from skimage.measure import marching_cubes
+    d = (toe - heel) * [1, 0, 1]
+    L = np.linalg.norm(d)
+    d /= L
+    side = np.array([d[2], 0, -d[0]])
+    h = 0.0045
+    U, H, S = np.meshgrid(np.arange(-0.03, L + 0.03, h), np.arange(-0.02, 0.20, h), np.arange(-0.085, 0.085, h), indexing="ij")
+    t = np.clip(U / L, 0, 1)
+    ends = np.sqrt(np.clip(1 - np.abs(2 * U / L - 1) ** 5, 1e-6, 1))
+    w = half_w * (0.76 + 0.24 * sstep(0.25, 0.68, t) - 0.07 * sstep(0.8, 1.0, t)) * ends
+    top = 0.118 - 0.060 * sstep(0.28, 0.74, t) - 0.012 * sstep(0.85, 1, t)
+    low = 0.004 + 0.016 * sstep(0.80, 1.0, t) + 0.006 * sstep(0.08, 0.0, t)          # toe spring
+    ledge = 1 + 0.075 * sstep(0.034, 0.029, H - low)                                   # the midsole sticks out a little
+    body = 1 - (np.abs(S / (w * ledge)) ** 2.7 + (np.clip(H - 0.02, 0, None) / (top - 0.02)) ** 2.5) ** (1 / 2.6)
+    body = np.where((U < -0.002) | (U > L + 0.002), -0.3, body)
+    ua, sa = (ankle - heel) @ d, (ankle - heel) @ side
+    col = 1 - np.hypot((U - ua + 0.004) / 0.064, (S - sa) / 0.053)
+    k = 0.10
+    f = k * np.logaddexp(body / k, col / k)                                            # soft union with the collar
+    collar = ankle[1] + 0.052 + 0.012 * np.cos((U - ua) / 0.064 * 1.6)
+    f = np.minimum(f, np.minimum((H - low) / 0.03, (collar - H) / 0.03))
+    X, F, _, _ = marching_cubes(f, 0.0, spacing=(h, h, h))
+    X = smooth(X, F, 3, 0.4)
+    u, y, sd = X[:, 0] - 0.03, X[:, 1] - 0.02, X[:, 2] - 0.085
+    tt = np.clip(u / L, 0, 1)
+    lo = 0.004 + 0.016 * sstep(0.80, 1.0, tt)
+    C = np.tile(c1, (len(X), 1))
+    C[(tt < 0.17) & (y > 0.03)] = c2                                                   # heel counter
+    C[(np.abs(y - 0.040 - 0.16 * np.clip(0.62 - tt, 0, 1)) < 0.007) & (tt > 0.17) & (tt < 0.62) & (np.abs(sd) > 0.02)] = c2
+    C[y > ankle[1] + 0.036] = c2
+    tongue = (np.abs(sd) < 0.026) & (tt > 0.34) & (tt < 0.68) & (y > 0.055)
+    C[tongue] = c1 * 0.72
+    C[tongue & ((tt * L / 0.021) % 1 < 0.5)] = [0.96, 0.96, 0.96]                      # laces
+    C[y - lo < 0.031] = [0.95, 0.95, 0.95]
+    C[y - lo < 0.008] = c2                                                             # outsole
+    P = heel * [1, 0, 1] + u[:, None] * d + sd[:, None] * side
+    P[:, 1] = y
+    if np.sum(normals(P, F) * (P - P.mean(0))) < 0:
+        F = F[:, ::-1]
+    return F, P, C
+
+
 def rotmat(axis, a):
     axis = axis / np.linalg.norm(axis)
     K = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
@@ -261,8 +319,8 @@ def build(data: Path, out: Path, name: str, cfg: dict):
     nk = np.where(z > zc, np.sqrt((x / 0.105) ** 2 + ((y - neck[1] - 0.045) / 0.155) ** 2),
                   np.sqrt((x / 0.105) ** 2 + ((y - neck[1] - 0.045) / 0.075) ** 2)) - 1
     nk = np.where(headW + W[:, B["Neck"]] > 0.6, -0.3, nk) * 0.1
-    jersey_f = np.minimum.reduce([arm_f, nk, y - (hipy - 0.065)])
-    shorts_f = np.minimum.reduce([(hipy + 0.03) - y, y - (knee + 0.055), 0.4 - armW])
+    jersey_f = np.minimum.reduce([arm_f, nk, y - (hipy + 0.005)])
+    shorts_f = np.minimum.reduce([(hipy + 0.062) - y, y - (knee + 0.055), 0.4 - armW])
     shoe_f = np.minimum((ank[1] + 0.045) - y, 1.0)
     sock_f = np.minimum((ank[1] + 0.15) - y, y - (ank[1] - 0.01))
 
@@ -282,7 +340,8 @@ def build(data: Path, out: Path, name: str, cfg: dict):
         return F, X, Wt, rim
 
     # jersey
-    F, X, Wt, fl = garment(jersey_f, lambda X: 0.017 + 0.026 * sstep(sh[1] - 0.10, hipy + 0.1, X[:, 1]), 520, 24)
+    F, X, Wt, fl = garment(jersey_f, lambda X: 0.017 + 0.020 * sstep(sh[1] - 0.10, hipy + 0.2, X[:, 1]) - 0.031 * sstep(hipy + 0.13, hipy + 0.055, X[:, 1]), 160, 24)
+    X = even(X, F, sstep(0.004, 0.05, fl) * sstep(hipy + 0.05, hipy + 0.12, X[:, 1]))
     front = normals(X, F)[:, 2] > 0
     # keep triangles on one atlas half: decide per triangle, duplicate seam vertices
     tf = front[F].sum(1) >= 2
@@ -296,7 +355,7 @@ def build(data: Path, out: Path, name: str, cfg: dict):
         F2.append(Fh + base); X2.append(Xh); W2.append(Wh); base += len(Xh)
         E2.append(eh)
         S2.append(1 - np.abs(np.arctan2(Xh[:, 2] - neck[2] - 0.02, np.abs(Xh[:, 0]) - 0.02)) / np.pi)
-        L2.append(0.35 * sstep(sh[1] - 0.15, hipy, Xh[:, 1]))
+        L2.append(0.35 * sstep(sh[1] - 0.15, hipy + 0.1, Xh[:, 1]) * sstep(hipy + 0.05, hipy + 0.14, Xh[:, 1]))
     nrm = normals(X, F)
     F2 = np.vstack(F2)
     edge = lambda f: np.repeat(np.clip(f / 0.075, 0, 1)[:, None], 3, 1)  # 0 at the hem -> trim colour in the shader
@@ -306,7 +365,7 @@ def build(data: Path, out: Path, name: str, cfg: dict):
     parts[-1]["N"] = np.vstack([compact(F[s], nrm)[1][0] for s in (tf, ~tf)])
     # shorts: flare away from each leg's axis
     lx = j("LeftUpLeg")[0]
-    F, X, Wt, fl = garment(shorts_f, lambda X: 0.017 + 0.0 * X[:, 1], 10, 10)
+    F, X, Wt, fl = garment(shorts_f, lambda X: 0.017 + 0.004 * sstep(hipy, hipy + 0.05, X[:, 1]), 10, 10)
     leg_t = sstep(hipy + 0.02, knee + 0.05, X[:, 1])
     for sg in (1, -1):
         m = (X[:, 0] * sg > 0)
@@ -327,26 +386,24 @@ def build(data: Path, out: Path, name: str, cfg: dict):
     # socks
     F, X, Wt, _ = garment(sock_f, lambda X: 0.004 + 0 * X[:, 0], 2, 1, 0)
     add("socks", F, X, Wt, np.ones((len(X), 3)))
-    # shoes: inflate, merge the toes, flat sole
-    F, X, Wt, _ = garment(shoe_f, lambda X: 0.010 + 0 * X[:, 0], 26, 4)
-    X += normals(X, F) * 0.0095
-    for sg in (1, -1):
-        m = X[:, 0] * sg > 0
-        a, zz = X[m], X[m][:, 2]
-        a[:, 1] = np.maximum(a[:, 1], -0.012 + 0.018 * sstep(zz.max() - 0.07, zz.max(), zz))
-        toe = sstep(zz.max() - 0.12, zz.max(), zz)
-        a[:, 1] = np.where(a[:, 1] > 0.03, np.maximum(a[:, 1], 0.03 + 0.035 * toe * 0.6), a[:, 1])
-        X[m] = a
-    X = smooth(X, F, 3, 0.5, boundary(F))
-    yy = X[:, 1]
-    sole = yy < 0.022
+    # shoes
+    foot = shoe_f > 0
     c1, c2 = np.array(cfg["shoe"]), np.array(cfg["shoe2"])
-    C = np.tile(c1, (len(X), 1))
-    C[sole] = [0.93, 0.93, 0.93]
-    zr = (X[:, 2] - X[:, 2].min()) / np.ptp(X[:, 2])
-    outer = np.abs(normals(X, F)[:, 0]) > 0.5
-    swipe = outer & (np.abs((yy - 0.042) - 0.10 * (0.62 - zr) ** 2 * 1.6) < 0.011) & (zr > 0.22) & (zr < 0.72)
-    C[swipe | (yy > ank[1] + 0.02) | ((zr < 0.12) & (yy > 0.03))] = c2
+    tree = cKDTree(P[used])
+    Fs, Xs, Cs, base = [], [], [], 0
+    for sg, S in ((1, "Left"), (-1, "Right")):
+        Q = P[used][foot[used] & (P[used][:, 0] * sg > 0)]
+        flat, an = Q * [1, 0, 1], j(f"{S}Foot")
+        c = flat.mean(0)
+        d = np.linalg.svd(flat - c, full_matrices=False)[2][0]
+        d *= np.sign(d[2])
+        u, side = (flat - c) @ d, np.array([d[2], 0, -d[0]])
+        F, X, C = sneaker(c + d * (u.min() - 0.012), c + d * (u.max() + 0.014), an, np.ptp((Q - c) @ side) / 2 + 0.006, c1, c2)
+        Fs.append(F + base); Xs.append(X); Cs.append(C); base += len(X)
+    F, X, C = np.vstack(Fs), np.vstack(Xs), np.vstack(Cs)
+    dist, nn = tree.query(X, 12)
+    k = 1 / (dist + 0.004) ** 2
+    Wt = smooth((W[used][nn] * (k / k.sum(1, keepdims=True))[:, :, None]).sum(1), F, 8, 0.5)
     add("shoes", F, X, Wt, C)
     # hair cap + beard shells
     hc = np.array([0, head - 0.115, j("Head")[2] + 0.02])

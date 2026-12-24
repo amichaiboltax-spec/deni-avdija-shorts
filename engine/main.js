@@ -61,7 +61,9 @@ function plan(s, i) {
   if (rest < .8) live = D;
   const c1 = cue - .62 / sp;   // the other angles only frame the rim: follow the run-up with the tracking camera and cut to them for the finish
   if (p.preEnd != null && cue < p.hit - p.preEnd + .5) {   // too little time for the whole action: show the pass, cut, show the finish
-    const A = cue - p.preCut; segs.push({ d0: 0, d1: A, t0: p.preEnd - A, sp: 1, cam: 0 }); segs.push({ d0: A, d1: cue, t0: p.hit - p.preCut, sp: 1, cam: v % n, cont: true });
+    // the pass leaves the hands on the word that says so (s.cuePass)
+    const A = s.cuePass ? clamp(s.cuePass + p.preEnd - p.pass, .5, cue - .55) : cue - p.preCut, t0 = Math.max(p.start, p.pass != null && s.cuePass ? p.pass - s.cuePass : p.preEnd - A);
+    segs.push({ d0: 0, d1: A, t0, sp: 1, cam: 0 }); segs.push({ d0: A, d1: cue, t0: p.hit - (cue - A), sp: 1, cam: v % n, cont: true });
   } else if (v % n && !['steal', 'cross', 'block'].includes(s.play) && c1 > .25) {
     segs.push({ d0: 0, d1: c1, t0, sp, cam: 0 }); segs.push({ d0: c1, d1: cue, t0: t0 + c1 * sp, sp, cam: v % n, cont: true });
   } else segs.push({ d0: 0, d1: cue, t0, sp, cam: v % n });
@@ -111,12 +113,13 @@ window.pose = (sc, d, raw) => { // raw = {t, cam} for debugging
   // the same finish can come from the wing: the players turn around the rim, the board stays
   const rot = (s.opt || {}).rot || 0, turn = v => rot ? v.applyAxisAngle(V(0, 1, 0), rot) : v;
   Object.values(cast).forEach(c => { c.group.rotation.y = rot; }); if (r2.ball) turn(r2.ball);
-  vis(); if (['steal', 'cross', 'hero', 'celebrate'].includes(s.play)) { if (!['steal', 'cross'].includes(s.play)) cast.riv1.visible = false; cast.riv2.visible = false; }
+  vis(); if (['steal', 'cross', 'hero', 'celebrate'].includes(s.play)) { if (s.play === 'celebrate' || (s.play === 'cross' && ci === 1)) cast.riv1.visible = false; cast.riv2.visible = false; }
   const b = arena.ballM; b.visible = !!r2.ball; if (r2.ball) { b.position.copy(r2.ball); b.rotation.set(-t * 9, .6, t * 1.3); }
   arena.net(r2.net, r2.ball ? r2.ball.y : 0, r2.bend || 0); arena.hype.value = Math.max(.22, r2.hype || 0);
   arena.led.color.set(r2.net != null && r2.net > 0 && r2.net < 1.6 ? '#ff2a18' : '#240303');
   arena.ribbons.forEach((q, i) => { q.offset.x = time * .05 * (i % 2 ? 1 : -1); });
   const c = p.cams[ci](t, rot ? r2.focus.clone() : r2.focus, r2.ball); if (rot) { turn(c.pos); turn(c.look); turn(r2.focus); }
+  if (s.kind === 'cta' && s.play === 'hero') { c.look.y += .5; c.fov += 3; }   // the face stays under the subscribe button
   const sinceHit = t - p.hit, shake = sinceHit > 0 && ['dunk', 'block', 'assist'].includes(s.play) ? Math.exp(-sinceHit * 6) * .05 : 0;
   cam.position.copy(c.pos).add(V(noise(time, 1) * .025 + Math.sin(time * 61) * shake, noise(time, 4) * .02 + Math.sin(time * 73) * shake, noise(time, 8) * .02));
   cam.fov = c.fov; cam.up.set(noise(time, 3) * .008, 1, 0); cam.lookAt(c.look.x + noise(time, 6) * .015, c.look.y + noise(time, 7) * .015, c.look.z);

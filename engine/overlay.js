@@ -20,7 +20,7 @@ function bug(g, W, cfg, a, s, d, hitAt) {
   g.font = F(46, 800); g.fillText(G.a.abbr, x + 70, cy); g.fillText(G.b.abbr, x + w - 70, cy);
   const pop = hit ? 1 + .35 * Math.exp(-(d - hitAt - .15) * 7) : 1;
   g.font = F(58); g.save(); g.translate(x + 180, cy); g.scale(pop, pop); if (hit) g.fillStyle = '#ffe27a'; g.fillText(sa, 0, 0); g.restore(); g.fillStyle = '#fff'; g.fillText(sb, x + w - 180, cy);
-  if (L && L.clock != null) { const c = Math.max(0, L.clock + (Math.min(hitAt, 99) - Math.min(d, hitAt))), txt = L.clock > 0 ? (c >= 59.95 ? Math.floor(c / 60) + ':' + String(Math.floor(c % 60)).padStart(2, '0') : c.toFixed(1)) : '0:00';
+  if (L && L.clock != null) { const c = Math.max(0, L.clock + (hitAt < 90 ? .9 * (1 - Math.min(d, hitAt) / hitAt) : 0)), txt = L.clock > 0 ? (c >= 59.95 ? Math.floor(c / 60) + ':' + String(Math.floor(c % 60)).padStart(2, '0') : c.toFixed(1)) : '0:00';
     g.fillStyle = '#ffd34d'; g.font = F(50); g.fillText(txt, W / 2, cy - 11); g.direction = 'rtl'; g.font = F(24, 700); g.fillStyle = '#cfd6ea'; g.fillText(L.period || '', W / 2, cy + 25); }
   else { g.direction = 'rtl'; g.font = F(34, 700); g.fillStyle = '#ffd34d'; g.fillText(L ? L.period : 'סיום', W / 2, cy); }
   g.restore();
@@ -28,7 +28,10 @@ function bug(g, W, cfg, a, s, d, hitAt) {
 
 function headline(g, W, H, s, d, D, cfg, hitAt) {
   // never over the finish: either gone before the take-off, or stamped in right after the ball is through
-  if (hitAt < 90) { if (hitAt > 1.75) D = Math.min(D, hitAt - .75); else { d -= hitAt + .22; D = Math.min(D - hitAt - .22, 2.1); } }
+  if (hitAt < 90 && s.play !== 'cross') {
+    const rep = s.plan.find(q => q.replay), room = (rep ? rep.d0 : D) - hitAt - .22;   // and gone again before the replay
+    if (room < .6 && hitAt > 1.75) D = Math.min(D, hitAt - .95); else { d -= hitAt + .22; D = Math.min(room, 2.1); }
+  }
   if (d < 0 || d > D) return;
   const T = cfg.theme, y0 = 245, big = String(s.big || ''), text = s.text || '';
   const o = 1 - cl((d - (D - .12)) / .12); g.save(); g.globalAlpha = o; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineJoin = 'round';
@@ -89,14 +92,14 @@ export function drawOverlay(g, W, H, cfg, s, d, info) {
   captions(g, W, H, s, d);
   // cuts: quick diagonal wipe into every scene and every replay
   for (const g0 of s.plan) { if (g0.cont) continue; const u = d - g0.d0; if (u >= 0 && u < .2 && (s.i > 0 || g0.d0 > 0)) { const k = out3(u / .2), L = W * 1.7;
-    [[T.jersey, 0], ['#ffcf3a', .16], ['#0b0d18', .26]].forEach(([c, o]) => { const x = -W * .35 - (k * 1.45 - o) * L; g.save(); g.beginPath(); g.moveTo(x + 260, 0); g.lineTo(x + L + 260, 0); g.lineTo(x + L - 260, H); g.lineTo(x - 260, H); g.closePath(); g.globalAlpha = .96; g.fillStyle = c; g.fill(); g.restore(); }); } }
+    [[T.jersey, 0], ['#ffcf3a', .16], [T.home || T.rival, .26]].forEach(([c, o]) => { const x = -W * .35 - (k * 1.45 - o) * L; g.save(); g.beginPath(); g.moveTo(x + 260, 0); g.lineTo(x + L + 260, 0); g.lineTo(x + L - 260, H); g.lineTo(x - 260, H); g.closePath(); g.globalAlpha = .96; g.fillStyle = c; g.fill(); g.restore(); }); } }
   // progress bar
   g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, H - 10, W, 10); g.fillStyle = '#ffcf3a'; const p = (s.f0 / cfg.fps + d) / (cfg.total / cfg.fps); g.fillRect(W * (1 - p), H - 10, W * p, 10);
 }
 
 export function drawCover(g, W, H, cfg, text) {
   g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.lineJoin = 'round'; let sz = 190; g.font = F(sz);
-  const wrap = () => { const p = text.split(/(?<=[.!?])\s+/); g.font = F(sz); return p.length > 1 && p.every(q => g.measureText(q).width < W - 120) ? p : lines(g, text, W - 140); };
+  const wrap = () => { const p = text.split(/(?<=[.!?])\s+/); g.font = F(sz); return p.length > 1 && p.length < 4 && (sz > 130 || p.every(q => g.measureText(q).width < W - 120)) ? p : lines(g, text, W - 140); };
   let L = wrap(); while ((L.length > 3 || L.some(l => g.measureText(l).width > W - 120)) && sz > 90) { sz -= 8; g.font = F(sz); L = wrap(); }
   const y0 = H * .74 - (L.length - 1) * sz * .55;
   L.forEach((l, i) => { const y = y0 + i * sz * 1.1; g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 40; g.lineWidth = sz * .18; g.strokeStyle = '#07080f'; g.strokeText(l, W / 2, y); g.shadowBlur = 0; g.fillStyle = i % 2 ? '#fff' : '#ffd23c'; g.fillText(l, W / 2, y); });

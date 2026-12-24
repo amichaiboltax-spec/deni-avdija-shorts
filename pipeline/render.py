@@ -135,6 +135,7 @@ def build_timeline(short: dict, takes: list[dict]) -> tuple[dict, np.ndarray]:
         scenes.append(dict(i=i, frames=frames, play=play, opt={**(v[n % len(v)] if (v := VARIANTS.get(play)) else {}), **(sc.get("play_opt") or {})},
                            camera=n, bug=sc.get("bug"), kind=sc.get("visual_type", "moment"), energy=int(sc.get("energy") or 2),
                            text=sc.get("on_screen_text", ""), big=str(sc.get("big_number") or ""), cue=cue_time(play, take["words"], i == 0),
+                           cuePass=next((a for a, _, t in take["words"] if re.search(r"מוסר|מסיר", t)), None) if play == "assist3" else None,
                            caps=caption_chunks(take["words"], frames / FPS)))
         need = int(round((f0 + frames) / FPS * tts.SR)) - int(round(f0 / FPS * tts.SR))
         voice.append(np.pad(take["y"], (0, max(0, need - len(take["y"]))))[:need])
