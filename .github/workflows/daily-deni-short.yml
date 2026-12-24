@@ -25,7 +25,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 200   # the 3D frames are drawn on two CPU cores, one to two hours on game days
     steps:
       - uses: actions/checkout@v4
 
@@ -39,6 +39,9 @@ jobs:
 
       - name: Install Python packages
         run: pip install -r requirements.txt
+
+      - name: Install Chromium (draws the 3D engine)
+        run: python -m playwright install --with-deps chromium
 
       - name: Check for a game and produce the Short
         env:

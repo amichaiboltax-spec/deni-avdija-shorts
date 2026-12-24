@@ -32,16 +32,21 @@ CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-opus-5-5")
 CLAUDE_EFFORT = os.getenv("CLAUDE_EFFORT", "medium")
 USE_WEB_RESEARCH = os.getenv("USE_WEB_RESEARCH", "true").lower() == "true"
 
-# --- Voice-over (edge-tts, free, Hebrew neural voices) -----------------------
-TTS_VOICE = os.getenv("TTS_VOICE", "he-IL-AvriNeural")  # or he-IL-HilaNeural
-TTS_RATE = os.getenv("TTS_RATE", "+15%")
+# --- Voice-over (free) --------------------------------------------------------
+# auto = Gemini TTS (free tier) when GEMINI_API_KEY is set, otherwise edge-tts (no key)
+TTS_ENGINE = os.getenv("TTS_ENGINE", "auto")
+GEMINI_VOICE = os.getenv("GEMINI_VOICE", "Fenrir")  # excitable male voice
+GEMINI_TTS_MODELS = os.getenv("GEMINI_TTS_MODELS",
+                              "gemini-3.1-flash-tts-preview,gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts").split(",")
+# multilingual neural voice: speaks Hebrew with a much wider pitch range than he-IL-AvriNeural
+TTS_VOICE = os.getenv("TTS_VOICE", "en-US-BrianMultilingualNeural")
 
 # --- Video ------------------------------------------------------------------
 WIDTH, HEIGHT, FPS = 1080, 1920, 30
 FONT_PATH = Path(os.getenv("FONT_PATH", str(ROOT / "assets" / "fonts" / "Heebo.ttf")))
 FONT_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/heebo/Heebo%5Bwght%5D.ttf"
 MUSIC_DIR = ROOT / "assets" / "music"  # drop royalty-free .mp3 files here (optional)
-MUSIC_VOLUME_DB = float(os.getenv("MUSIC_VOLUME_DB", "-24"))
+MUSIC_VOLUME_DB = float(os.getenv("MUSIC_VOLUME_DB", "-12.5"))
 
 # --- YouTube ----------------------------------------------------------------
 CLIENT_SECRETS_FILE = Path(os.getenv("YOUTUBE_CLIENT_SECRETS", str(ROOT / "client_secrets.json")))

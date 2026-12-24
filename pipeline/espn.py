@@ -109,9 +109,11 @@ def _player_plays(summary: dict, last_name: str) -> list[dict]:
     plays = []
     for p in summary.get("plays", []) or []:
         text = p.get("text", "")
-        if last_name.lower() not in text.lower():
+        if last_name.lower() not in text.lower() or "enters the game" in text:
             continue
+        spot = p.get("coordinate") or {}
         plays.append({
+            "type": (p.get("type") or {}).get("text"), "x": spot.get("x"), "y": spot.get("y"),
             "period": p.get("period", {}).get("number"),
             "clock": p.get("clock", {}).get("displayValue"),
             "text": text,
@@ -147,6 +149,7 @@ def build_game(ev: dict, summary: dict, player_name: str) -> dict:
     for c in comp["competitors"]:
         teams.append({
             "name": c["team"].get("displayName"), "abbr": c["team"].get("abbreviation"),
+            "color": c["team"].get("color"), "alternate_color": c["team"].get("alternateColor"),
             "home_away": c.get("homeAway"), "score": int(c.get("score") or 0),
             "winner": c.get("winner", False),
             "record": next((r.get("summary") for r in c.get("record", []) if r.get("type") in ("total", None)), None),
@@ -180,7 +183,7 @@ def build_game(ev: dict, summary: dict, player_name: str) -> dict:
         "final_score": f'{mine["abbr"]} {mine["score"]} - {opp["score"]} {opp["abbr"]}',
         "stats": _stat_line(entry, labels),
         "highlight_plays": _pick_highlights(plays),
-        "all_player_plays": plays[-60:],
+        "all_player_plays": plays[-120:],
         "game_leaders": leaders,
         "espn_news": news,
         "espn_url": f'https://www.espn.com/nba/game/_/gameId/{ev["id"]}',

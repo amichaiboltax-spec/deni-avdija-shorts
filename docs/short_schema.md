@@ -27,11 +27,8 @@ Only `scenes[].voiceover` (or `script.full_text`) is required. Everything else h
       "visual_type": "hook | scoreboard | stat | moment | quote | comparison | cta",
       "visual": "what is drawn",
       "big_number": "30",
-      "camera": "push_in | pull_out | pan_left | pan_right | static",
-      "face": "deadpan | shock | smile | angry | smirk",
-      "image_prompt": "English prompt for an optional AI still",
-      "image_path": "optional: path (relative to the JSON) of a 9:16 image to use as the background",
-      "sfx": "sound cue"
+      "play": "dunk | layup | three | ft | assist | assist3 | rebound | putback | block | steal | cross | hero | celebrate | arena",
+      "energy": 3
     }
   ]
 }
@@ -40,4 +37,6 @@ Only `scenes[].voiceover` (or `script.full_text`) is required. Everything else h
 Accepted aliases: `narration`/`vo`/`text` for `voiceover`; `overlay`/`caption`/`text_on_screen` for
 `on_screen_text`; `type` for `visual_type`; `shots`/`storyboard` for `scenes`; `youtube_title`,
 `youtube_description`; tags as a list or a comma-separated string.
+`play` is the 3D action (guessed from the text when missing) and `energy` (1-3) drives the crowd, the beat and the fallback voice.
+The finish of the action is timed to the word that names it ("ומטביע!", "שלשה!", "בפנים!") or else to the last shouted word.
 `start`/`end` are recomputed from the real voice-over length when rendering.

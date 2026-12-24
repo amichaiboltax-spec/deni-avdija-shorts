@@ -7,6 +7,8 @@ import config
 from pipeline import gemini_client, template_writer
 
 VISUAL_TYPES = ["hook", "scoreboard", "stat", "moment", "quote", "comparison", "cta"]
+# what the 3D player does in the scene (engine/plays.js)
+PLAYS = ["dunk", "layup", "three", "ft", "assist", "assist3", "rebound", "putback", "block", "steal", "cross", "hero", "celebrate", "arena"]
 
 # This JSON is the contract between the writer, the renderer and the uploader.
 # Hand-written or externally produced JSON with the same keys can be fed straight to
@@ -34,7 +36,7 @@ SHORT_SCHEMA = {
             "items": {
                 "type": "object", "additionalProperties": False,
                 "required": ["id", "start", "end", "beat", "voiceover", "on_screen_text", "visual_type",
-                             "visual", "big_number", "camera", "face", "image_prompt", "sfx"],
+                             "visual", "big_number", "camera", "face", "image_prompt", "sfx", "play", "energy"],
                 "properties": {
                     "id": {"type": "integer"},
                     "start": {"type": "number"},
@@ -49,6 +51,8 @@ SHORT_SCHEMA = {
                     "face": {"type": "string", "enum": ["deadpan", "shock", "smile", "angry", "smirk"]},
                     "image_prompt": {"type": "string"},
                     "sfx": {"type": "string"},
+                    "play": {"type": "string", "enum": PLAYS},
+                    "energy": {"type": "integer", "enum": [1, 2, 3]},
                 },
             },
         },
@@ -68,15 +72,15 @@ FORMULA: one strange/surprising thing happened, people doubted it, it got bigger
 - Link beats with consequence words (אבל, אז, עד ש, באותו רגע), never "ואז" chains.
 - A small joke every 8-10 seconds (a face, a sign, a caption).
 - LENGTH: 45-60 seconds of narration = 120-165 Hebrew words, 12-16 sentences mixing long lines and short jabs.
+- VOICE: a fired-up play-by-play announcer. Short bursts, a question and its answer, "..." before a finish and "!" on it.
 - Natural spoken Hebrew, TTS-friendly: write numbers as words when they are spoken ("שלושים ושתיים נקודות"), no abbreviations, no English inside the voice-over except names that TTS reads well.
 - ENDING: the punch line, then ONE short call to action of at most 6 words (e.g. "תעשו מנוי, מחר יש עוד משחק."). The CTA is the last scene, max 2.5 s.
 
 SCENES: a new scene every 2-4 seconds (so ~16-22 scenes). For each scene give:
 voiceover (the exact narration slice; all voiceovers concatenated = full_text), on_screen_text (1-5 words of Hebrew, a fact or a joke sign),
 visual_type (one of {VISUAL_TYPES}), visual (what is drawn, in Hebrew), big_number (a stat to show huge, e.g. "32", "7/9", or ""),
-camera, face (the deadpan basketball-player mascot's expression), image_prompt (ENGLISH prompt for an optional AI image generator:
-big near-round white head, thick black outline, bean body in a red-and-black jersey number {config.PLAYER_JERSEY}, detailed textured arena background,
-one light source, blue-violet shadows (#3a4b85), warm light #e29948, 9:16, slow push-in; never a real person's likeness or team logos),
+camera, face and image_prompt (not used by the 3D engine, keep them short),
+play (what the 3D player does; it must match the narration: dunk only if the line is about a dunk or a scoring total), energy (1 calm, 2 charged, 3 shouted),
 sfx (sound effect cue). start/end are planned seconds.
 
 FACTS: use ONLY facts from the research JSON. Never invent quotes, numbers, or moments. If a quote is in the research, you may paraphrase it in Hebrew and name the speaker.
