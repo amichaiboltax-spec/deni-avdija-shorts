@@ -133,11 +133,11 @@ export const PLAYS = {
       return { ball, net, focus: hero.p('Hips').clone(), bend, hype: ss(HIT - .4, HIT + .15, t) };
     };
     const rb = S.bounceBeats(-1.2, 1.1, 1.9, .055);
-    return { start: -.75, hit: HIT, end: 4.6, late: .42, at, ev: [...rb, ...S.steps(-1, 1.3), { t: 1.38, type: 'squeak' }, { t: HIT, type: 'slam' }, { t: HIT + .1, type: 'cheer', v: 1 }, { t: HIT + .62, type: 'bounce' }, { t: HIT + 1.22, type: 'bounce', v: .6 }],
+    return { start: -.75, hit: HIT, end: 4.6, late: .42, short: 2, at, ev: [...rb, ...S.steps(-1, 1.3), { t: 1.38, type: 'squeak' }, { t: HIT, type: 'slam' }, { t: HIT + .1, type: 'cheer', v: 1 }, { t: HIT + .62, type: 'bounce' }, { t: HIT + 1.22, type: 'bounce', v: .6 }],
       cams: [
         (t, f) => cam(V(mix(-3.3, -2.5, ss(.2, HIT, t)), mix(1.3, 1.75, ss(1.2, HIT, t)), mix(f.z - 2.6, -3.7, ss(.6, 1.8, t))), V(f.x + .15, mix(1.35, 2.35, ss(1.1, 1.8, t)), f.z + mix(.9, .05, ss(1.0, 1.8, t))), 48),
         (t, f) => { const k = ss(1.35, 1.75, t); return cam(V(3.0, 1.0, mix(f.z + 1.4, .55, k)), V(mix(f.x, -.02, k), mix(1.6, 2.5, k), mix(f.z, -.5, k)), mix(50, 54, k)); },
-        (t, f) => cam(V(-3.9, 2.3 + .1 * t, -.9), V(-.05, mix(1.6, 2.15, ss(1.3, 1.75, t)), mix(f.z, -.45, ss(1.35, 1.8, t))), 44),
+        (t, f) => cam(V(-3.9, 2.3 + .1 * t, -.9), V(-.05, mix(1.6, 2.62, ss(1.25, 1.65, t)), mix(f.z, -.45, ss(1.35, 1.8, t))), mix(44, 50, ss(1.25, 1.65, t))),
         t => cam(V(.55, 4.7, 1.9), V(0, 2.5, -.5), 50)] };
   },
 
@@ -389,7 +389,7 @@ export const PLAYS = {
       return { ball, net: null, focus: A.clone(), hype: .3 + .4 * ss(HIT, HIT + .3, t) };
     };
     return { start: 0, hit: HIT, end: 2.15, at, ev: [...S.bounceBeats(0, HIT - .3, 1.8, .1), { t: HIT - .13, type: 'bounce', v: 1.3 }, { t: HIT, type: 'squeak', v: 1.4 }, { t: HIT + .1, type: 'cheer', v: .4 }, ...S.steps(0, 2.1, .24), { t: HIT + .32, type: 'bounce' }],
-      cams: [(t, f) => cam(V(2.4 - .5 * t, .95, f.z + 3.5), V(f.x - .05, 1.5, f.z + .1), 46), (t, f) => cam(V(-2.9, .75, f.z + 1.3), V(f.x + .1, 1.2, f.z + .25), 48)] };
+      cams: [(t, f) => cam(V(2.2 - .5 * t, 1.05, f.z + 3.2), V(f.x - .05, 1.08, f.z + .1), 44), (t, f) => cam(V(-2.9, .75, f.z + 1.3), V(f.x + .1, 1.2, f.z + .25), 48)] };
   },
 
   hero(S, o = {}) {

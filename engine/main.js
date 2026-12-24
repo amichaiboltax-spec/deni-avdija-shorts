@@ -49,7 +49,7 @@ const clean = s => { const p = getPlay(s); if (!p.clean || p.span < s.frames) { 
 
 // Cut a play to the length of the narration: live action first, then a slow-motion replay from another angle.
 function plan(s, i) {
-  const p = getPlay(s), D = s.frames / cfg.fps, segs = [], v = s.camera || 0, n = p.alt || p.cams.length;   // cams[alt] is a second way to film the run-up, never the finish
+  const p = getPlay(s), D = s.frames / cfg.fps, segs = [], n = p.alt || p.cams.length; let v = s.camera || 0;   // cams[alt] is a second way to film the run-up, never the finish
   if (p.loop) {
     const cut = D > 3.4 && n > 1 ? D * .55 : D; segs.push({ d0: 0, d1: cut, t0: 0, sp: 1, cam: v % n });
     if (cut < D) segs.push({ d0: cut, d1: D, t0: cut, sp: 1, cam: (v + 1) % n });
@@ -60,10 +60,12 @@ function plan(s, i) {
   const lead = p.hit - p.start, tail = Math.min(1.0, p.end - p.hit);
   let cue = clamp(s.cue ?? lead, .45, Math.max(.5, D - .35)), t0 = p.hit - cue, sp = 1;
   if (cue > lead) { sp = Math.max(.72, lead / cue); cue = lead / sp; t0 = p.start; }
+  if (p.pass != null && t0 > p.pass - .4) { sp = Math.min(1.25, (p.hit - p.pass + .4) / cue); t0 = p.hit - cue * sp; }   // the passer is on screen long enough to be seen
   let live = cue + tail; const rest = D - live;
   if (rest < .8) live = D;
   let cutIn = false; const c1 = cue - (p.late || .62) / sp;   // the other angles only frame the rim: follow the run-up with the tracking camera and cut to them for the finish
   const onWord = s.cuePass && p.pass != null && cue - s.cuePass < p.hit - p.pass - .3;   // the word for the pass comes too close to the word for the basket to play both in one go
+  if (p.short != null && v % n && c1 <= .45) v = p.short;   // no time for two angles: the one that sees both the take-off and the rim, with nobody in the way
   if (p.preEnd != null && (onWord || cue < p.hit - p.preEnd + .5)) {   // too little time for the whole action: show the pass, cut, show the finish
     // the pass leaves the hands on the word that says so (s.cuePass)
     if (onWord) {   // pass on the word, then the shot from behind the shooter: release, flight and net in one take
@@ -76,7 +78,7 @@ function plan(s, i) {
     cue = Math.max(cue, Math.min(1.3, D - .5)); live = Math.max(live, cue + .5); if (D - live < .8) live = D; const A = cue * .62; cutIn = true;
     segs.push({ d0: 0, d1: A, t0: p.split + .12 - A, sp: 1, cam: 0 }); segs.push({ d0: A, d1: cue, t0: p.hit - (cue - A), sp: 1, cam: p.cut ?? 0, cont: true });
     segs.push({ d0: cue, d1: live, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (live - cue)), cam: p.cut ?? 0, cont: true });
-  } else if (v % n && !['steal', 'cross', 'block'].includes(s.play) && c1 > .25) {
+  } else if (v % n && !['steal', 'cross', 'block'].includes(s.play) && c1 > .45) {
     segs.push({ d0: 0, d1: c1, t0, sp, cam: p.alt && v % 2 ? p.alt : 0 }); segs.push({ d0: c1, d1: cue, t0: t0 + c1 * sp, sp, cam: v % n, cont: true });
   } else segs.push({ d0: 0, d1: cue, t0, sp, cam: v % n });
   if (!cutIn) segs.push({ d0: cue, d1: live, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (live - cue)), cam: v % n, cont: true });
