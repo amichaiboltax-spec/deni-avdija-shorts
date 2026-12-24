@@ -10,7 +10,7 @@ function lines(g, text, max) { const o = []; let c = ''; for (const w of text.sp
 const isNum = s => /^[\d+\-/.: ]+$/.test(s);
 
 // readable text on a box in a team's colour, dark on light kits
-const inkOn = (c) => { const v = parseInt(String(c).replace('#', ''), 16), f = (n) => ((v >> n & 255) / 255) ** 2.2; return .2126 * f(16) + .7152 * f(8) + .0722 * f(0) > .42 ? '#0b0d18' : '#fff'; };
+const inkOn = (c) => { const v = parseInt(String(c).replace('#', ''), 16), f = (n) => ((v >> n & 255) / 255) ** 2.2; return .2126 * f(16) + .7152 * f(8) + .0722 * f(0) > .3 ? '#0b0d18' : '#fff'; };
 
 function bug(g, W, cfg, a, s, d, hitAt) {
   const G = cfg.game; if (!G || !G.a) return;
@@ -24,8 +24,8 @@ function bug(g, W, cfg, a, s, d, hitAt) {
   const pop = hit ? 1 + .35 * Math.exp(-(d - hitAt - .15) * 7) : 1;
   g.font = F(58); g.save(); g.translate(x + 180, cy); g.scale(pop, pop); g.fillStyle = !hit ? ia : ia === '#fff' ? '#ffe27a' : '#c2410c'; g.fillText(sa, 0, 0); g.restore(); g.fillStyle = ib; g.fillText(sb, x + w - 180, cy);
   if (L && L.clock != null) { const c = Math.max(0, L.clock + (hitAt < 90 ? .9 * (1 - Math.min(d, hitAt) / hitAt) : 0)), txt = L.clock > 0 ? (c >= 59.95 ? Math.floor(c / 60) + ':' + String(Math.floor(c % 60)).padStart(2, '0') : c.toFixed(1)) : '0:00';
-    g.fillStyle = '#ffd34d'; g.font = F(50); g.fillText(txt, W / 2, cy - 11); g.direction = 'rtl'; g.font = F(24, 700); g.fillStyle = '#cfd6ea'; g.fillText(L.period || '', W / 2, cy + 25); }
-  else { g.direction = 'rtl'; g.font = F(34, 700); g.fillStyle = '#ffd34d'; g.fillText(L ? L.period : 'סיום', W / 2, cy); }
+    g.fillStyle = '#ffd34d'; g.font = F(50); g.fillText(txt, W / 2, cy - 11); g.direction = 'rtl'; g.font = F(30, 700); g.fillStyle = '#e6ebf8'; g.fillText(L.period || '', W / 2, cy + 25); }
+  else { g.direction = 'rtl'; g.font = F(46, 700); g.fillStyle = '#ffd34d'; g.fillText(L ? L.period : 'סיום', W / 2, cy); }
   g.restore();
 }
 
@@ -41,7 +41,7 @@ function headline(g, W, H, s, d, D, cfg, hitAt) {
   let y = y0;
   if (big) {
     // count up when it is a plain number, otherwise stamp it in
-    const m = big.match(/^([+-]?)(\d+)$/), k = back(d / .28), n = m ? m[1] + Math.round(+m[2] * out3(d / .65)) : big;
+    const m = big.match(/^([+-]?)(\d+)$/), k = back(d / .28), n = m ? m[1] + Math.round(+m[2] * out3(d / .45)) : big;
     g.save(); g.translate(W / 2, y + (tight ? 105 : s.kind === 'hook' ? 150 : 125)); g.transform(1, 0, -.12, 1, 0, 0); g.scale(k, k); g.direction = 'ltr';
     const sz = fit(g, big, 860, tight ? 220 : s.kind === 'hook' ? 330 : 270); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 40; g.shadowOffsetY = 12;
     g.lineWidth = sz * .1; g.strokeStyle = '#0b0d18'; g.strokeText(n, 0, 0); g.shadowColor = 'transparent';
@@ -63,7 +63,7 @@ function headline(g, W, H, s, d, D, cfg, hitAt) {
 function captions(g, W, H, s, d) {
   const c = (s.caps || []).find(c => d >= c.a && d < c.b); if (!c) return;
   g.save(); g.direction = 'rtl'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  let sz = 108; g.font = F(sz); const sp = .24; const width = () => c.words.reduce((q, w) => q + g.measureText(w.t).width, 0) + (c.words.length - 1) * sz * sp;
+  let sz = 108; g.font = F(sz); const sp = .3; const width = () => c.words.reduce((q, w) => q + g.measureText(w.t).width, 0) + (c.words.length - 1) * sz * sp;
   while (width() > W - 170 && sz > 50) { sz -= 4; g.font = F(sz); }
   const tot = width(), k = .86 + .14 * back((d - c.a) / .14), y = H * .705; g.translate(W / 2, y); g.scale(k, k); let x = tot / 2;
   for (const w of c.words) {
