@@ -7,6 +7,7 @@
     python check_deni_game.py --no-upload     # build everything, skip YouTube
     python check_deni_game.py --force         # re-run even if this game was already processed
     python check_deni_game.py --game-id 401810xxx
+    python check_deni_game.py --upload-built output/<dir>      # upload a video that --no-upload built, exactly as it is
     python check_deni_game.py --from-json path/to/short.json   # render+upload an existing script
 
 Exit code 0 = done or no game, 1 = error.
@@ -40,6 +41,28 @@ def save_state(state: dict) -> None:
     config.STATE_FILE.write_text(json.dumps(state, ensure_ascii=False, indent=2))
 
 
+def upload_built(out: Path, force: bool) -> int:
+    """Upload the finished video in an output folder, after it was reviewed, and mark its game as done."""
+    import upload_youtube
+    game = json.loads((out / "research.json").read_text(encoding="utf-8"))["game"]
+    if str(game["player_id"]) != config.PLAYER.espn_id:
+        sys.exit(f"{out} is not a video of {config.PLAYER_NAME}")
+    state = load_state()
+    if (state["processed"].get(game["event_id"]) or {}).get("youtube_id") and not force:
+        sys.exit(f"Game {game['event_id']} is already on YouTube, use --force to upload again")
+    short = json.loads((out / "short.json").read_text(encoding="utf-8"))
+    video, thumb = (out / Path(short["render"][k]).name for k in ("video", "thumbnail"))
+    mark_done(state, game, upload_youtube.upload(video, short, thumbnail=thumb))
+    return 0
+
+
+def mark_done(state: dict, game: dict, youtube_id: str | None) -> None:
+    state["processed"][game["event_id"]] = {
+        "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "youtube_id": youtube_id, "score": game["final_score"]}
+    save_state(state)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--player", help="profile key from pipeline/players.py")
@@ -49,9 +72,12 @@ def main() -> int:
     ap.add_argument("--game-id")
     ap.add_argument("--lookback", type=int, default=config.LOOKBACK_HOURS)
     ap.add_argument("--from-json", type=Path)
+    ap.add_argument("--upload-built", type=Path)
     a = ap.parse_args()
     upload = not a.no_upload
 
+    if a.upload_built:
+        return upload_built(a.upload_built, a.force)
     if not a.check_only:
         from pipeline import run  # heavy imports only when needed
     if a.from_json:
@@ -86,10 +112,7 @@ def main() -> int:
             failed = True
             continue
         if upload:   # saved after every game, so a later failure never uploads this one twice
-            state["processed"][game["event_id"]] = {
-                "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                "youtube_id": result.get("youtube_id"), "score": game["final_score"]}
-            save_state(state)
+            mark_done(state, game, result.get("youtube_id"))
         print(json.dumps(result, ensure_ascii=False, indent=2))
     return 1 if failed else 0
 

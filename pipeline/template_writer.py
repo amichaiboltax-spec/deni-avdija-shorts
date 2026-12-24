@@ -429,10 +429,14 @@ def write_short(facts: dict) -> dict:
                             energy=3, **({"dist": 4.6} if play == "mid" else {})))
             S[-1]["bug"], S[-1]["src"] = c["bug"], c["src"]
     else:
-        used = 0
+        used, said = 0, ""
         for hp in g.get("highlight_plays", []):
             d = describe_play(hp, last)
             if d and used < 2 and d[1] not in {x["on_screen_text"] for x in S}:
+                when = _clock_phrase(hp.get("period"), hp.get("clock"))
+                if when and when == said and when in QUARTERS.values():   # not the same opening twice in a row
+                    d = (d[0].replace(when, "ועוד באותו רבע", 1), d[1])
+                said = when
                 pl = {"דאנק": "dunk", "שלשה": "three", "חדירה": "layup", "חטיפה": "steal", "חסימה": "block", "קליעה": "three"}
                 S.append(_scene(d[0].rstrip(".") + "!", d[1], "moment", beat="turn", energy=3,
                                 play="assist3" if d[1] == "אסיסט לשלשה" else pl.get(d[1], "assist"),

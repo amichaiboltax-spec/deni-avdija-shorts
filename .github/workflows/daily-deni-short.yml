@@ -23,13 +23,17 @@ on:
         description: "Build the video but do not upload"
         type: boolean
         default: false
+      upload_run:
+        description: "Upload the video that an earlier no_upload run built, as it is: that run's id (choose one player)"
+        type: string
+        default: ""
 
 permissions:
-  actions: write    # to keep the schedule on
+  actions: write    # to keep the schedule on and to read the video of an earlier run
   contents: write   # to commit state/processed_games*.json
 
 concurrency:
-  group: deni-short
+  group: deni-short-${{ github.ref_name }}   # a test on another branch does not hold up the daily run
   cancel-in-progress: false
 
 jobs:
@@ -61,7 +65,21 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      - name: Upload a video that is already built
+        if: inputs.upload_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPLOAD_RUN: ${{ inputs.upload_run }}
+          YOUTUBE_CLIENT_SECRETS_JSON: ${{ secrets.YOUTUBE_CLIENT_SECRETS_JSON }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY || 'public' }}
+        run: |
+          pip install -q -r requirements.txt
+          gh run download "$UPLOAD_RUN" -n "short-$PLAYER-$UPLOAD_RUN" -D output
+          python check_deni_game.py --upload-built output/*_"$PLAYER"_* ${{ inputs.force && '--force' || '' }}
+
       - name: Is there a game that needs a video?
+        if: inputs.upload_run == ''
         id: check
         run: |
           pip install -q requests
@@ -96,7 +114,7 @@ jobs:
           python check_deni_game.py $ARGS ${GAME_ID:+--game-id "$GAME_ID"}
 
       - name: Keep the video, script and research as a run artifact
-        if: always()
+        if: always() && inputs.upload_run == ''
         uses: actions/upload-artifact@v4
         with:
           name: short-${{ matrix.player }}-${{ github.run_id }}
