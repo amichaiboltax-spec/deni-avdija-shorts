@@ -8,6 +8,8 @@ from typing import Any
 
 import requests
 
+from pipeline.players import Player
+
 SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
 SUMMARY = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary"
 HEADERS = {"User-Agent": "Mozilla/5.0 (shorts-pipeline)"}
@@ -25,28 +27,28 @@ def _norm(s: str) -> str:
     return "".join(c for c in s if not unicodedata.combining(c)).lower().strip()
 
 
-def _find_player(summary: dict, player_name: str) -> tuple[dict, dict, list[str]] | None:
+def _find_player(summary: dict, player: Player) -> tuple[dict, dict, list[str]] | None:
     """Return (athlete_entry, team, labels) for the player in the box score."""
-    target = _norm(player_name)
-    last = target.split()[-1]
     for team_block in summary.get("boxscore", {}).get("players", []):
         for stat_group in team_block.get("statistics", []):
             labels = [l.upper() for l in stat_group.get("labels", [])]
             for a in stat_group.get("athletes", []):
-                name = _norm(a.get("athlete", {}).get("displayName", ""))
-                if name == target or (last in name and name.split()[0][:1] == target[:1]):
+                who = a.get("athlete", {})
+                if str(who.get("id")) == player.espn_id or _norm(who.get("displayName", "")) == _norm(player.name):
                     return a, team_block.get("team", {}), labels
     return None
 
 
-def find_recent_game(player_name: str, lookback_hours: int = 24,
-                     now: dt.datetime | None = None) -> dict | None:
-    """Find a *finished* game in the last `lookback_hours` in which the player appeared."""
+def find_recent_games(player: Player, lookback_hours: int = 72, now: dt.datetime | None = None) -> list[dict]:
+    """The *finished* games of the last `lookback_hours` in which the player appeared, oldest first.
+
+    Every game is scanned, not only those of one team, so a trade does not stop the videos."""
     now = now or dt.datetime.now(dt.timezone.utc)
     since = now - dt.timedelta(hours=lookback_hours)
     seen: set[str] = set()
+    games = []
     # ESPN groups games by US date; scanning UTC today/yesterday/day-before covers every timezone.
-    for days_back in range(0, 3):
+    for days_back in range(0, lookback_hours // 24 + 2):
         day = (now - dt.timedelta(days=days_back)).strftime("%Y%m%d")
         for ev in _get(SCOREBOARD, dates=day).get("events", []):
             if ev["id"] in seen:
@@ -57,18 +59,26 @@ def find_recent_game(player_name: str, lookback_hours: int = 24,
             tip = dt.datetime.fromisoformat(ev["date"].replace("Z", "+00:00"))
             if not (since <= tip + GAME_LENGTH <= now + dt.timedelta(hours=1)):
                 continue
+            ids = [str(c.get("team", {}).get("id")) for comp in ev.get("competitions", []) for c in comp.get("competitors", [])]
+            if not all(i.isdigit() and 1 <= int(i) <= 30 for i in ids):
+                continue   # All-Star and exhibition teams
             summary = _get(SUMMARY, event=ev["id"])
-            hit = _find_player(summary, player_name)
-            if hit and not hit[0].get("didNotPlay"):
-                return build_game(ev, summary, player_name)
-    return None
+            if _played(_find_player(summary, player)):
+                games.append(build_game(ev, summary, player))
+    return sorted(games, key=lambda g: g["date_utc"])
 
 
-def get_game(event_id: str, player_name: str) -> dict:
+def _played(hit) -> bool:
+    return bool(hit and not hit[0].get("didNotPlay") and hit[0].get("stats"))
+
+
+def get_game(event_id: str, player: Player) -> dict:
     summary = _get(SUMMARY, event=event_id)
+    if not _played(_find_player(summary, player)):
+        raise SystemExit(f"{player.name} did not play in game {event_id}.")
     comp = summary["header"]["competitions"][0]
     ev = {"id": event_id, "date": comp.get("date"), "name": summary["header"].get("name", "")}
-    return build_game(ev, summary, player_name)
+    return build_game(ev, summary, player)
 
 
 def _stat_line(entry: dict, labels: list[str]) -> dict[str, Any]:
@@ -105,17 +115,18 @@ def _stat_line(entry: dict, labels: list[str]) -> dict[str, Any]:
 HIGHLIGHT_WORDS = ("dunk", "three point", "3-pt", "block", "steal", "alley", "and one", "layup", "assists")
 
 
-def _player_plays(summary: dict, last_name: str) -> list[dict]:
+def _player_plays(summary: dict, name: str) -> list[dict]:
     plays = []
     for p in summary.get("plays", []) or []:
         text = p.get("text", "")
-        if last_name.lower() not in text.lower():
+        if _norm(name) not in _norm(text):
             continue
         plays.append({
             "period": p.get("period", {}).get("number"),
             "clock": p.get("clock", {}).get("displayValue"),
             "text": text,
             "scoring": p.get("scoringPlay", False),
+            "value": p.get("scoreValue") or 0,   # the text does not always say that a shot was a three
             "score": f'{p.get("awayScore")}-{p.get("homeScore")}',
         })
     return plays
@@ -140,8 +151,8 @@ def _clock_secs(c: str | None) -> float:
         return 0.0
 
 
-def build_game(ev: dict, summary: dict, player_name: str) -> dict:
-    entry, team, labels = _find_player(summary, player_name)
+def build_game(ev: dict, summary: dict, player: Player) -> dict:
+    entry, team, labels = _find_player(summary, player)
     comp = summary["header"]["competitions"][0]
     teams = []
     for c in comp["competitors"]:
@@ -154,7 +165,7 @@ def build_game(ev: dict, summary: dict, player_name: str) -> dict:
         })
     mine = next(t for t in teams if t["abbr"] == team.get("abbreviation"))
     opp = next(t for t in teams if t is not mine)
-    plays = _player_plays(summary, player_name.split()[-1])
+    plays = _player_plays(summary, player.name)
     news = [{"headline": a.get("headline"), "description": a.get("description"),
              "url": (a.get("links", {}).get("web", {}) or {}).get("href")}
             for a in (summary.get("news", {}) or {}).get("articles", [])[:6]]
@@ -175,7 +186,9 @@ def build_game(ev: dict, summary: dict, player_name: str) -> dict:
         "date_utc": ev.get("date") or comp.get("date"),
         "name": ev.get("name") or summary["header"].get("name"),
         "season": summary["header"].get("season", {}),
-        "player": player_name,
+        "player": player.name,
+        "player_id": player.espn_id,
+        "team_id": str(team.get("id") or ""),
         "team": mine, "opponent": opp,
         "result": "W" if mine["winner"] else "L",
         "final_score": f'{mine["abbr"]} {mine["score"]} - {opp["score"]} {opp["abbr"]}',

@@ -59,7 +59,7 @@ SHORT_SCHEMA = {
     },
 }
 
-SYSTEM = f"""You write viral Hebrew YouTube Shorts about {config.PLAYER_NAME} ({config.PLAYER_NAME_HE}), the Israeli NBA player.
+SYSTEM = f"""You write viral Hebrew YouTube Shorts about {config.PLAYER_NAME} ({config.PLAYER_NAME_HE}), the Israeli NBA player. After the first mention call him {config.PLAYER.nick_he}.
 Style: the "viral explainer Short" formula, adapted to a game recap.
 
 FORMULA: one strange/surprising thing happened, people doubted it, it got bigger, one everyday comparison explains it, the last line lands the punch.
@@ -89,7 +89,7 @@ METADATA:
 - title: Hebrew, 4-8 words, names the mystery not the answer, no emoji, ends with " #Shorts" (counted outside the 4-8 words). Max 100 characters.
 - title_options: 3 alternatives. reversal: one line describing the reversal.
 - description: Hebrew, 2-4 short lines (hook + key stats line + "המקור: ESPN"), then the hashtags line.
-- hashtags: 5-8 including #דניאבדיה #NBA #Shorts. tags: 15-25 SEO tags in Hebrew and English (total under 450 characters).
+- hashtags: 5-8 including {' '.join(config.PLAYER.hashtags)} #NBA #Shorts. tags: 15-25 SEO tags in Hebrew and English (total under 450 characters).
 - thumbnail_text: 2-4 Hebrew words.
 """
 

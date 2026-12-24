@@ -5,6 +5,8 @@ import json
 import re
 from pathlib import Path
 
+import config
+
 ALIASES = {
     "voiceover": ("voiceover", "vo_slice", "narration", "vo", "voice_over", "text", "script", "line"),
     "on_screen_text": ("on_screen_text", "text_on_screen", "overlay", "overlay_text", "caption", "screen_text"),
@@ -107,7 +109,7 @@ def normalize(short: dict, base_dir: Path | None = None) -> dict:
     hashtags = s.get("hashtags") or []
     s["hashtags"] = [h if h.startswith("#") else f"#{h}"
                      for h in (hashtags.split() if isinstance(hashtags, str) else hashtags)]
-    s["title"] = (s.get("title") or s.get("youtube_title") or "דני אבדיה אמש #Shorts").strip()
+    s["title"] = (s.get("title") or s.get("youtube_title") or f"{config.PLAYER_NAME_HE} אמש #Shorts").strip()
     if "#shorts" not in s["title"].lower() and len(s["title"]) < 92:
         s["title"] += " #Shorts"
     s["title"] = s["title"][:100]

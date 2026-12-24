@@ -32,7 +32,7 @@ def produce(short: dict, out: Path, upload: bool) -> dict:
 
 def run_for_game(game: dict, upload: bool = True) -> dict:
     day = (game.get("date_utc") or dt.date.today().isoformat())[:10]
-    out = config.OUTPUT_DIR / f"{day}_{game['event_id']}"
+    out = config.OUTPUT_DIR / f"{day}_{config.PLAYER.key}_{game['event_id']}"
     out.mkdir(parents=True, exist_ok=True)
     print(f"[1/4] research -> {out}")
     facts = research.research(game)

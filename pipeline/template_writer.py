@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+import zlib
 
 import config
 
@@ -21,6 +22,14 @@ TEAMS_HE = {
     "OKC": "אוקלהומה סיטי", "ORL": "אורלנדו", "PHI": "פילדלפיה", "PHX": "פיניקס", "POR": "פורטלנד",
     "SAC": "סקרמנטו", "SA": "סן אנטוניו", "TOR": "טורונטו", "UTAH": "יוטה", "WSH": "וושינגטון",
 }
+ME, NICK = config.PLAYER_NAME_HE, config.PLAYER.nick_he   # full name for the first mention, short name after it
+
+
+def to(team: str) -> str:
+    """'to' + a team name: לבוסטון, but לניקס (the article is swallowed)."""
+    return "ל" + (team[1:] if team in ("הניקס", "הלייקרס", "הקליפרס") else team)
+
+
 WEEKDAYS = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]
 QUARTERS = {1: "ברבע הראשון", 2: "ברבע השני", 3: "ברבע השלישי", 4: "ברבע הרביעי"}
 
@@ -89,36 +98,51 @@ def _clock_phrase(period: int | None, clock: str | None) -> str:
         return q
     if period and period >= 4 and m < 2:
         left = m * 60 + s
-        return f"{num(left, False) if left != 1 else 'שנייה אחת'} {'שניות' if left != 1 else ''} לסיום".replace("  ", " ")
+        return f"{count(left, 'שניות', True, 'שנייה')} לסיום"
     return q
+
+
+def _is_three(p: dict) -> bool:
+    """ESPN writes some threes as '25-foot running jump shot', so the points decide."""
+    return p.get("value") == 3 or "three point" in p["text"].lower()
+
+
+def _feet(text: str) -> int:
+    m = re.search(r"(\d+)-foot", text)
+    return int(m[1]) if m else 0
 
 
 def describe_play(p: dict, last: str) -> tuple[str, str] | None:
     """English ESPN play text -> (Hebrew voice line, on-screen words). None if not interesting."""
     t = p["text"]
     when = _clock_phrase(p.get("period"), p.get("clock"))
-    own = t.lower().startswith(("deni " + last.lower()).lower()) or t.startswith(config.PLAYER_NAME)
+    own = t.startswith(config.PLAYER_NAME)
     if f"({config.PLAYER_NAME} assists)" in t:
-        if "three point" in t:
-            return f"{when}, דני מוסר מחוץ לקשת, והחבר תוקע שלשה.", "אסיסט לשלשה"
+        if _is_three(p):
+            return f"{when}, {NICK} מוצא חבר מחוץ לקשת, ושלשה.", "אסיסט לשלשה"
         if "dunk" in t.lower():
-            return f"{when}, מסירה של דני, ודאנק של החבר.", "אסיסט לדאנק"
-        return f"{when}, דני מוצא את החבר הפנוי, סל קל.", "עוד אסיסט"
+            return f"{when}, מסירה של {NICK}, ודאנק של החבר.", "אסיסט לדאנק"
+        return f"{when}, {NICK} מוסר, והחבר קולע.", "עוד אסיסט"
     if f"({config.PLAYER_NAME} steals)" in t:
-        return f"{when}, דני גונב את הכדור מהיריב.", "חטיפה"
+        return f"{when}, {NICK} גונב את הכדור מהיריב.", "חטיפה"
     if t.startswith(config.PLAYER_NAME) and " blocks " in t:
-        return f"{when}, דני סוגר את הסל בחסימה.", "חסימה"
+        return f"{when}, {NICK} סוגר את הסל בחסימה.", "חסימה"
     if own and " makes " in t:
         if "dunk" in t.lower():
-            return f"{when}, דני עף לטבעת ומטביע.", "דאנק"
-        if "three point" in t:
-            return f"{when}, דני מרים מחוץ לקשת, ושלשה.", "שלשה"
+            return f"{when}, {NICK} עף לטבעת ומטביע.", "דאנק"
+        if _is_three(p):
+            return f"{when}, {NICK} מרים מחוץ לקשת, ושלשה.", "שלשה"
         if "free throw" in t:
             return None
         if "layup" in t.lower() or "driving" in t.lower():
-            return f"{when}, דני חודר עד הסל ומניח.", "חדירה"
-        return f"{when}, דני קולע מחצי מרחק.", "קליעה"
+            return f"{when}, {NICK} חודר עד הסל ומניח.", "חדירה"
+        return f"{when}, {NICK} קולע {'מחצי מרחק' if _feet(t) >= 10 else 'מקרוב'}.", "קליעה"
     return None
+
+
+def _plus_minus(st: dict) -> int:
+    pm = str(st.get("plus_minus") or "").replace("+", "")
+    return int(pm) if re.fullmatch(r"-?\d+", pm) else 0
 
 
 def _angle(st: dict, won: bool) -> str:
@@ -128,29 +152,65 @@ def _angle(st: dict, won: bool) -> str:
     cold = fga >= 10 and (st["fg_pct"] or 0) < 40
     if tens == 3:
         return "triple_double"
-    if cold and won:
+    if cold and won and p < 20 and tens < 2:
         return "cold_but_won"
     if p >= 25:
         return "scoring"
-    if tens == 2 and min(p, r, a) >= 7:
+    if tens == 2 and min(p, r, a) >= 8:
         return "near_triple"
     if a >= 8:
         return "playmaker"
     if r >= 10:
         return "boards"
+    if p < 15 and max(st["steals"], st["blocks"]) >= 3:
+        return "defense"
+    if not won and p < 20 and fga >= 10 and (st["fg_pct"] or 0) < 35:
+        return "cold_loss"
+    if p < 15 and r < 8 and a < 6:   # a role player's evening: said as it was, not sold as a great game
+        if _plus_minus(st) >= 5:
+            return "quiet_plus"
+        if won:
+            return "quiet_win"
+        return "role_loss" if p >= 12 or (p >= 6 and fga >= 5 and (st["fg_pct"] or 0) >= 45) else "quiet_loss"
     return "steady" if won else "tough_loss"
 
 
+# several per angle: the same kind of game comes back often, so the game id picks one
 COMPARISONS = {
-    "cold_but_won": ("זה כמו טבח שהתנור שלו התקלקל, והגיש סלט, ואף אחד לא יצא רעב!", "תנור מקולקל, סלט מושלם"),
-    "triple_double": ("זה כמו חבר שבא לעזור במעבר דירה, וגם סוחב, גם מרכיב את הארון, וגם מזמין פיצה!", "סוחב, מרכיב, מזמין פיצה"),
-    "near_triple": ("זה כמו חבר שבא לעזור במעבר דירה, וגם סוחב, גם מרכיב את הארון, וגם מזמין פיצה!", "סוחב, מרכיב, מזמין פיצה"),
-    "scoring": ("זה כמו מכונת קפה במשרד. לוחצים, ויוצא עוד אחד! ועוד אחד!", "עוד אחד! ועוד אחד!"),
-    "playmaker": ("זה כמו נהג מונית שמכיר כל קיצור דרך. הוא יודע לאן כולם הולכים!", "מכיר כל קיצור דרך"),
-    "boards": ("זה כמו שואב אבק רובוטי. כל מה שנופל, נגמר אצלו!", "שואב אבק רובוטי"),
-    "steady": ("זה כמו המפתחות של הבית. לא שמים לב אליהם, עד הרגע שצריך אותם!", "כמו המפתחות של הבית"),
-    "tough_loss": ("זה כמו להביא את העוגה הכי טובה, למסיבה שבוטלה!", "עוגה מושלמת, מסיבה מבוטלת"),
+    "cold_but_won": [("זה כמו טבח שהתנור שלו התקלקל, והגיש סלט, ואף אחד לא יצא רעב!", "תנור מקולקל, סלט מושלם"),
+                     ("זה כמו לשכוח את המטרייה, ולגלות שבכלל לא ירד גשם!", "בלי מטרייה, בלי גשם")],
+    "triple_double": [("זה כמו חבר שבא לעזור במעבר דירה, וגם סוחב, גם מרכיב את הארון, וגם מזמין פיצה!", "סוחב, מרכיב, מזמין פיצה"),
+                      ("זה כמו אולר. סכין, פותחן, מברג, והכל בכיס אחד!", "אולר על הפרקט")],
+    "scoring": [("זה כמו מכונת קפה במשרד. לוחצים, ויוצא עוד אחד! ועוד אחד!", "עוד אחד! ועוד אחד!"),
+                ("זה כמו פופקורן במיקרו. פופ! ועוד פופ! ואי אפשר לעצור את זה!", "פופקורן במיקרו")],
+    "playmaker": [("זה כמו נהג מונית שמכיר כל קיצור דרך. הוא יודע לאן כולם הולכים!", "מכיר כל קיצור דרך"),
+                  ("זה כמו סבתא בארוחת שישי. אף אחד לא נשאר בלי צלחת!", "סבתא בארוחת שישי")],
+    "boards": [("זה כמו שואב אבק רובוטי. כל מה שנופל, נגמר אצלו!", "שואב אבק רובוטי"),
+               ("זה כמו השכן שתופס כל חניה ברחוב. הגעת? היא כבר שלו!", "תופס כל חניה")],
+    "steady": [("זה כמו המפתחות של הבית. לא שמים לב אליהם, עד הרגע שצריך אותם!", "כמו המפתחות של הבית"),
+               ("זה כמו המזגן באוגוסט. עובד בשקט, וכולם נהנים!", "מזגן באוגוסט")],
+    "defense": [("זה כמו שומר בכניסה למועדון. לא משנה מי אתה, היום לא נכנסים!", "היום לא נכנסים"),
+                ("זה כמו אמא ליד עוגה לפני הארוחה. שלחת יד? שכחת מזה!", "שלחת יד? שכחת מזה")],
+    "cold_loss": [("זה כמו שלט בלי בטריות. לוחצים, ולוחצים, ושום דבר לא קורה!", "שלט בלי בטריות"),
+                  ("זה כמו לדחוף דלת שכתוב עליה למשוך. עוד פעם, ועוד פעם!", "דוחף, וכתוב למשוך")],
+    "quiet_plus": [("זה כמו מלח באוכל. לא רואים אותו, אבל כשהוא חסר, כולם מרגישים!", "כמו מלח באוכל"),
+                   ("זה כמו הבורג הקטן בארון. אף אחד לא רואה אותו, והכל עומד עליו!", "הבורג הקטן בארון")],
+    "quiet_win": [("זה כמו להביא רק חומוס לעל האש. לא הרבה, אבל גם אתה חוגג!", "הביא חומוס, חוגג עם כולם"),
+                  ("זה כמו לשבת מאחור בנסיעה. לא נהגת, אבל הגעת עם כולם!", "לא נהג, אבל הגיע")],
+    "quiet_loss": [("זה כמו להגיע לים עם גלשן, ולגלות שאין גלים!", "גלשן יש, גלים אין"),
+                   ("זה כמו אוטובוס שמאחר. עומדים, מחכים, והוא לא בא!", "מחכים לאוטובוס"),
+                   ("זה כמו וויי פיי בחדר מדרגות. יש קליטה, אין קליטה!", "יש קליטה, אין קליטה")],
+    "role_loss": [("זה כמו להכין סלט טעים, כשהבשר על האש כבר נשרף!", "הסלט טעים, הבשר נשרף"),
+                  ("זה כמו להביא מתנה יפה, ולהגיע אחרי שהמסיבה נגמרה!", "מתנה יפה, מסיבה שנגמרה")],
+    "tough_loss": [("זה כמו להביא את העוגה הכי טובה, למסיבה שבוטלה!", "עוגה מושלמת, מסיבה מבוטלת"),
+                   ("זה כמו לנקות את כל הבית, ואז מגיעים הנכדים!", "ניקה הכל, ואז באו הנכדים")],
 }
+COMPARISONS["near_triple"] = COMPARISONS["triple_double"]
+
+
+def _pick(options: list, g: dict, salt: int = 0):
+    """The same game always gets the same text, the next game usually another one."""
+    return options[zlib.crc32(f"{g.get('event_id')}/{salt}".encode()) % len(options)]
 
 
 # ---------------------------------------------------------------- clutch plays
@@ -180,9 +240,9 @@ def _margin_call(mine: int, theirs: int) -> str:
 
 
 def clutch_plays(g: dict, limit: int = 4) -> list[dict]:
-    """Deni's own baskets, assists, steals and blocks in the last 100 seconds of a close game, in order."""
+    """The player's own baskets, assists, steals and blocks in the last 100 seconds of a close game, in order."""
     plays = g.get("all_player_plays") or []
-    last_p = max([p.get("period") or 0 for p in plays] or [0])
+    last_p = g.get("periods") or max([p.get("period") or 0 for p in plays] or [0])
     away = g["team"]["home_away"] == "away"
     name, out, board = config.PLAYER_NAME, [], None
     for p in plays:
@@ -201,25 +261,25 @@ def clutch_plays(g: dict, limit: int = 4) -> list[dict]:
             continue
         low, item = t.lower(), None
         if f"({name} assists)" in t:
-            three = "three point" in low
-            item = ("דני עם הכדור, מוסר", "שלשה!" if three else "סל!", "אסיסט לשלשה" if three else "אסיסט ענק", "assist3" if three else "assist")
+            three = _is_three(p)
+            item = (f"{NICK} עם הכדור, מוסר", "שלשה!" if three else "סל!", "אסיסט לשלשה" if three else "אסיסט ענק", "assist3" if three else "assist")
         elif t.startswith(f"{name} makes") and "free throw" not in low:
             if "dunk" in low:
-                item = ("דני חודר, עולה", "ומטביע!", "דאנק!", "dunk")
-            elif "three point" in low:
-                item = ("דני עוצר, זורק", "שלשה!", "שלשה!", "three")
+                item = (f"{NICK} חודר, עולה", "ומטביע!", "דאנק!", "dunk")
+            elif _is_three(p):
+                item = (f"{NICK} עוצר, זורק", "שלשה!", "שלשה!", "three")
             elif board is not None and board - sec <= 3:
-                item = ("דני קוטף ריבאונד בהתקפה", "ומחזיר פנימה!", "ריבאונד וסל", "putback")
+                item = (f"{NICK} קוטף ריבאונד בהתקפה", "ומחזיר פנימה!", "ריבאונד וסל", "putback")
             elif "layup" in low:
-                item = ("דני שוב חודר", "ושוב בפנים!", "חדירה וסל", "layup")
+                item = (f"{NICK} שוב חודר", "ושוב בפנים!", "חדירה וסל", "layup")
             else:
-                item = ("דני זורק", "בפנים!", "קליעה גדולה", "mid")
+                item = (f"{NICK} זורק", "בפנים!", "קליעה גדולה", "mid")
         elif f"({name} steals)" in t:
-            item = ("דני שולח יד", "וחוטף!", "חטיפה!", "steal")
+            item = (f"{NICK} שולח יד", "וחוטף!", "חטיפה!", "steal")
         elif t.startswith(name) and " blocks " in t:
-            item = ("דני עולה", "וחוסם!", "חסימה!", "block")
+            item = (f"{NICK} עולה", "וחוסם!", "חסימה!", "block")
         if item:
-            pts = 0 if item[3] in ("steal", "block") else 3 if "three point" in low else 2
+            pts = 0 if item[3] in ("steal", "block") else 3 if _is_three(p) else 2
             out.append({"sec": sec, "mine": mine, "theirs": theirs, "item": item,
                         "bug": {"a0": mine - pts, "b0": theirs, "a": mine, "b": theirs, "clock": sec,
                                 "period": "הארכה" if last_p > 4 else "רבע 4"}})
@@ -257,8 +317,7 @@ def write_short(facts: dict) -> dict:
     day = WEEKDAYS[(when_utc - dt.timedelta(hours=5)).weekday()]
     where = f"בחוץ, אצל {opp_he}" if me["home_away"] == "away" else f"בבית, מול {opp_he}"
     angle = _angle(st, won)
-    pm = str(st.get("plus_minus") or "").replace("+", "")
-    pm_val = int(pm) if re.fullmatch(r"-?\d+", pm) else None
+    pm_val = _plus_minus(st)
     periods = g.get("periods") or max([x.get("period") or 0 for x in g.get("all_player_plays", [])] or [4])
     score_vo = f"{num(me['score'])} מול {num(opp['score'])}"
     S = []
@@ -268,26 +327,48 @@ def write_short(facts: dict) -> dict:
 
     # 1. HOOK: the numbers, shouted
     if angle == "triple_double":
-        S.append(_scene(f"טריפל דאבל! דני אבדיה! {PTS(p)}, {REB(r)}, {AST(a)}!", "טריפל דאבל", "hook",
+        S.append(_scene(f"טריפל דאבל! {ME}! {PTS(p)}, {REB(r)}, {AST(a)}!", "טריפל דאבל", "hook",
                         f"{p}-{r}-{a}", beat="hook", play="dunk", energy=3))
     elif angle == "cold_but_won":
-        S.append(_scene(f"{num(fgm)} מתוך {num(fga)}! ככה דני אבדיה זרק הלילה, ועדיין יצא עם הניצחון!",
+        S.append(_scene(f"{num(fgm)} מתוך {num(fga)}! ככה {ME} זרק הלילה, ועדיין יצא עם הניצחון!",
                         f"{fgm}/{fga} מהשדה", "hook", f"{fgm}/{fga}", beat="hook", play="three", energy=3, miss=True))
+    elif angle == "cold_loss":
+        S.append(_scene(f"{num(fgm)} מתוך {num(fga)}! הטבעת הייתה סגורה הלילה בפני {ME}!", f"{fgm}/{fga} מהשדה", "hook", f"{fgm}/{fga}",
+                        beat="hook", play="three", energy=3, miss=True))
     elif not won and p >= 15:
-        S.append(_scene(f"{PTS(p)}! {REB(r)}! {AST(a)}! ודני אבדיה עדיין הולך הביתה בלי ניצחון!",
+        S.append(_scene(f"{' '.join([PTS(p) + '!'] + [REB(r) + '!'] * (r >= 3) + [AST(a) + '!'] * (a >= 3))} ו{ME} עדיין הולך הביתה בלי ניצחון!",
                         "ענק. ולא הספיק.", "hook", p, beat="hook", play="dunk", energy=3))
     elif p >= 20:
-        S.append(_scene(f"{PTS(p)}! דני אבדיה פשוט השתולל הלילה, ול{opp_he} לא הייתה תשובה!",
+        S.append(_scene(f"{PTS(p)}! {ME} פשוט השתולל הלילה, ו{to(opp_he)} לא הייתה תשובה!",
                         f"{p} נקודות", "hook", p, beat="hook", play="dunk", energy=3))
-    elif a >= r:
-        S.append(_scene(f"{AST(a)}! דני אבדיה ניהל הלילה את כל ההצגה!", f"{a} אסיסטים", "hook", a, beat="hook",
+    elif angle == "defense":
+        kind = "block" if st["blocks"] >= st["steals"] else "steal"
+        what = count(st["blocks"], "חסימות", True, "חסימה") if kind == "block" else count(st["steals"], "חטיפות", True, "חטיפה")
+        S.append(_scene(f"{what}! {ME} עשה הלילה את העבודה בהגנה!", what, "hook", st["blocks"] if kind == "block" else st["steals"],
+                        beat="hook", play=kind, energy=3))
+    elif angle == "quiet_plus":
+        S.append(_scene(f"פלוס {num(pm_val)}! זה מה שקרה ל{me_he} כש{ME} היה על הפרקט!", f"{pm_val:+d} על הפרקט", "hook", f"{pm_val:+d}",
+                        beat="hook", play="assist", energy=3))
+    elif angle == "quiet_win":
+        S.append(_scene(f"{me_he} מנצחת! {ME}? ערב שקט, עם {PTS(p) if p else 'אפס נקודות'}!", "ניצחון בערב שקט", "hook", p,
+                        beat="hook", play="layup", energy=3))
+    elif angle == "role_loss":
+        S.append(_scene(f"{num(fgm)} מתוך {num(fga)} מהשדה, {PTS(p)} ל{ME}! ו{me_he}? מפסידה!", f"{p} נקודות", "hook", p,
+                        beat="hook", play="layup", energy=3))
+    elif angle == "quiet_loss":
+        S.append(_scene(f"{'רק ' + PTS(p) if p else 'אפס נקודות'}! לילה לא פשוט ל{ME}, וגם ל{me_he}!", "לילה לא פשוט", "hook", p,
+                        beat="hook", play="three", energy=3, miss=True))
+    elif p >= 15:
+        S.append(_scene(f"{PTS(p)}! {ME} קולע, ו{me_he} מנצחת!", f"{p} נקודות", "hook", p, beat="hook", play="dunk", energy=3))
+    elif a >= 6 and a >= r - 2:
+        S.append(_scene(f"{AST(a)}! {ME} {'ניהל הלילה את כל ההצגה' if a >= 8 else 'מצא הלילה את החברים'}!", f"{a} אסיסטים", "hook", a, beat="hook",
                         play="assist", energy=3))
     else:
-        S.append(_scene(f"{REB(r)}! דני אבדיה שלט הלילה על הצבע!", f"{r} ריבאונדים", "hook", r, beat="hook",
+        S.append(_scene(f"{REB(r)}! {ME} שלט הלילה על הצבע!", f"{r} ריבאונדים", "hook", r, beat="hook",
                         play="rebound", energy=3))
 
     # 2. CONTEXT
-    S.append(_scene(f"תבינו: יום {day}, {me_he} {where}, ודני על הפרקט {MIN(mins)}!",
+    S.append(_scene(f"תבינו: יום {day}, {me_he} {where}, {NICK} על הפרקט {MIN(mins)}!",
                     f"{mins} דקות על הפרקט", "scoreboard", camera="static", beat="context", play="arena", energy=2))
 
     # 3. SHOOTING
@@ -297,37 +378,46 @@ def write_short(facts: dict) -> dict:
         S.append(_scene(f"הוא קולע {fg_vo}!", f"{fgm}/{fga} מהשדה", "stat", f"{fgm}/{fga}", beat="plant", play="layup", energy=2))
         S.append(_scene(f"ומקו העונשין? מושלם! {num(ftm)} מ{num(fta)}!", f"{ftm}/{fta} מהקו", "stat",
                         f"{ftm}/{fta}", beat="plant", play="ft", energy=2))
-    elif tpm >= 3:
+    elif fga < 4 or angle == "role_loss":
+        pass   # one or two shots are not a story, and there the hook has said it
+    elif tpm >= 3 and tpm / tpa >= .4:
         S.append(_scene(f"מבחוץ הוא חם! {num(tpm)} מתוך {num(tpa)} לשלוש!", f"{tpm}/{tpa} לשלוש", "stat",
                         f"{tpm}/{tpa}", beat="plant", play="three", energy=3))
-    elif angle != "cold_but_won":
-        S.append(_scene(f"הוא קולע {fg_vo}, ולא מפסיק לתקוף!", f"{fgm}/{fga} מהשדה", "stat", f"{fgm}/{fga}",
+    elif (st["fg_pct"] or 0) < 35 and not angle.startswith("cold"):
+        S.append(_scene(f"הזריקות? לא נפלו לו! {fg_vo}!", f"{fgm}/{fga} מהשדה", "stat", f"{fgm}/{fga}", beat="plant", play="three",
+                        energy=2, miss=True))
+    elif not angle.startswith("cold"):
+        S.append(_scene(f"הוא קולע {fg_vo}{', ולא מפסיק לתקוף' if fga >= 10 else ''}!", f"{fgm}/{fga} מהשדה", "stat", f"{fgm}/{fga}",
                         beat="plant", play="layup", energy=2))
 
     # 4. BOARDS and ASSISTS
     if r >= 5:
-        S.append(_scene(f"כדור חוזר מהטבעת? שלו! {REB(r)}!", f"{r} ריבאונדים", "stat", r, beat="rival",
+        double = " דאבל דאבל!" if r >= 10 and sum(v >= 10 for v in (p, r, a)) == 2 else ""
+        S.append(_scene(f"{_pick(['כדור חוזר מהטבעת? שלו!', 'מי לוקח את הכדור מתחת לסל? הוא!', 'הכדור קופץ מהטבעת? הוא כבר שם!'], g)} {REB(r)}!{double}", f"{r} ריבאונדים", "stat", r, beat="rival",
                         play="rebound", energy=3))
     if a >= 3:
         tail = " אסיסט אחד מטריפל דאבל!" if near and a == 9 else ""
-        S.append(_scene(f"והוא גם מחלק! {AST(a)}!{tail}", f"{a} אסיסטים", "stat", a, beat="rival",
+        S.append(_scene(f"{_pick(['והוא גם מחלק!', 'וגם החברים נהנים!', 'רוצים מסירות? קיבלתם!'], g, 1)} {AST(a)}!{tail}", f"{a} אסיסטים", "stat", a, beat="rival",
                         play="assist", energy=2))
-    if st["steals"] + st["blocks"] >= 3:
+    if st["steals"] + st["blocks"] >= 3 and angle != "defense":
         kind = "steal" if st["steals"] >= st["blocks"] else "block"
         steals, blocks = count(st["steals"], "חטיפות", True, "חטיפה"), count(st["blocks"], "חסימות", True, "חסימה")
         first, second = (steals, blocks) if kind == "steal" else (blocks, steals)
         n1, n2 = (st["steals"], st["blocks"]) if kind == "steal" else (st["blocks"], st["steals"])
-        S.append(_scene(f"ובהגנה? {first}!", "סוגר את ההגנה", "stat", "", beat="rival", play=kind, energy=2))
+        S.append(_scene(f"ובהגנה? {first}!", "נועל את ההגנה", "stat", "", beat="rival", play=kind, energy=2))
         if n1 and n2:
             S.append(_scene(f"ועוד {second}! לא היום!", "לא היום!", "stat", "", beat="rival", play="block" if kind == "steal" else "steal", energy=3))
 
     # 5. DRAMA: overtime, then the real clutch plays in order (or the best plays of the night)
-    if ot:
+    def overtime():
         S.append(_scene("והמשחק? הולך להארכה!", "הארכה!", "moment", beat="crisis", play="hero", energy=3))
         tie = _overtime_tie(g)
         if tie:
             S[-1]["bug"] = {"a0": tie, "b0": tie, "a": tie, "b": tie, "clock": None, "period": "תיקו"}
+
     if clutch:
+        if ot:
+            overtime()
         for i, c in enumerate(clutch):
             lead, bang, txt, play = c["item"]
             when_c = _time_call(c["sec"]) if i == 0 or clutch[i - 1]["sec"] - c["sec"] >= 4 else "ומיד אחר כך"
@@ -347,23 +437,28 @@ def write_short(facts: dict) -> dict:
                                 play="assist3" if d[1] == "אסיסט לשלשה" else pl.get(d[1], "assist"),
                                 **({"dist": 4.6} if d[1] == "קליעה" else {})))
                 used += 1
+        if ot:   # these plays came before it
+            overtime()
 
     # 6. REVEAL: plus-minus + household comparison
-    if pm_val is not None and pm_val >= 5:
-        S.append(_scene(f"ותקשיבו לזה: כשדני היה על הפרקט, {me_he} הייתה בפלוס {num(pm_val)}!",
-                        "כשדני על הפרקט", "stat", f"{pm_val:+d}", beat="reveal", play="cross", energy=2))
-    comp = "tough_loss" if not won else "near_triple" if near else angle
-    comp_vo, comp_txt = COMPARISONS[comp]
+    if pm_val >= 5 and angle != "quiet_plus":   # there it already opened the video
+        S.append(_scene(f"{_pick(['ותקשיבו לזה:', 'ועכשיו שימו לב:', 'ויש עוד מספר:'], g, 2)} כש{NICK} היה על הפרקט, {me_he} הייתה בפלוס {num(pm_val)}!",
+                        f"כש{NICK} על הפרקט", "stat", f"{pm_val:+d}", beat="reveal", play="cross", energy=2))
+    comp = angle if angle in ("defense", "cold_loss", "role_loss") or angle.startswith("quiet") else "tough_loss" if not won else "near_triple" if near else angle
+    comp_vo, comp_txt = _pick(COMPARISONS[comp], g)
     S.append(_scene(comp_vo, comp_txt, "comparison", camera="pan_right", beat="reveal", energy=2,
-                    **({"play": "hero"} if won else {"play": "three", "miss": True, "ang": -0.5})))
+                    **({"play": "hero"} if won or angle in ("defense", "role_loss") else {"play": "three", "miss": True, "ang": -0.5})))
 
-    # 7. PAYOFF + CTA
+    # 7. PAYOFF + CTA. "His night" is only said when the numbers carry it
+    big = (p >= 20 or sum(v >= 10 for v in (p, r, a)) == 3) and (won or opp["score"] - me["score"] < 15)
     if won:
-        S.append(_scene(f"סיום! {score_vo}, ניצחון ל{me_he}! והלילה הזה? כולו של דני!", "ניצחון!", "scoreboard",
+        end = f"והלילה הזה? כולו של {NICK}!" if big else "וגם ערב שקט נגמר בחיוך!" if angle == "quiet_win" else f"וגם ל{NICK} יש חלק בזה!"
+        S.append(_scene(f"סיום! {score_vo}, ניצחון {to(me_he)}! {end}", "ניצחון!", "scoreboard",
                         camera="static", beat="payoff", play="celebrate", energy=3))
     else:
-        S.append(_scene(f"סיום! {num(opp['score'])} {num(me['score'])} ל{opp_he}. אבל ההופעה של הלילה? של דני!",
-                        "ההופעה של הלילה", "scoreboard", camera="static", beat="payoff", play="dunk", replay=True, energy=3))
+        end, txt = (f"אבל ההופעה של הלילה? של {NICK}!", "ההופעה של הלילה") if big else ("הפעם זה לא הספיק!", "לא הספיק")
+        S.append(_scene(f"סיום! {num(opp['score'])} {num(me['score'])} {to(opp_he)}. {end}", txt, "scoreboard", camera="static",
+                        beat="payoff", energy=3, **({"play": "dunk", "replay": True} if big else {"play": "hero"})))
     S.append(_scene("תעשו מנוי, המשחק הבא כבר בדרך!", "המשחק הבא בדרך", "cta", camera="static", beat="cta",
                     play="celebrate" if won else "hero", energy=2))
     for i, s in enumerate(S, 1):
@@ -371,29 +466,36 @@ def write_short(facts: dict) -> dict:
 
     # ---------------- metadata
     titles = {
-        "cold_but_won": "הלילה שהזריקות של דני לא נכנסו",
-        "triple_double": "הטריפל דאבל ששקט לכולם",
-        "near_triple": "דני אבדיה היה קרוב לטריפל דאבל",
-        "scoring": "הלילה שדני לא הפסיק לקלוע" if won else "דני עשה הכל, וזה לא הספיק",
-        "playmaker": "המספר שדני הכריע בו את המשחק",
-        "boards": "כל כדור שנפל נגמר אצל דני",
-        "steady": "למה דני היה הכי חשוב על המגרש",
-        "tough_loss": "המשחק הטוב של דני שאף אחד לא חגג",
+        "cold_but_won": [f"הלילה שהזריקות של {ME} לא נכנסו", f"{ME} החטיא, ו{me_he} ניצחה"],
+        "triple_double": [f"טריפל דאבל של {ME} מול {opp_he}", f"{ME} עשה הכל מול {opp_he}"],
+        "near_triple": [f"{ME} היה קרוב לטריפל דאבל", f"כמעט טריפל דאבל ל{ME} מול {opp_he}"],
+        "scoring": [f"הלילה ש{ME} לא הפסיק לקלוע", f"{to(opp_he)} לא הייתה תשובה ל{ME}"] if won
+                   else [f"{ME} עשה הכל, וזה לא הספיק", f"הלילה הגדול של {ME} נגמר בהפסד"],
+        "playmaker": [f"המסירות של {ME} מול {opp_he}", f"הלילה ש{ME} האכיל את כולם"],
+        "boards": [f"כל כדור שנפל נגמר אצל {ME}", f"{ME} שלט מתחת לסל מול {opp_he}"],
+        "steady": [f"כמה {ME} באמת עזר ל{me_he} לנצח", f"הערב של {ME} מול {opp_he}"],
+        "defense": [f"הלילה ש{ME} נעל את ההגנה", f"ההגנה של {ME} מול {opp_he}"],
+        "cold_loss": [f"הלילה שהטבעת נסגרה בפני {ME}", f"מה קרה לזריקה של {ME} מול {opp_he}"],
+        "quiet_plus": [f"המספר של {ME} שפחות מדברים עליו", f"מה {ME} עשה בשקט מול {opp_he}"],
+        "quiet_win": [f"ערב שקט של {ME}, וניצחון", f"{me_he} ניצחה, ומה עם {ME}?"],
+        "quiet_loss": [f"מה קרה ל{ME} מול {opp_he}?", f"הערב הקשה של {ME} מול {opp_he}", f"למה זה לא הלך ל{ME} הלילה"],
+        "role_loss": [f"{ME} קלע, ו{me_he} הפסידה", f"הערב של {ME} מול {opp_he}, בלי ניצחון"],
+        "tough_loss": [f"המשחק של {ME} שאף אחד לא חגג", f"הערב של {ME} מול {opp_he} נגמר בהפסד"],
     }
-    title = titles[angle]
-    opts = [title, f"{p}-{r}-{a}: דני אבדיה מול {opp_he}", f"מה באמת קרה לדני מול {opp_he}"]
+    title = _pick(titles[angle], g, 1)
+    opts = [title, f"{p}-{r}-{a}: {ME} מול {opp_he}", f"מה באמת קרה ל{ME} מול {opp_he}"]
     stat_line = (f"{p} נק' · {r} ריב' · {a} אס' · {st['steals']} חט' · {st['blocks']} חס' · "
                  f"{st['turnovers']} איב' · שדה {st['fg']} · שלוש {st['three']} · עונשין {st['ft']} · "
                  f"+/- {st.get('plus_minus')} · {mins} דק'")
-    hashtags = ["#דניאבדיה", "#NBA", "#Shorts", f"#{me['name'].split()[-1]}", "#כדורסל", "#DeniAvdija"]
+    he_tag, en_tag = config.PLAYER.hashtags
+    hashtags = [he_tag, "#NBA", "#Shorts", f"#{me['name'].split()[-1]}", "#כדורסל", en_tag]
     desc = "\n".join([
-        f"דני אבדיה {'בניצחון' if won else 'בהפסד'} של {me_he} מול {opp_he}, {me['score']}-{opp['score']}.",
+        f"{ME} {'בניצחון' if won else 'בהפסד'} של {me_he} מול {opp_he}, {me['score']}-{opp['score']}.",
         stat_line,
         "המקור: ESPN (בוקסקור רשמי).",
     ])
-    tags = ["דני אבדיה", "Deni Avdija", "אבדיה", "NBA", "כדורסל", "NBA בעברית", me["name"], opp["name"],
-            me_he, opp_he, "Avdija highlights", "Deni Avdija highlights", "ישראלי ב-NBA", "Israeli NBA player",
-            "basketball", "Shorts", f"{me['abbr']} vs {opp['abbr']}"]
+    tags = [*config.PLAYER.tags[:3], "NBA", "כדורסל", "NBA בעברית", me["name"], opp["name"], me_he, opp_he, *config.PLAYER.tags[3:],
+            "ישראלי ב-NBA", "Israeli NBA player", "basketball", "Shorts", f"{me['abbr']} vs {opp['abbr']}"]
     short = {
         "schema_version": "1.0",
         "writer": "template",

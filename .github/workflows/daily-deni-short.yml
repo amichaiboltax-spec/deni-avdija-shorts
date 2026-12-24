@@ -1,4 +1,4 @@
-name: Daily Deni Avdija Short
+name: Daily player Shorts (Avdija, Wolf)
 
 on:
   schedule:
@@ -6,6 +6,11 @@ on:
     - cron: "30 6 * * *"
   workflow_dispatch:
     inputs:
+      player:
+        description: "Which player"
+        type: choice
+        options: [all, avdija, wolf]
+        default: all
       force:
         description: "Re-run even if the game was already processed"
         type: boolean
@@ -16,7 +21,8 @@ on:
         default: false
 
 permissions:
-  contents: write   # to commit state/processed_games.json
+  actions: write    # to keep the schedule on
+  contents: write   # to commit state/processed_games*.json
 
 concurrency:
   group: deni-short
@@ -25,25 +31,51 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 200   # the 3D frames are drawn on two CPU cores, one to two hours on game days
+    timeout-minutes: 350   # the 3D frames are drawn on the CPU: one to two hours per game
+    strategy:
+      fail-fast: false     # each player has his own machine, video and state file
+      matrix:              # keys from pipeline/players.py
+        player: ${{ fromJSON((inputs.player || 'all') == 'all' && '["avdija","wolf"]' || format('["{0}"]', inputs.player)) }}
+    env:
+      PLAYER: ${{ matrix.player }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # the newest state, also when this run waited or is a re-run, so no game goes up twice
+
+      # GitHub switches off the schedule of a public repo after 60 quiet days (the summer break). This resets the count.
+      - name: Keep the schedule on
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/daily-deni-short.yml/enable"
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
 
+      - name: Is there a game that needs a video?
+        id: check
+        run: |
+          pip install -q requests
+          python check_deni_game.py --check-only ${{ inputs.force && '--force' || '' }}
+
       - name: Install ffmpeg
+        if: steps.check.outputs.pending == 'true'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
       - name: Install Python packages
+        if: steps.check.outputs.pending == 'true'
         run: pip install -r requirements.txt
 
       - name: Install Chromium (draws the 3D engine)
+        if: steps.check.outputs.pending == 'true'
         run: python -m playwright install --with-deps chromium
 
-      - name: Check for a game and produce the Short
+      - name: Produce the Short
+        if: steps.check.outputs.pending == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}        # free tier (aistudio.google.com)
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # optional, paid
@@ -54,24 +86,30 @@ jobs:
           ARGS=""
           if [ "${{ inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
           if [ "${{ inputs.no_upload }}" = "true" ]; then ARGS="$ARGS --no-upload"; fi
+          # both players on the same day: the free Gemini voice has a small quota per minute, so they do not ask together
+          if [ "$PLAYER" != "avdija" ]; then sleep 300; fi
           python check_deni_game.py $ARGS
 
       - name: Keep the video, script and research as a run artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: deni-short-${{ github.run_id }}
+          name: short-${{ matrix.player }}-${{ github.run_id }}
           path: output/
           if-no-files-found: ignore
           retention-days: 14
 
       - name: Save processed-games state
-        if: success()
+        if: always()   # a game that was uploaded is recorded even if a later one failed, so it never goes up twice
         run: |
           if [ -n "$(git status --porcelain state/)" ]; then
             git config user.name "deni-shorts-bot"
             git config user.email "actions@users.noreply.github.com"
-            git add state/processed_games.json
-            git commit -m "Mark game as processed [skip ci]"
-            git push
+            git add state/
+            git commit -m "Mark $PLAYER game as processed [skip ci]"
+            for i in 1 2 3 4 5; do   # the other player's job may have pushed in the meantime
+              git pull --rebase && git push && exit 0
+              sleep 5
+            done
+            exit 1
           fi

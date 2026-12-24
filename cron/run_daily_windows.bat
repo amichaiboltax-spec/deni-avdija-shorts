@@ -7,4 +7,4 @@ cd /d "%~dp0.."
 if exist .env for /f "usebackq eol=# tokens=1,* delims==" %%A in (".env") do set "%%A=%%B"
 if not exist logs mkdir logs
 set PYTHONUTF8=1
-.venv\Scripts\python.exe check_deni_game.py %* >> "logs\daily.log" 2>&1
+for %%P in (avdija wolf) do .venv\Scripts\python.exe check_deni_game.py --player %%P %* >> "logs\daily.log" 2>&1
