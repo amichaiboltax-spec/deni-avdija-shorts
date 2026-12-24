@@ -1,0 +1,19 @@
+name: One-time upload (temporary)
+on:
+  push:
+    branches: [claude/project-thread-k2j6u3]
+    paths: ["once/go.sh"]
+permissions: { contents: read }
+jobs:
+  up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q google-api-python-client google-auth-oauthlib google-auth-httplib2 requests
+      - run: bash once/go.sh
+        env:
+          YOUTUBE_CLIENT_SECRETS_JSON: ${{ secrets.YOUTUBE_CLIENT_SECRETS_JSON }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
