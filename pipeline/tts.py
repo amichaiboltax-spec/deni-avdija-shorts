@@ -26,6 +26,15 @@ ENERGY = {1: ("+8%", "+0Hz"), 2: ("+16%", "+6Hz"), 3: ("+24%", "+22Hz")}
 # Keep it to one short line in this form: longer notes or [tags] get read aloud.
 STYLE = "Say like an excited sports commentator, very fast: "
 
+# plain word -> the word with vowel signs, for names a voice would read wrong. Captions keep the plain word.
+SAY = getattr(getattr(config, "PLAYER", None), "say", None) or {"דני": "דֶנִי"}
+
+
+def spoken(text: str) -> str:
+    for word, said in SAY.items():   # also after the prefixes that Hebrew glues to a name: ודני, שדני, כשדני
+        text = re.sub(rf"(?<![\w\u0591-\u05c7])([ושלבמכה]{{0,3}}){word}(?![\w\u0591-\u05c7])", rf"\g<1>{said}", text)
+    return text
+
 
 # ------------------------------------------------------------------ edge-tts
 async def _edge(text: str, voice: str, rate: str, pitch: str) -> tuple[bytes, list]:
@@ -220,6 +229,13 @@ def split_lines(take: np.ndarray, ref: np.ndarray, words: list) -> tuple[list[fl
 # ------------------------------------------------------------------ the whole narration
 def narrate(scenes: list[dict]) -> tuple[list[dict], str]:
     """-> per scene {"y": samples, "words": [(start, end, text)]} and the name of the voice that was used."""
+    out, voice = _narrate([{**s, "voiceover": spoken(s["voiceover"])} for s in scenes])
+    for o, s in zip(out, scenes):   # the captions show the plain spelling
+        o["words"] = [(a, b, t) for (a, b, _), t in zip(o["words"], s["voiceover"].split())]
+    return out, voice
+
+
+def _narrate(scenes: list[dict]) -> tuple[list[dict], str]:
     lines = [(s["voiceover"], int(s.get("energy") or 2)) for s in scenes]
     use_gemini = config.TTS_ENGINE in ("auto", "gemini") and (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
     if use_gemini:
