@@ -37,7 +37,9 @@ permissions:
   contents: write   # to commit state/processed_games*.json
 
 concurrency:
-  group: deni-short-${{ github.ref_name }}   # a test on another branch does not hold up the daily run
+  # one build at a time per branch. Uploads and review copies do not wait behind a build: a group holds only one
+  # waiting run, so a second upload would push the first one out without a word
+  group: deni-short-${{ github.ref_name }}-${{ inputs.upload_run || inputs.review_run || 'build' }}
   cancel-in-progress: false
 
 jobs:
@@ -83,14 +85,20 @@ jobs:
           DIRS=(output/*_"$PLAYER"_${GAME_ID:-*})   # a run after two games holds two videos: game_id says which one passed
           [ "${#DIRS[@]}" = 1 ] || { echo "Run $UPLOAD_RUN holds ${#DIRS[@]} videos, choose one with game_id"; exit 1; }
           python check_deni_game.py --upload-built "${DIRS[0]}" ${{ inputs.force && '--force' || '' }}
-          # the review copy is no longer needed once the video is on YouTube
-          git push -q origin --delete "review/$PLAYER-$UPLOAD_RUN-${DIRS[0]##*_}" || true
+          # the review copies of this game are no longer needed once the video is on YouTube
+          for BR in $(git ls-remote origin "refs/heads/review/$PLAYER-*-${DIRS[0]##*_}" | cut -f2); do
+            git push -q origin --delete "$BR" || true
+          done
 
       - name: Is there a game that needs a video?
         if: inputs.upload_run == '' && inputs.review_run == ''
         id: check
         run: |
           pip install -q requests
+          # a game whose video already waits for its review is not built again (force builds it anyway)
+          WAITING=$(git ls-remote origin "refs/heads/review/$PLAYER-*" | sed 's/.*-//' | sort -u | paste -sd, -)
+          echo "WAITING_GAMES=$WAITING" >> "$GITHUB_ENV"
+          export WAITING_GAMES="$WAITING"
           python check_deni_game.py --check-only ${{ inputs.force && '--force' || '' }} ${GAME_ID:+--game-id "$GAME_ID"}
 
       - name: Install ffmpeg

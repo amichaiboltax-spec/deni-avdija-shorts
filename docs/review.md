@@ -37,7 +37,9 @@ Checklist for the critic:
 
 A video **passes** only with no significant problem. Minor problems are listed for later fixes but do not block.
 
-Upload after a pass:
+Upload after a pass. Afterwards check that the run succeeded and that the game's `youtube_id` is in the state file;
+if not, dispatch it again. A game whose review branch still exists is not built again unless `force` is set, so a failed
+video needs a fix and a new build with `force=true` and its `game_id` (the review branch of the failed build can then be deleted).
 
 ```bash
 gh api -X POST repos/amichaiboltax-spec/deni-avdija-shorts/actions/workflows/daily-deni-short.yml/dispatches \

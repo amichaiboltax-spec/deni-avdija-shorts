@@ -90,10 +90,12 @@ def main() -> int:
     state = load_state()
     pending = []
     for game in games:
-        s, done = game["stats"], game["event_id"] in state["processed"] and not a.force
+        s = game["stats"]
+        waiting = game["event_id"] in os.getenv("WAITING_GAMES", "").split(",") and not a.force
+        done = game["event_id"] in state["processed"] and not a.force
         print(f"{config.PLAYER_NAME}: {game['name']} | {game['final_score']} ({game['result']}) | {s['points']} pts, {s['rebounds']} reb, "
-              f"{s['assists']} ast in {s['minutes']} min" + (" | already has a video, use --force to redo" if done else ""))
-        if not done:
+              f"{s['assists']} ast in {s['minutes']} min" + (" | already handled, use --force to redo" if done else " | built, waiting for its review" if waiting else ""))
+        if not done and not waiting:
             pending.append(game)
     if a.force:
         pending = pending[-1:]   # only the newest one, not everything of the last days

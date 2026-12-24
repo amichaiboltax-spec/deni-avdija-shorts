@@ -53,6 +53,9 @@ def main() -> int:
     keys = ["name", "final_score", "result", "overtime", "date_utc"]
     lines = ["# What really happened in the game", ""]
     lines += [f"- {k}: {game.get(k)}" for k in keys if game.get(k) is not None]
+    for t in (game.get("team"), game.get("opponent")):
+        if t:
+            lines.append(f"- {t.get('name')}: {t.get('score')} points, by quarter {t.get('quarters')}, record {t.get('record')}")
     stats = {k: v for k, v in (game.get("stats") or {}).items() if k != "raw"}
     if stats:
         lines += ["", f"## {game.get('player', 'Player')}'s stat line", "```", json.dumps(stats, ensure_ascii=False, indent=1), "```"]
