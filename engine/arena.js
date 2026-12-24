@@ -204,7 +204,7 @@ export class Arena {
       fragmentShader: `varying vec3 p; float h(vec2 a){return fract(sin(dot(a,vec2(12.9,78.2)))*43758.5);} void main(){ vec3 d=normalize(p); float y=d.y;
         vec3 c=mix(vec3(.011,.014,.034),vec3(.002,.0025,.007),smoothstep(.1,.75,y));
         vec2 g=vec2(atan(d.x,d.z)*90.,y*120.); vec2 f=fract(g)-.5; float r=h(floor(g)); float band=smoothstep(.12,.2,y)*smoothstep(.52,.42,y);
-        c+=band*smoothstep(.45,.1,length(f))*vec3(.02,.018,.026)*r*r; c+=band*step(.993,r)*smoothstep(.2,0.,length(f))*vec3(.5,.6,.8);
+        c+=band*smoothstep(.45,.1,length(f))*vec3(.012,.011,.016)*r*r;
         gl_FragColor=vec4(c,1.);}` }));
     sky.position.z = -10; this.scene.add(sky);
     const truss = new THREE.MeshBasicMaterial({ color: '#161a28' });

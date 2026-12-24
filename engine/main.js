@@ -49,7 +49,7 @@ const clean = s => { const p = getPlay(s); if (!p.clean || p.span < s.frames) { 
 
 // Cut a play to the length of the narration: live action first, then a slow-motion replay from another angle.
 function plan(s, i) {
-  const p = getPlay(s), D = s.frames / cfg.fps, segs = [], v = s.camera || 0, n = p.cams.length;
+  const p = getPlay(s), D = s.frames / cfg.fps, segs = [], v = s.camera || 0, n = p.alt || p.cams.length;   // cams[alt] is a second way to film the run-up, never the finish
   if (p.loop) {
     const cut = D > 3.4 && n > 1 ? D * .55 : D; segs.push({ d0: 0, d1: cut, t0: 0, sp: 1, cam: v % n });
     if (cut < D) segs.push({ d0: cut, d1: D, t0: cut, sp: 1, cam: (v + 1) % n });
@@ -76,7 +76,7 @@ function plan(s, i) {
     segs.push({ d0: 0, d1: A, t0: p.split + .12 - A, sp: 1, cam: 0 }); segs.push({ d0: A, d1: cue, t0: p.hit - (cue - A), sp: 1, cam: p.cut ?? 0, cont: true });
     segs.push({ d0: cue, d1: live, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (live - cue)), cam: p.cut ?? 0, cont: true });
   } else if (v % n && !['steal', 'cross', 'block'].includes(s.play) && c1 > .25) {
-    segs.push({ d0: 0, d1: c1, t0, sp, cam: 0 }); segs.push({ d0: c1, d1: cue, t0: t0 + c1 * sp, sp, cam: v % n, cont: true });
+    segs.push({ d0: 0, d1: c1, t0, sp, cam: p.alt && v % 2 ? p.alt : 0 }); segs.push({ d0: c1, d1: cue, t0: t0 + c1 * sp, sp, cam: v % n, cont: true });
   } else segs.push({ d0: 0, d1: cue, t0, sp, cam: v % n });
   if (!cutIn) segs.push({ d0: cue, d1: live, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (live - cue)), cam: v % n, cont: true });
   if (live < D) {
