@@ -187,7 +187,8 @@ export const PLAYS = {
     return { start: brk ? -2.1 : cut ? .1 : -.75, hit: HIT, end: HIT + 1.0, split: fin === 'float' ? REL : undefined, at, ev: [...dr, ...S.steps(brk ? -2.1 : -1, 1.3), { t: 1.35, type: 'squeak' }, fin === 'glass' ? { t: REL + .2, type: 'board' } : { t: REL, type: 'release' }, { t: HIT, type: 'swish' }, { t: HIT + .12, type: 'cheer', v: brk ? 1 : .8 }],
       cams: [
         (t, f) => cam(V((fin === 'euro' ? 1 : -1) * (3.4 + w * .4), 1.55, mix(f.z - 1.2, Math.min(-3.1, -far - 1.5), ss(.4, 1.7, t))), V(f.x * .6 + .1, mix(1.3, 2.25, ss(1.1, 1.9, t)), f.z + mix(.7, .25 + w * .7, ss(1, 1.8, t))), 47 + 5 * w),
-        (t, f) => cam(V(mix(2.9, 2.3, ss(0, 1.8, t)), .85, 2.3), V(f.x * .6, mix(1.25, 2.3, ss(.9, 1.9, t)), mix(f.z, -.5, ss(.9, 1.8, t))), mix(brk ? 24 : 34, 46, ss(-.6, 1.6, t))),
+        (t, f) => far ? cam(V(-3.5, 1.5, .9), V(f.x * .5, mix(1.3, 2.4, ss(1, 2, t)), mix(f.z, -far * .5, ss(.9, 1.8, t))), 50)   // from the side, the big man would hide him
+          : cam(V(mix(2.9, 2.3, ss(0, 1.8, t)), .85, 2.3), V(f.x * .6, mix(1.25, 2.3, ss(.9, 1.9, t)), mix(f.z, -.5, ss(.9, 1.8, t))), mix(brk ? 24 : 34, 46, ss(-.6, 1.6, t))),
         t => cam(V(2.7, 3.3, -2.7 - w), V(-.1, 2.5 - w * .2, -.35 - w * .8), 48)] };
   },
 
@@ -329,7 +330,7 @@ export const PLAYS = {
       return { ball, net: null, focus: hero.p('Hips').clone(), hype: .3 + .5 * ss(0, .3, u) };
     };
     return { start: -.4, hit: HIT, end: 2.5, at, ev: [...S.bounceBeats(-.6, HIT - .1, 1.7, .1), { t: HIT, type: 'pass', v: 1.4 }, { t: HIT - .2, type: 'squeak' }, { t: HIT + .15, type: 'cheer', v: .7 }, ...S.steps(HIT + .2, 2.6, .2), ...S.bounceBeats(HIT + .4, 2.5, 1.9, .2)],
-      cams: [(t, f) => cam(V(mix(.5, 1.2, ss(HIT, 1.8, t)), 1.35, mix(z0 + 5.6, f.z + 4.0, ss(HIT, 1.9, t))), V(mix(-.02, f.x, ss(HIT, 1.6, t)), 1.1, mix(z0 + 1.6, f.z, ss(HIT, 1.7, t))), mix(52, 46, ss(HIT, 1.6, t))), t => cam(V(-.2, 2.6, z0 + 4.6), V(.1, .9, z0 + 1.5), 42)] };
+      cams: [(t, f) => cam(V(mix(.5, 1.2, ss(HIT, 1.8, t)), 1.35, mix(z0 + 5.6, f.z + 4.0, ss(HIT, 1.9, t))), V(mix(.18, f.x, ss(HIT, 1.6, t)), 1.1, mix(z0 + 1.6, f.z, ss(HIT, 1.7, t))), mix(52, 46, ss(HIT, 1.6, t))), t => cam(V(-.2, 2.6, z0 + 4.6), V(.1, .9, z0 + 1.5), 42)] };
   },
 
   cross(S, o = {}) {
@@ -385,7 +386,7 @@ export const PLAYS = {
     // fly in under the jumbotron while Deni brings the ball up
     const hero = S.c.hero;
     const at = t => {
-      const run = S.loopRun(t), z = -21.5 + t * S.pace(); run.r.z = z; hero.set(place(run, 0, .4, 0));
+      const run = S.loopRun(t), z = -1.6 - (5.4 - t) * S.pace(); run.r.z = z; hero.set(place(run, 0, .4, 0));   // reaches the paint when the shot ends
       const ball = S.dribble(hero, t, { rate: 1.8, ph: 0, ahead: .5 }); hero.look(RIM, .5); S.defender(S.c.riv1, t, -1.0, Math.min(z + 2.1, -5.5), PI, null, null, .3); S.defender(S.c.riv2, t, -3.4, -7.5, PI, null, null, 1.3);
       return { ball, net: null, focus: hero.p('Hips').clone(), hype: .5 };
     };
