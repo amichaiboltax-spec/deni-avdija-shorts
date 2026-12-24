@@ -175,7 +175,7 @@ export class Player {
   }
   // short hair: a stack of thin shells, each one keeps only the strands that are long enough to reach it
   hair(g, root, tint) {
-    const N = 14, col = tint ? new THREE.Color(tint) : new THREE.Color().setRGB(...root, THREE.SRGBColorSpace);
+    const N = 9, col = tint ? new THREE.Color(tint) : new THREE.Color().setRGB(...root, THREE.SRGBColorSpace);
     for (let k = 0; k < N; k++) {
       const m = new THREE.MeshStandardMaterial({ color: col, roughness: .8, envMapIntensity: .5 }), h = { value: k / (N - 1) };
       m.onBeforeCompile = s => {
@@ -196,7 +196,7 @@ export class Player {
             diffuseColor.rgb *= (.35 + 1.0 * uK) * (.7 + .8 * vn(vRoot * vec3(260., 260., 40.) + 3.));`);
       };
       m.customProgramCacheKey = () => 'hair';
-      const mesh = new THREE.SkinnedMesh(g, m); mesh.bind(this.skel, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.castShadow = k === 6; this.group.add(mesh);
+      const mesh = new THREE.SkinnedMesh(g, m); mesh.bind(this.skel, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.castShadow = k === 4; if (k) mesh.layers.set(2); this.group.add(mesh);
     }
   }
   set visible(v) { this.group.visible = v; }

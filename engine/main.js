@@ -137,7 +137,7 @@ window.draw = (info) => {
   arena.reflect(cam);
   // the stands are drawn small and soft first (lens depth of field, and much faster), the action goes on top in full quality
   cam.layers.set(1); scene.background = arena.dark; R.setRenderTarget(arena.bg); R.render(scene, cam); R.setRenderTarget(null);
-  cam.layers.set(0); scene.background = arena.bg.texture; R.render(scene, cam); scene.background = arena.dark; cam.layers.enable(1);
+  cam.layers.set(0); cam.layers.enable(2); scene.background = arena.bg.texture; R.render(scene, cam); scene.background = arena.dark; cam.layers.set(0); cam.layers.enable(1);
   finish(info.time);
 };
 window.frame = (i, q = .93) => {

@@ -184,7 +184,7 @@ def sneaker(heel, toe, ankle, half_w, c1, c2):
     L = np.linalg.norm(d)
     d /= L
     side = np.array([d[2], 0, -d[0]])
-    h = 0.0045
+    h = 0.0062
     U, H, S = np.meshgrid(np.arange(-0.03, L + 0.03, h), np.arange(-0.02, 0.20, h), np.arange(-0.085, 0.085, h), indexing="ij")
     t = np.clip(U / L, 0, 1)
     ends = np.sqrt(np.clip(1 - np.abs(2 * U / L - 1) ** 5, 1e-6, 1))
@@ -415,7 +415,7 @@ def build(data: Path, out: Path, name: str, cfg: dict):
     ears = (ax > 0.073) & (y < head - 0.44 * hh) & (z > hc[2] - 0.03) & (z < hc[2] + 0.05)
     hair_f = np.where(ears | (headW < 0.5), -0.05, y - line)
     # roots of the hair on the scalp; the engine grows strands on it (loose = strand length)
-    F, X, Wt, fl = garment(np.where(headW > 0.5, hair_f, -0.1), lambda X: 0.0008 + 0 * X[:, 0], 2, 0, 2)
+    F, X, Wt, fl = garment(np.where(headW > 0.5, hair_f, -0.1), lambda X: 0.0008 + 0 * X[:, 0], 2, 0, 1)
     up = sstep(head - 0.47 * hh, head - 0.22 * hh, X[:, 1])
     length = cfg["hair_t"] * (0.10 + 0.90 * up) * (0.45 + 0.55 * sstep(0, 0.03, fl)) * (1 + 0.35 * up * sstep(fz - 0.09, fz - 0.03, X[:, 2]))
     C = np.c_[sstep(0, 0.022, fl), up, np.ones(len(X))]                                # cover, top-ness
