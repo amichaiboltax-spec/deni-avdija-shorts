@@ -75,7 +75,7 @@ def normalize(short: dict, base_dir: Path | None = None) -> dict:
         n["voiceover"] = str(vo).strip()
         for key in ("on_screen_text", "visual"):
             n[key] = _pick(sc, key) or DEFAULTS.get(key, "")
-        n["on_screen_text"] = re.sub(r"\s*/\s*", " ", str(n["on_screen_text"])).strip()
+        n["on_screen_text"] = re.sub(r"\s+/\s+", " ", str(n["on_screen_text"])).strip()
         n["visual_type"] = _pick(sc, "visual_type") or n["visual_type"]
         if n["visual_type"] not in BEAT_TO_VISUAL.values():
             n["visual_type"] = "moment"

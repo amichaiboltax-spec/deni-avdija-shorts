@@ -147,6 +147,7 @@ def build_game(ev: dict, summary: dict, player_name: str) -> dict:
     for c in comp["competitors"]:
         teams.append({
             "name": c["team"].get("displayName"), "abbr": c["team"].get("abbreviation"),
+            "color": c["team"].get("color"), "alternate_color": c["team"].get("alternateColor"),
             "home_away": c.get("homeAway"), "score": int(c.get("score") or 0),
             "winner": c.get("winner", False),
             "record": next((r.get("summary") for r in c.get("record", []) if r.get("type") in ("total", None)), None),

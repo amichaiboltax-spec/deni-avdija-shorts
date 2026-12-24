@@ -2,8 +2,8 @@
 
 כל בוקר: בודק אם דני אבדיה שיחק ב-24 השעות האחרונות. אם כן:
 **מחקר** (בוקסקור מ-ESPN + חיפוש ציטוטים ותגובות עם Claude) → **תסריט** בסגנון viral-explainer-shorts
-(Hook, "תבינו,", היפוך, השוואה ביתית, פאנץ' ו-CTA קצר) → **נכסי וידאו** (קריינות עברית, דמות מצוירת,
-כתוביות מסונכרנות, 1080x1920, ‎-14 LUFS) → **העלאה** לערוץ דרך YouTube Data API v3.
+(Hook, "תבינו,", היפוך, השוואה ביתית, פאנץ' ו-CTA קצר) → **וידאו** (שחקן תלת־ממדי עם לכידת תנועה אמיתית שמטביע, קולע וחוסם,
+קריינות של שדרן, קהל, קצב, כתוביות מסונכרנות, 1080x1920, ‎-14 LUFS) → **העלאה** לערוץ דרך YouTube Data API v3.
 
 ## מבנה
 | קובץ | תפקיד |
@@ -15,19 +15,23 @@
 | `pipeline/polish.py`, `pipeline/gemini_client.py` | שיפור ניסוח חינמי עם Gemini, עם שומר עובדות |
 | `pipeline/research.py` | איסוף העובדות (ESPN + סיכום המשחק; חיפוש ברשת רק עם Claude) |
 | `pipeline/script_writer.py` | בוחר כותב: תבניות / Gemini / Claude, ובודק איכות |
-| `pipeline/render.py`, `pipeline/tts.py` | קריינות, גרפיקה, כתוביות, רינדור MP4 |
+| `pipeline/tts.py` | קריינות שדרן: Gemini TTS (חינם, עם המפתח) או edge-tts, עם זמן לכל מילה |
+| `pipeline/sound.py`, `assets/sound/` | קהל, כדרור, רשת, חישוק, מוזיקה ומיקס (הכל מיוצר כאן, בלי רישיונות) |
+| `pipeline/render.py` | ציר הזמן: כל סיומת נופלת על המילה שמכריזה עליה, ואז הילוך חוזר |
+| `engine/` | מנוע התלת־ממד (three.js): שחקנים, מהלכים (`plays.js`), אולם, גרפיקת שידור |
+| `tools/` | בנייה חד־פעמית של הדמויות, התנועות והקהל (לא רץ ביומיום) |
 | `.github/workflows/daily-deni-short.yml` | הרצה אוטומטית כל בוקר (08:30 שעון ישראל בחורף) |
 | `cron/` | חלופה: הרצה מהמחשב שלך עם cron |
 | `docs/short_schema.md` | פורמט ה-JSON (אפשר להזין תסריט מוכן עם `--from-json`) |
 
-כל ריצה שומרת ב-`output/<תאריך>_<game>/`: `research.json`, `short.json`, `short.md`, `short.mp4`, `thumbnail.jpg`, קבצי קריינות.
+כל ריצה שומרת ב-`output/<תאריך>_<game>/`: `research.json`, `short.json`, `short.md`, `short.mp4`, `thumbnail.jpg`, `timeline.json`.
 
 ## עלות: 0 ₪
 - **כותב התסריט** בונה את הטקסט מנתוני ESPN ומהסיכום הרשמי של המשחק (AP/ESPN) לפי חוקי viral-explainer-shorts. חינם ובלי מפתח.
 - **Gemini (חינם, אופציונלי):** עם `GEMINI_API_KEY` מ-[AI Studio](https://aistudio.google.com/apikey) הוא משפר רק את הניסוח והכותרת.
   שומר עובדות בודק כל סצנה: אם Gemini שינה מספר או שם, נשארת השורה המקורית. (בשכבה החינמית גוגל רשאית להשתמש בטקסט לשיפור המוצרים שלה, ונשלחים רק נתוני משחק ציבוריים.)
 - **Claude API (בתשלום, לא חובה):** רק אם מגדירים `ANTHROPIC_API_KEY` (בלי מפתח Gemini), או `LLM_PROVIDER=claude`.
-- קריינות (edge-tts), גרפיקה, GitHub Actions ו-YouTube API: חינם.
+- קריינות (Gemini TTS / edge-tts), מנוע התלת־ממד, GitHub Actions ו-YouTube API: חינם.
 
 ## מה צריך לספק (פעם אחת)
 1. **(אופציונלי) מפתח Gemini חינמי** – `GEMINI_API_KEY`.
@@ -45,7 +49,7 @@
 ## הפעלה ב-GitHub Actions (מומלץ)
 1. להעלות את התיקייה לריפו **פרטי** ב-GitHub (בלי `client_secrets.json` ו-`token.json` – הם ב-.gitignore).
 2. Settings → Secrets and variables → Actions → **Secrets**:
-   - `GEMINI_API_KEY` (אופציונלי, חינם)
+   - `GEMINI_API_KEY` (חינם, מומלץ: הקול של השדרן מגיע ממנו)
    - `YOUTUBE_CLIENT_SECRETS_JSON` – כל התוכן של client_secrets.json
    - `YOUTUBE_TOKEN_JSON` – כל התוכן של token.json
 3. ב-**Variables**: `YOUTUBE_PRIVACY` = `private` / `unlisted` / `public` (ברירת מחדל: public).
@@ -81,7 +85,10 @@ python upload_youtube.py --video output/X/short.mp4 --meta output/X/short.json -
   עד אז: להיכנס ל-YouTube Studio ולהעביר ל-Public ידנית.
 - **מכסה**: העלאה עולה 1,600 יחידות מתוך 10,000 ביום – מספיק לסרטון יומי.
 - **זכויות**: הפייפליין לא משתמש בצילומי משחק של ה-NBA (מוגן בזכויות יוצרים) – רק גרפיקה מקורית, סטטיסטיקה וקריינות.
-  אפשר להוסיף תמונות רקע משלך דרך `image_path` בכל סצנה.
-- **מוזיקה**: לשים קובץ MP3 נטול תמלוגים ב-`assets/music/` והוא יתווסף בעוצמה נמוכה.
+  הדמויות מקוריות, בצבעי הקבוצות ובלי לוגואים.
+- **מוזיקה**: הקצב נוצר בקוד. כדי להחליף אותו, לשים קובץ MP3 נטול תמלוגים ב-`assets/music/`.
+- **זמן ריצה**: בערך שעה ביום משחק ב-GitHub Actions (הציור על המעבד), פחות מדקה ביום בלי משחק.
+- **קרדיטים**: three.js (MIT), דמויות על בסיס MakeHuman (CC0), גופן Heebo (OFL). The motion data used in this project was obtained
+  from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 - **בדיקת עובדות**: המודל מקבל הוראה להשתמש רק בעובדות מהמחקר, אבל כדאי להעיף מבט ב-`short.md` לפני שמעבירים ל-Public.
 - נתוני ESPN מגיעים מנקודות קצה ציבוריות לא רשמיות; אם המבנה ישתנה, הקוד ב-`pipeline/espn.py` הוא המקום לתקן.

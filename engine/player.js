@@ -1,0 +1,241 @@
+// Skinned 3D basketball player driven by motion capture, with IK for hands, ball and gaze.
+import * as THREE from './three.module.js';
+
+export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const Q = () => new THREE.Quaternion();
+export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+export const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const mix = (a, b, t) => a + (b - a) * t;
+const UP = V(0, 1, 0);
+
+export async function loadBin(name) {
+  const [j, b] = await Promise.all([fetch(`assets/${name}.json`).then(r => r.json()),
+    fetch(`assets/${name}.bin`).then(r => r.arrayBuffer())]);
+  return { j, b };
+}
+
+// ------------------------------------------------------------------ motion clips
+export class Moves {
+  constructor({ j, b }) { this.j = j; this.b = b; this.bones = j.bones; this.n = j.bones.length; }
+  dur(c) { return (this.j.clips[c].frames - 1) / this.j.fps; }
+  // Pose = { r: Vector3 root, q: Quaternion[] } in world space, facing +Z.
+  sample(c, t, mirror = false) {
+    const k = this.j.clips[c], n = this.n;
+    if (!k.Q) {
+      k.Q = new Int16Array(this.b, k.q, k.frames * n * 4);
+      k.P = new Float32Array(this.b.slice(k.p, k.p + k.frames * 12));
+    }
+    const f = clamp(t * this.j.fps, 0, k.frames - 1.001), i = Math.floor(f), w = f - i;
+    const pose = { r: V(), q: [] };
+    for (let a = 0; a < 3; a++) pose.r.setComponent(a, mix(k.P[i * 3 + a], k.P[i * 3 + 3 + a], w));
+    const a = Q(), b = Q();
+    for (let m = 0; m < n; m++) {
+      a.fromArray(k.Q, (i * n + m) * 4); b.fromArray(k.Q, ((i + 1) * n + m) * 4);
+      pose.q.push(a.clone().normalize().slerp(b.normalize(), w));
+    }
+    return mirror ? this.mirror(pose) : pose;
+  }
+  mirror(p) {
+    const swap = this.bones.map(b => this.bones.indexOf(b.startsWith('Left') ? 'Right' + b.slice(4)
+      : b.startsWith('Right') ? 'Left' + b.slice(5) : b));
+    return { r: V(-p.r.x, p.r.y, p.r.z), q: swap.map(s => { const q = p.q[s]; return new THREE.Quaternion(q.x, -q.y, -q.z, q.w); }) };
+  }
+  // best moment to switch from clip a (inside ra) to clip b (inside rb): the legs match
+  stitch(a, ra, b, rb, mb = false) {
+    const legs = this.bones.map((n, i) => /Leg|Foot|Hips/.test(n) ? i : -1).filter(i => i >= 0);
+    let best = [1e9];
+    for (let t = ra[0]; t <= ra[1]; t += 0.03) for (let u = rb[0]; u <= rb[1]; u += 0.03) {
+      const p = this.sample(a, t), q = this.sample(b, u, mb), p2 = this.sample(a, t + 0.06), q2 = this.sample(b, u + 0.06, mb);
+      let e = 0;
+      for (const i of legs) e += p.q[i].angleTo(q.q[i]) + 0.6 * p2.q[i].angleTo(q2.q[i]);
+      e += Math.abs(p.r.y - q.r.y) * 4;
+      if (e < best[0]) best = [e, t, u];
+    }
+    return { a: best[1], b: best[2] };
+  }
+}
+export function place(p, yaw, x, z, y = 0) {
+  const q = Q().setFromAxisAngle(UP, yaw);
+  p.r.applyQuaternion(q); p.r.x += x; p.r.y += y; p.r.z += z;
+  p.q.forEach(o => o.premultiply(q));
+  return p;
+}
+export function blend(a, b, w) {
+  if (w <= 0) return a; if (w >= 1) return b;
+  return { r: a.r.clone().lerp(b.r, w), q: a.q.map((q, i) => q.clone().slerp(b.q[i], w)) };
+}
+
+// ------------------------------------------------------------------ looks
+function jerseyTexture(st) {
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 1024;
+  const g = c.getContext('2d');
+  g.fillStyle = st.jersey; g.fillRect(0, 0, 2048, 1024);
+  for (const [half, big, small] of [[0, 500, st.word || ''], [1, 520, st.name || '']]) {
+    const cx = 512 + half * 1024;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.font = `900 ${big}px Heebo`; g.lineWidth = 34; g.strokeStyle = st.trim; g.fillStyle = st.ink;
+    const y = half ? 560 : 610;
+    g.strokeText(st.num, cx, y); g.fillText(st.num, cx, y);
+    g.font = '900 104px Heebo'; g.lineWidth = 14;
+    const ty = half ? 262 : 372;
+    if (small) { g.strokeText(small, cx, ty); g.fillText(small, cx, ty); }
+  }
+  // soft fabric folds
+  let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.filter = 'blur(9px)';
+  for (let i = 0; i < 90; i++) {
+    const x = rnd() * 2048, y = 300 + rnd() * 760, l = 90 + rnd() * 260, a = -0.5 + rnd();
+    g.strokeStyle = i % 2 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.09)'; g.lineWidth = 8 + rnd() * 14;
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + a * 60, y + l / 2, x + a * 150, y + l); g.stroke();
+  }
+  g.filter = 'none';
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+let meshNormal;
+function fabricBump() {
+  if (meshNormal) return meshNormal;
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+  g.fillStyle = '#808080'; g.fillRect(0, 0, 512, 512);
+  let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  g.filter = 'blur(12px)';
+  for (let i = 0; i < 70; i++) {
+    g.strokeStyle = i % 2 ? 'rgba(0,0,0,.5)' : 'rgba(255,255,255,.5)'; g.lineWidth = 10 + r() * 16;
+    const x = r() * 512, y = r() * 512, a = r() - 0.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + a * 160, y + 120 + r() * 160); g.stroke();
+  }
+  meshNormal = new THREE.CanvasTexture(c); meshNormal.wrapS = meshNormal.wrapT = THREE.RepeatWrapping;
+  return meshNormal;
+}
+
+export class Player {
+  constructor(data, moves, st, scene) {
+    const { j, b } = data;
+    this.moves = moves; this.J = j.joints.map(p => V(...p)); this.names = j.bones; this.st = st;
+    this.i = Object.fromEntries(j.bones.map((n, i) => [n, i]));
+    const P = { LowerBack: 'Hips', Spine: 'LowerBack', Spine1: 'Spine', Neck: 'Spine1', Head: 'Neck' };
+    for (const s of ['Left', 'Right']) Object.assign(P, { [s + 'Shoulder']: 'Spine1', [s + 'Arm']: s + 'Shoulder', [s + 'ForeArm']: s + 'Arm',
+      [s + 'Hand']: s + 'ForeArm', [s + 'UpLeg']: 'Hips', [s + 'Leg']: s + 'UpLeg', [s + 'Foot']: s + 'Leg', [s + 'ToeBase']: s + 'Foot' });
+    this.parent = j.bones.map(n => P[n] ? this.i[P[n]] : -1);
+    this.pos = j.bones.map(() => V());
+    this.hand = {};
+    for (const s of ['Left', 'Right']) {
+      const d = V(...j.tips[s + 'Hand']).sub(this.J[this.i[s + 'Hand']]).normalize();
+      const inward = V(...j.palms[s]); inward.addScaledVector(d, -inward.dot(d)).normalize();
+      this.hand[s] = { d, n: inward, basis: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, inward, d.clone().cross(inward))) };
+    }
+    this.group = new THREE.Group(); scene.add(this.group);
+    this.bones = j.bones.map(() => { const o = new THREE.Bone(); this.group.add(o); return o; });
+    this.skel = new THREE.Skeleton(this.bones, this.J.map(p => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)));
+    this.sway = { value: V() };
+    for (const p of j.parts) {
+      const g = new THREE.BufferGeometry(), n = p.pos[1] / 3;
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, p.pos[0], n * 3), 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(b, p.nor[0], n * 3), 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(b, p.uv[0], n * 2), 2));
+      const col = new Uint8Array(b, p.col[0], n * 3), lin = new Float32Array(n * 3), c = new THREE.Color();
+      const cloth = p.name === 'jersey' || p.name === 'shorts';
+      for (let i = 0; i < n; i++) {
+        c.setRGB(col[i * 3] / 255, col[i * 3 + 1] / 255, col[i * 3 + 2] / 255, cloth ? THREE.LinearSRGBColorSpace : THREE.SRGBColorSpace);
+        lin.set([c.r, c.g, c.b], i * 3);
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(lin, 3));
+      g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(b, p.si[0], n * 4), 4));
+      g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(b, p.sw[0], n * 4), 4));
+      g.setAttribute('loose', new THREE.BufferAttribute(new Float32Array(b, p.loose[0], n), 1));
+      g.setIndex(new THREE.BufferAttribute(new Uint32Array(b, p.idx[0], p.idx[1]), 1));
+      const m = new THREE.MeshStandardMaterial({ side: p.two ? THREE.DoubleSide : THREE.FrontSide });
+      if (p.name === 'skin') { m.vertexColors = true; m.roughness = 0.48; if (st.skin) m.color.set(st.skin); }
+      if (p.name === 'eyes') { m.vertexColors = true; m.roughness = 0.08; }
+      if (p.name === 'hair') { m.vertexColors = true; m.roughness = 0.75; if (st.hair) m.color.set(st.hair); }
+      if (p.name === 'shoes') { m.vertexColors = true; m.roughness = 0.35; }
+      if (p.name === 'socks') { m.color.set(st.sock || '#f2f2f2'); m.roughness = 0.9; }
+      if (cloth) {
+        m.roughness = 0.72; m.bumpMap = fabricBump(); m.bumpScale = 3;
+        if (p.name === 'jersey') m.map = jerseyTexture(st); else m.color.set(st.jersey);
+        const trim = { value: new THREE.Color(st.trim) }, shorts = p.name === 'shorts';
+        m.onBeforeCompile = s => {
+          s.uniforms.uSway = this.sway; s.uniforms.uTrim = trim;
+          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float loose; attribute vec3 color; uniform vec3 uSway; varying vec3 vEdge; varying vec2 vU;')
+            .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+              vEdge = color; vU = uv;
+              transformed += uSway * loose * (0.75 + 0.35 * sin(position.x * 23. + position.z * 31. + position.y * 9.));`);
+          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEdge; varying vec2 vU; uniform vec3 uTrim;')
+            .replace('#include <map_fragment>', `#include <map_fragment>
+              diffuseColor.rgb = mix(uTrim, diffuseColor.rgb, smoothstep(.17, .22, vEdge.r));
+              diffuseColor.rgb = mix(diffuseColor.rgb, uTrim, smoothstep(.90, .905, ${shorts ? 'vU.x' : 'vEdge.g'}) ${shorts ? '' : '* step(vU.y, .72)'});
+              if (!gl_FrontFacing) diffuseColor.rgb *= .35;`);
+        };
+        m.customProgramCacheKey = () => 'cloth' + shorts;
+      }
+      const mesh = new THREE.SkinnedMesh(g, m);
+      mesh.bind(this.skel, new THREE.Matrix4());
+      mesh.frustumCulled = false; mesh.castShadow = p.name !== 'eyes'; mesh.receiveShadow = true;
+      this.group.add(mesh);
+    }
+  }
+  set visible(v) { this.group.visible = v; }
+  get visible() { return this.group.visible; }
+  fk() {
+    for (let i = 0; i < this.names.length; i++) {
+      // bone order in the file lists parents before children except the arms/legs groups, which is still valid
+      const p = this.parent[i];
+      if (p < 0) this.pos[i].copy(this.pose.r);
+      else this.pos[i].copy(this.J[i]).sub(this.J[p]).applyQuaternion(this.pose.q[p]).add(this.pos[p]);
+    }
+  }
+  set(pose) { this.pose = pose; this.fk(); return this; }
+  p(n) { return this.pos[this.i[n]]; }
+  q(n) { return this.pose.q[this.i[n]]; }
+  shift(v) { this.pose.r.add(v); this.fk(); }
+  bend(n, delta) { this.q(n).premultiply(delta); this.fk(); }
+  // two-bone IK, wrist -> target
+  arm(s, target, w = 1, pole = null) {
+    if (w <= 0) return;
+    const A = this.p(s + 'Arm').clone(), E = this.p(s + 'ForeArm').clone(), H = this.p(s + 'Hand').clone();
+    const T = H.clone().lerp(target, w), l1 = A.distanceTo(E), l2 = E.distanceTo(H);
+    // let the shoulder girdle follow far reaches
+    const reach = T.clone().sub(A), over = reach.length() - (l1 + l2) * 0.93;
+    if (over > 0) {
+      const sh = this.p(s + 'Shoulder'), cur = A.clone().sub(sh).normalize(), want = T.clone().sub(sh).normalize();
+      const d = Q().setFromUnitVectors(cur, want), a = Q().slerp(d, clamp(over * 2.5, 0, 0.38));
+      this.q(s + 'Shoulder').premultiply(a); this.fk(); A.copy(this.p(s + 'Arm'));
+      E.copy(this.p(s + 'ForeArm')); H.copy(this.p(s + 'Hand'));
+    }
+    const D = T.clone().sub(A), d = clamp(D.length(), 0.12, (l1 + l2) * 0.999); D.normalize();
+    const ph = pole ? pole.clone() : E.clone().sub(A); ph.addScaledVector(D, -ph.dot(D));
+    if (ph.lengthSq() < 1e-5) ph.set(s === 'Left' ? 1 : -1, -0.6, -0.3).addScaledVector(D, -ph.dot(D)); ph.normalize();
+    const c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), sn = Math.sqrt(1 - c * c);
+    const nE = A.clone().addScaledVector(D, l1 * c).addScaledVector(ph, l1 * sn), nH = A.clone().addScaledVector(D, d);
+    const r1 = Q().setFromUnitVectors(E.clone().sub(A).normalize(), nE.clone().sub(A).normalize());
+    this.q(s + 'Arm').premultiply(r1); this.q(s + 'ForeArm').premultiply(r1); this.q(s + 'Hand').premultiply(r1); this.fk();
+    const r2 = Q().setFromUnitVectors(this.p(s + 'Hand').clone().sub(this.p(s + 'ForeArm')).normalize(), nH.sub(nE).normalize());
+    this.q(s + 'ForeArm').premultiply(r2); this.q(s + 'Hand').premultiply(r2); this.fk();
+  }
+  // fingers point along d, palm faces n
+  aim(s, d, n, w = 1) {
+    const D = d.clone().normalize(), N = n.clone().addScaledVector(D, -n.dot(D)).normalize();
+    const b = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(D, N, D.clone().cross(N))).multiply(this.hand[s].basis.clone().invert());
+    this.q(s + 'Hand').slerp(b, w);
+  }
+  // where a ball held in this hand would be
+  palm(s, r = 0.125) {
+    const h = this.hand[s], q = this.q(s + 'Hand');
+    return this.p(s + 'Hand').clone().add(h.d.clone().multiplyScalar(0.115).addScaledVector(h.n, r + 0.012).applyQuaternion(q));
+  }
+  // put the hand on a ball: from = unit vector ball centre -> palm, d = finger direction
+  hold(s, ball, from, d, w = 1) {
+    const D = d.clone().addScaledVector(from, -d.dot(from)).normalize();
+    this.arm(s, ball.clone().addScaledVector(from, 0.137).addScaledVector(D, -0.115), w);
+    this.aim(s, D, from.clone().negate(), w);
+  }
+  look(target, w = 0.7) {
+    const h = this.p('Head'), want = target.clone().sub(h).normalize(), cur = V(0, 0, 1).applyQuaternion(this.q('Head'));
+    const d = Q().setFromUnitVectors(cur, want), a = 2 * Math.acos(clamp(Math.abs(d.w))), lim = 1.0;
+    const r = Q().slerp(d, w * (a > lim ? lim / a : 1));
+    this.q('Head').premultiply(r); this.q('Neck').premultiply(Q().slerp(r, 0.4)); this.fk();
+  }
+  commit(vel) {
+    this.names.forEach((_, i) => { this.bones[i].position.copy(this.pos[i]); this.bones[i].quaternion.copy(this.pose.q[i]); });
+    if (vel) this.sway.value.set(clamp(-vel.x * 0.02, -.07, .07), clamp(-vel.y * 0.028, -.05, .08), clamp(-vel.z * 0.016, -.07, .07));
+  }
+}
