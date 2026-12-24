@@ -246,7 +246,7 @@ def build(data: Path, out: Path, name: str, cfg: dict):
     T = data / "targets"
     for t, w in cfg["targets"].items():
         apply(V, T / f"{t}.target", w)
-    for unit, w in (("eye-left-closure", 0.30), ("eye-right-closure", 0.30), ("eyebrows-left-down", 0.3), ("eyebrows-right-down", 0.3), ("mouth-corner-puller", cfg.get("smile", 0))):
+    for unit, w in (("eye-left-closure", 0.42), ("eye-right-closure", 0.42), ("eyebrows-left-down", 0.3), ("eyebrows-right-down", 0.3), ("mouth-corner-puller", cfg.get("smile", 0))):
         apply(V, T / f"expression/units/{cfg['face']}/{unit}.target", w)  # focused look
     sk = json.loads((data / "rigs/default.mhskel").read_text())
     wj = json.loads((data / "rigs/default_weights.mhw").read_text())["weights"]

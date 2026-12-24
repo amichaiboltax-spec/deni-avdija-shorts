@@ -33,7 +33,7 @@ GAP, OUTRO = 0.0, 1.3   # seconds of air between lines, and after the last one
 # the word on which the finish has to land, per play
 CUES = {
     "dunk": r"טביע|דאנק|הטב", "layup": r"בפנים|פנימה|סל|ליי", "three": r"שלשה|שלוש|בפנים", "assist3": r"שלשה|בפנים", "assist": r"אסיסט",
-    "putback": r"פנימה|בפנים", "rebound": r"שלו|ריבאונד", "block": r"חסימ|חוסם|עצר", "steal": r"חטיפ|חוטף|גונב", "ft": r"מושלם|בפנים",
+    "putback": r"פנימה|בפנים", "rebound": r"שלו|ריבאונד", "block": r"^לא$|^לא היום|עצר", "steal": r"חטיפ|חוטף|גונב", "ft": r"מושלם|בפנים",
 }
 INFER = [("assist3", r"מוסר.*(שלש|שלוש)"), ("block", r"חסימ|חוסם"), ("steal", r"חטיפ|חוטף"), ("dunk", r"הטבע|טביע|דאנק"), ("putback", r"ריבאונד בהתקפה"),
          ("rebound", r"ריבאונד"), ("assist", r"אסיסט|מוסר|מסיר"), ("ft", r"עונשין|מהקו"), ("three", r"שלשה|שלשות|מהשלוש"),

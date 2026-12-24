@@ -363,7 +363,7 @@ def write_short(facts: dict) -> dict:
                         camera="static", beat="payoff", play="celebrate", energy=3))
     else:
         S.append(_scene(f"סיום! {num(opp['score'])} {num(me['score'])} ל{opp_he}. אבל ההופעה של הלילה? של דני!",
-                        "ההופעה של הלילה", "scoreboard", camera="static", beat="payoff", play="three", energy=3))
+                        "ההופעה של הלילה", "scoreboard", camera="static", beat="payoff", play="dunk", replay=True, energy=3))
     S.append(_scene("תעשו מנוי, המשחק הבא כבר בדרך!", "המשחק הבא בדרך", "cta", camera="static", beat="cta",
                     play="celebrate" if won else "hero", energy=2))
     for i, s in enumerate(S, 1):

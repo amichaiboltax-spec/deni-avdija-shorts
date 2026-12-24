@@ -87,7 +87,8 @@ export function drawOverlay(g, W, H, cfg, s, d, info) {
   if (s.kind !== 'hook' && s.kind !== 'cta') bug(g, W, cfg, s.i === 1 ? out3(d / .4) : 1, s, d, info.hitAt);
   headline(g, W, H, s, d, D, cfg, info.hitAt);
   if (s.kind === 'cta') cta(g, W, H, d);
-  if (info.g.replay) { const u = d - info.g.d0, k = out3(u / .2); g.save(); g.direction = 'rtl'; g.font = F(44, 800); g.textAlign = 'center'; g.textBaseline = 'middle'; const w = 318, x = W - 60 - w + (1 - k) * 420, y = H * .60; para(g, x, y, w, 72, 10, '#ffcf3a'); g.fillStyle = '#0b0d18'; g.fillText('הילוך חוזר', x + w / 2 - 22, y + 40);
+  const tag = (s.opt || {}).replay;
+  if (tag || (info.g.replay && s.play !== 'cross')) { const u = tag ? d : d - info.g.d0, k = out3(u / .2); g.save(); g.direction = 'rtl'; g.font = F(44, 800); g.textAlign = 'center'; g.textBaseline = 'middle'; const w = 318, x = W - 60 - w + (1 - k) * 420, y = H * .60; para(g, x, y, w, 72, 10, '#ffcf3a'); g.fillStyle = '#0b0d18'; g.fillText('הילוך חוזר', x + w / 2 - 22, y + 40);
     g.beginPath(); g.arc(x + w - 38, y + 36, 11 + 3 * Math.sin(u * 9), 0, 7); g.fillStyle = '#e0142c'; g.fill(); g.restore(); }
   captions(g, W, H, s, d);
   // cuts: quick diagonal wipe into every scene and every replay
