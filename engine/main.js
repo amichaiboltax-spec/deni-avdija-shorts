@@ -66,7 +66,7 @@ function plan(s, i) {
   if (p.preEnd != null && cue < p.hit - p.preEnd + .5) {   // too little time for the whole action: show the pass, cut, show the finish
     // the pass leaves the hands on the word that says so (s.cuePass)
     if (s.cuePass) {   // pass on the word, then the shot from behind the shooter: release, flight and net in one take
-      const hit = clamp(Math.max(cue + .5, s.cuePass + 1.6), 2.2, D - .6), A = clamp(s.cuePass + .15, .8, hit - 1.45), q = Math.min(1.45, (p.hit - p.preEnd + .22) / (hit - A)); cue = hit; live = D;
+      const hit = clamp(Math.max(cue + .5, s.cuePass + 1.6), 2.2, D - .6), A = clamp(s.cuePass + .05, .8, hit - 1.55), q = Math.min(1.6, (p.hit - p.preEnd + .36) / (hit - A)); cue = hit; live = D;
       segs.push({ d0: 0, d1: A, t0: Math.max(p.start, p.pass + .15 - A), sp: 1, cam: 0 }); segs.push({ d0: A, d1: hit, t0: p.hit - (hit - A) * q, sp: q, cam: 3 });
       segs.push({ d0: hit, d1: D, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (D - hit)), cam: 3, cont: true }); return segs;
     }
@@ -161,9 +161,9 @@ window.frame = (i, q = .93) => {
 window.debug = (play, opt, t, camI, q = .85) => {
   cfg.scenes[0].play = play; cfg.scenes[0].opt = opt; const info = window.pose(0, 0, { t, cam: camI }); arena.time.value = t + 3; window.draw(info); return out.toDataURL('image/jpeg', q);
 };
-// cover picture: the first finish of the video, frozen, with the title on top
+// cover picture: the first finish of the video, frozen, with the title on top; a jump shot at its release, so that the player is in the picture
 window.thumb = (text) => {
-  const s = cfg.scenes.find(q => !getPlay(q).loop && !getPlay(q).whole) || cfg.scenes[0], p = getPlay(s), info = window.pose(cfg.scenes.indexOf(s), 0, { t: p.loop ? 1 : p.hit - .04, cam: 0 });
+  const s = cfg.scenes.find(q => !getPlay(q).loop && !getPlay(q).whole) || cfg.scenes[0], p = getPlay(s), info = window.pose(cfg.scenes.indexOf(s), 0, { t: p.loop ? 1 : p.split != null ? p.split - .02 : p.hit - .04, cam: 0 });
   window.draw(info); drawCover(ctx, W, H, cfg, text); return out.toDataURL('image/jpeg', .93);
 };
 window._mo = { play: (n, o) => bake(PLAYS[n](stage, o), cast, 5), raw: (n, o) => PLAYS[n](stage, o), get cast() { return cast; }, reset: () => Object.values(cast).forEach(c => { c.pose = null; c.visible = false; }) };

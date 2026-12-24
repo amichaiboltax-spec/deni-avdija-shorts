@@ -32,6 +32,10 @@ def _clip(v: float, a: float, b: float) -> float:
     return round(max(a, min(b, v)), 2)
 
 
+def _three(p: dict, low: str) -> bool:
+    return "three point" in low or p.get("value") == 3   # the text does not always say it
+
+
 def _shot(p: dict, text: str, kind: str, made: bool, before: list[dict]) -> tuple[str, dict]:
     """(play, options) of a shot the player took himself."""
     low, spot = f"{kind} {text}".lower(), _spot(p)
@@ -45,7 +49,7 @@ def _shot(p: dict, text: str, kind: str, made: bool, before: list[dict]) -> tupl
         return "putback", {}
     if "dunk" in low:
         return "dunk", {**rot, **({"two": True} if "driving" not in low and "running" not in low else {})}
-    if "three point" in low:
+    if _three(p, low):
         lead = "back" if "step back" in low else "catch" if helped else "dribble"
         return "three", {"lead": lead, "dist": _clip(dist or 7.4, 6.9, 8.6), "ang": _clip(ang, -1.35, 1.35)}
     if "float" in low or "hook" in low:
@@ -68,12 +72,12 @@ def moves(game: dict, name: str) -> list[dict]:
         low, play, opt, made = text.lower(), None, {}, True
         if f"({name} assists)" in text:
             spot = _spot(p)
-            if "three point" in low:
+            if _three(p, low):
                 play, opt = "assist3", {"ang": _clip(abs(spot[1]), .45, 1.35)} if spot else {}
             else:
                 play, opt = "assist", {"fin": "lob" if "alley" in kind.lower() or "alley" in low else "dunk" if "dunk" in low else "layup"}
         elif f"({name} steals)" in text:
-            play = "steal"
+            play, opt = "steal", {"lane": True} if "bad pass" in low else {}
         elif text.startswith(name) and " blocks " in text:
             play = "block"
         elif "free throw" in low:
@@ -116,7 +120,7 @@ def assign(scenes: list[dict], game: dict, name: str) -> None:
     def put(sc, m):
         if m:
             if m["play"] in ("dunk", "layup", "putback", "assist") and "rot" not in m["opt"]:   # under the rim ESPN's spot says nothing about the side
-                turn = {"rot": (0, .6, -.6)[len(used) % 3]}
+                turn = {"rot": m.setdefault("side", (0, .6, -.6)[len(used) % 3])}   # the same play comes back from the same side
             else:
                 turn = {}
             keep = {k: v for k, v in (sc.get("play_opt") or {}).items() if k in ("replay",)}
@@ -169,7 +173,11 @@ def assign(scenes: list[dict], game: dict, name: str) -> None:
             put(sc, take(lambda m: m["play"] == "three" and not m["made"]))
         elif play == "three" and "שלוש" in words:
             put(sc, take(lambda m: m["play"] == "three" and m["made"] and m["opt"]["dist"] > 6.8))
+        elif opt.get("replay") and any(m["play"] in MAKES and m["made"] for m in used):   # a replay shows something we have already seen
+            put(sc, max((m for m in used if m["play"] in MAKES and m["made"]), key=_flash))
         elif play in MAKES:
             put(sc, take(lambda m: m["play"] in MAKES and m["made"], _flash))
+        elif play == "steal":
+            put(sc, take(lambda m: m["play"] == "steal"))
         elif play in ("assist", "assist3"):
             put(sc, take(lambda m: m["play"] in ("assist", "assist3"), lambda m: m["play"] == "assist"))
