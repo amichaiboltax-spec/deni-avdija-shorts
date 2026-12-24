@@ -20,9 +20,9 @@ on:
         type: boolean
         default: false
       no_upload:
-        description: "Build the video but do not upload"
+        description: "(kept for old links) every build now waits for the blind review; nothing goes up straight from a build"
         type: boolean
-        default: false
+        default: true
       upload_run:
         description: "Upload the video that an earlier no_upload run built, as it is: that run's id (choose one player)"
         type: string
@@ -77,6 +77,8 @@ jobs:
           pip install -q -r requirements.txt
           gh run download "$UPLOAD_RUN" -n "short-$PLAYER-$UPLOAD_RUN" -D output
           python check_deni_game.py --upload-built output/*_"$PLAYER"_* ${{ inputs.force && '--force' || '' }}
+          # the review copy is no longer needed once the video is on YouTube
+          gh release delete "review-$PLAYER-$UPLOAD_RUN" --yes --cleanup-tag || true
 
       - name: Is there a game that needs a video?
         if: inputs.upload_run == ''
@@ -106,9 +108,10 @@ jobs:
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY || 'public' }}
         run: |
-          ARGS=""
+          # Nothing goes up straight from a build: every video waits for the blind review (docs/review.md),
+          # which then uploads it exactly as built with upload_run=<this run id>.
+          ARGS="--no-upload"
           if [ "${{ inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
-          if [ "${{ inputs.no_upload }}" = "true" ]; then ARGS="$ARGS --no-upload"; fi
           # both players on the same day: the free Gemini voice has a small quota per minute, so they do not ask together
           if [ "$PLAYER" != "avdija" ]; then sleep 300; fi
           python check_deni_game.py $ARGS ${GAME_ID:+--game-id "$GAME_ID"}
@@ -121,6 +124,23 @@ jobs:
           path: output/
           if-no-files-found: ignore
           retention-days: 14
+
+      # Artifacts are stored on a host the review session cannot reach, so the review copy goes to a
+      # draft release (drafts are visible only to the repo owner) named review-<player>-<run id>.
+      - name: Hand the video to the blind review
+        if: steps.check.outputs.pending == 'true' && success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DIR=$(ls -d output/*_"$PLAYER"_* 2>/dev/null | head -1)
+          [ -n "$DIR" ] && [ -f "$DIR/short.mp4" ] || { echo "no video was built"; exit 0; }
+          cd "$DIR"
+          FILES="short.mp4 short.json research.json"
+          [ -f short.md ] && FILES="$FILES short.md"
+          [ -f thumbnail.jpg ] && FILES="$FILES thumbnail.jpg"
+          gh release create "review-$PLAYER-$GITHUB_RUN_ID" --draft --target "$GITHUB_SHA" \
+            --title "Waiting for review: $PLAYER, run $GITHUB_RUN_ID" \
+            --notes "Built by run $GITHUB_RUN_ID. Not on YouTube until the blind review passes it (docs/review.md)." $FILES
 
       - name: Save processed-games state
         if: always()   # a game that was uploaded is recorded even if a later one failed, so it never goes up twice
