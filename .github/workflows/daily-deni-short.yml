@@ -11,6 +11,10 @@ on:
         type: choice
         options: [all, avdija, wolf]
         default: all
+      game_id:
+        description: "ESPN game id, for a certain game (choose one player, and force)"
+        type: string
+        default: ""
       force:
         description: "Re-run even if the game was already processed"
         type: boolean
@@ -38,6 +42,7 @@ jobs:
         player: ${{ fromJSON((inputs.player || 'all') == 'all' && '["avdija","wolf"]' || format('["{0}"]', inputs.player)) }}
     env:
       PLAYER: ${{ matrix.player }}
+      GAME_ID: ${{ inputs.game_id }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,7 +65,7 @@ jobs:
         id: check
         run: |
           pip install -q requests
-          python check_deni_game.py --check-only ${{ inputs.force && '--force' || '' }}
+          python check_deni_game.py --check-only ${{ inputs.force && '--force' || '' }} ${GAME_ID:+--game-id "$GAME_ID"}
 
       - name: Install ffmpeg
         if: steps.check.outputs.pending == 'true'
@@ -88,7 +93,7 @@ jobs:
           if [ "${{ inputs.no_upload }}" = "true" ]; then ARGS="$ARGS --no-upload"; fi
           # both players on the same day: the free Gemini voice has a small quota per minute, so they do not ask together
           if [ "$PLAYER" != "avdija" ]; then sleep 300; fi
-          python check_deni_game.py $ARGS
+          python check_deni_game.py $ARGS ${GAME_ID:+--game-id "$GAME_ID"}
 
       - name: Keep the video, script and research as a run artifact
         if: always()
