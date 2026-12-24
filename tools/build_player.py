@@ -265,7 +265,7 @@ def build(data: Path, out: Path, name: str, cfg: dict):
     P, palms = V.copy(), {}
     for s, sg in (("L", 1), ("R", -1)):
         wrist, mid, idx, pin = jp(f"wrist.{s}"), jp(f"finger3-1.{s}"), jp(f"finger2-1.{s}"), jp(f"finger5-1.{s}")
-        palm = np.cross(mid - wrist, pin - idx) * sg
+        palm = np.cross(pin - idx, mid - wrist) * sg  # out of the palm, not the back of the hand
         palm /= np.linalg.norm(palm)
         palms["Left" if s == "L" else "Right"] = palm.tolist()
         for f in range(1, 6):

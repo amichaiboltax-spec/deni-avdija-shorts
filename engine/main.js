@@ -3,6 +3,7 @@ import * as THREE from './three.module.js';
 import { V, clamp, ss, mix, loadBin, Moves, Player } from './player.js';
 import { Arena } from './arena.js';
 import { Stage, PLAYS } from './plays.js';
+import { bake } from './motion.js';
 import { drawOverlay, drawCover, jumbo } from './overlay.js';
 
 const W = 1080, H = 1920;
@@ -43,6 +44,8 @@ window.init = async (config) => {
 };
 
 const getPlay = s => plays[s.play + JSON.stringify(s.opt || {})] ||= PLAYS[s.play](stage, s.opt || {});
+// the same play after the motion clean-up, only prepared when it is drawn
+const clean = s => { const p = getPlay(s); if (!p.clean || p.span < s.frames) { p.span = s.frames; p.clean = bake(p, cast, p.loop ? s.frames / cfg.fps + .5 : 60); } return p.clean; };
 
 // Cut a play to the length of the narration: live action first, then a slow-motion replay from another angle.
 function plan(s, i) {
@@ -105,7 +108,7 @@ function finish(time) {
 
 const hitTime = (s, p) => { const g = s.plan.find(q => !q.replay && p.hit <= q.t0 + (q.d1 - q.d0) * q.sp + 1e-3); return g ? g.d0 + (p.hit - g.t0) / g.sp : 1e9; };
 window.pose = (sc, d, raw) => { // raw = {t, cam} for debugging
-  const s = cfg.scenes[sc], p = getPlay(s), g = raw ? null : s.plan.find(q => d < q.d1) || s.plan.at(-1);
+  const s = cfg.scenes[sc], p = clean(s), g = raw ? null : s.plan.find(q => d < q.d1) || s.plan.at(-1);
   const t = raw ? raw.t : g.t0 + (d - g.d0) * g.sp, ci = raw ? raw.cam : g.cam;
   Object.values(cast).forEach(c => { c.visible = false; c.pose = null; });
   const time = s.f0 / cfg.fps + d; arena.time.value = time;
@@ -159,5 +162,6 @@ window.thumb = (text) => {
   const s = cfg.scenes.find(q => !getPlay(q).loop && !getPlay(q).whole) || cfg.scenes[0], p = getPlay(s), info = window.pose(cfg.scenes.indexOf(s), 0, { t: p.loop ? 1 : p.hit - .04, cam: 0 });
   window.draw(info); drawCover(ctx, W, H, cfg, text); return out.toDataURL('image/jpeg', .93);
 };
+window._mo = { play: (n, o) => bake(PLAYS[n](stage, o), cast, 5), raw: (n, o) => PLAYS[n](stage, o), get cast() { return cast; }, reset: () => Object.values(cast).forEach(c => { c.pose = null; c.visible = false; }) };
 window._dbg = { get R() { return R; }, get scene() { return scene; }, get cam() { return cam; }, get arena() { return arena; }, finish, out };
 window.ready = true;
