@@ -223,7 +223,8 @@ export class Arena {
     // LED ribbon around the court
     const [c, g] = canvas(4096, 128); this.rib = { c, g, t: tex(c) }; this.rib.t.wrapS = THREE.RepeatWrapping;
     g.fillStyle = theme.home || theme.jersey; g.fillRect(0, 0, 4096, 128); g.fillStyle = '#fff'; g.font = '900 92px Heebo'; g.textBaseline = 'middle';
-    const words = theme.ribbon || [theme.who, theme.number]; let x = 60, k = 0; while (x < 3900) { const w = words[k++ % words.length]; g.fillText(w, x, 68); x += g.measureText(w).width + 130; }
+    const words = theme.ribbon || [theme.who, theme.number]; const wide = words.map(w => g.measureText(w).width), sum = wide.reduce((a, b) => a + b, 0), rounds = Math.max(1, Math.round(4096 / (sum + 130 * words.length))), gap = (4096 / rounds - sum) / words.length;   // whole rounds only, so the strip closes without a cut word
+    for (let r = 0, x = gap / 2; r < rounds; r++) words.forEach((w, i) => { g.fillText(w, x, 68); x += wide[i] + gap; });
     const mk = (w, h, px, py, pz, ry, rep) => { const t = this.rib.t.clone(); t.repeat.set(rep, 1); t.needsUpdate = true; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: '#bbb' })); m.position.set(px, py, pz); m.rotation.y = ry; this.scene.add(m); (this.ribbons ||= []).push(t); };
     mk(26, .75, 0, .42, 4.85, Math.PI, 1.1); for (const s of [-1, 1]) mk(36, .75, s * 9.65, .42, -12.5, -s * Math.PI / 2, 1.5);
     mk(30, .7, 0, 5.0, 13.4, Math.PI, 1.2); for (const s of [-1, 1]) mk(40, .7, s * 18.2, 5.0, -13, -s * Math.PI / 2, 1.6);

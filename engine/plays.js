@@ -169,12 +169,18 @@ export const PLAYS = {
       if (t >= REL) {
         const u = t - REL, fol = 1 - ss(.3, .7, u); hero.arm('Right', r0.clone().add(V(0, -.02, .02)), fol); hero.aim('Right', V(0, .1, 1), fin === 'glass' ? V(0, .3, 1) : V(0, 1, .1), fol * (fin === 'float' ? 0 : 1));
         if (fin === 'float') hero.aim('Right', V(0, -.4, 1), V(0, -1, -.4), fol * ss(0, .12, u));
-        if (u >= FL) { const k = u - FL; ball = V(0, 3.05 - 1.9 * k - 4 * k * k, .05 * k); net = k; if (ball.y < .12) { const q = k - .66; ball = V(.1 * q, .12 + Math.abs(Math.sin(q * 5)) * .6 * Math.exp(-q), -.4 * q); } }
+        if (u >= FL) { const k = u - FL; ball = V(-.35 * k, 3.05 - 1.9 * k - 4 * k * k, .5 * k); net = k; if (ball.y < .12) { const q = k - .66; ball = V(-.23 - .3 * q, .12 + Math.abs(Math.sin(q * 5)) * .6 * Math.exp(-q), .33 + .5 * q); } }
         else if (fin !== 'glass') ball = arc(r0, RIM, FL, u);
         else if (u < .2) ball = lerp3(r0, bd, u / .2).add(V(0, .06 * Math.sin(u / .2 * PI), 0));
         else { const k = (u - .2) / (FL - .2); ball = lerp3(bd, RIM, k); ball.y = mix(3.42, 3.05, k * k); }
       }
-      hero.look(RIM, .6);
+      const cel = ss(HIT + .15, HIT + .5, t);
+      if (cel > 0) { // every finish lands differently: a fist, a finger to the crowd, or straight back on defence
+        const b = V(0, 0, 1).applyQuaternion(hero.q('Spine1')).setY(0).normalize(), out = V(-b.z, 0, b.x), R = hero.p('RightArm').clone(), L = hero.p('LeftArm').clone(), sw = .1 * Math.sin((t - HIT) * 8);
+        hero.arm('Right', fin === 'roll' ? R.addScaledVector(out, .2).addScaledVector(b, .3).add(V(0, .2 + sw * .5, 0)) : fin === 'euro' ? R.addScaledVector(out, .14).addScaledVector(b, .12).add(V(0, .52, 0)) : R.addScaledVector(out, .16).addScaledVector(b, .16 + sw).add(V(0, -.46, 0)), cel);
+        hero.arm('Left', L.addScaledVector(out, -.16).addScaledVector(b, .16 - sw).add(V(0, -.46, 0)), cel);
+      }
+      hero.look(RIM, .6 * (1 - cel));
       if (brk) { // nobody ahead, one man hunting him down
         const z = Math.min(hero.p('Hips').z - 1.5 + .35 * ss(-1, 1.3, t), -1.7), zz = -1.9 - 3.6 * Math.max(0, 1.35 - t) * 1.05, q = S.loopRun(t + .2, 'run'); q.r.z = Math.min(z, zz + .2);
         const st = S.m.sample('stand', .4); st.r.x = st.r.z = 0; st.r.z = q.r.z; d1.set(place(blend(q, st, ss(1.5, 2.0, t)), 0, .75, 0)); d1.look(hero.p('Head'), .6);
@@ -184,7 +190,7 @@ export const PLAYS = {
       return { ball, net, focus: t < REL + .2 || fin !== 'float' ? hero.p('Hips').clone() : lerp3(hero.p('Hips'), RIM, ss(REL + .2, HIT, t) * .6), hype: ss(HIT - .3, HIT + .2, t) };
     };
     const w = far ? .9 : 0, dr = cut ? [{ t: .3, type: 'pass' }, { t: .82, type: 'catch' }] : S.bounceBeats(brk ? -2.4 : -1.2, 1.0, 1.9, .055);
-    return { start: brk ? -2.1 : cut ? .1 : -.75, hit: HIT, end: HIT + 1.0, split: fin === 'float' ? REL : undefined, at, ev: [...dr, ...S.steps(brk ? -2.1 : -1, 1.3), { t: 1.35, type: 'squeak' }, fin === 'glass' ? { t: REL + .2, type: 'board' } : { t: REL, type: 'release' }, { t: HIT, type: 'swish' }, { t: HIT + .12, type: 'cheer', v: brk ? 1 : .8 }],
+    return { start: brk ? -2.1 : cut ? .1 : -.75, hit: HIT, end: HIT + 1.0, split: fin === 'float' ? REL : undefined, cut: 2, at, ev: [...dr, ...S.steps(brk ? -2.1 : -1, 1.3), { t: 1.35, type: 'squeak' }, fin === 'glass' ? { t: REL + .2, type: 'board' } : { t: REL, type: 'release' }, { t: HIT, type: 'swish' }, { t: HIT + .12, type: 'cheer', v: brk ? 1 : .8 }],
       cams: [
         (t, f) => cam(V((fin === 'euro' ? 1 : -1) * (3.4 + w * .4), 1.55, mix(f.z - 1.2, Math.min(-3.1, -far - 1.5), ss(.4, 1.7, t))), V(f.x * .6 + .1, mix(1.3, 2.25, ss(1.1, 1.9, t)), f.z + mix(.7, .25 + w * .7, ss(1, 1.8, t))), 47 + 5 * w),
         (t, f) => far ? cam(V(-3.5, 1.5, .9), V(f.x * .5, mix(1.3, 2.4, ss(1, 2, t)), mix(f.z, -far * .5, ss(.9, 1.8, t))), 50)   // from the side, the big man would hide him
@@ -235,8 +241,9 @@ export const PLAYS = {
     const dr = lead === 'catch' ? [{ t: 0, type: 'pass' }, { t: .5, type: 'catch' }] : S.bounceBeats(-.4, .55, 1.7, .1), side = ang < 0 ? -1 : 1;
     return { start: 0, hit: HIT, end: HIT + 1.1, at, split: REL, ev: [...dr, { t: .75, type: 'squeak' }, { t: 1.1, type: 'step' }, { t: REL, type: 'release' }, o.miss ? { t: HIT, type: 'rim' } : { t: HIT, type: 'swish' }, o.miss ? { t: HIT + .15, type: 'groan' } : { t: HIT + .1, type: 'cheer', v: .9 }],
       cams: [
-        (t, f, b) => t < REL + .12 ? cam(q(3.5 - .3 * t, 1.2, .95), q(0, mix(1.4, 1.9, ss(.8, REL, t)), .3), 44)
-          : cam(q(1.1, 2.1, -2.7).lerp(q(.7, 2.6, -1.8), ss(REL, HIT, t)), lerp3(q(0, 2.7, 1.5), V(0, 2.9, 0), ss(REL, REL + .55, t)), mix(46, 27, ss(REL + .1, HIT, t))),
+        (t, f, b) => t < REL + .12 ? cam(q(3.5 - .3 * t, 1.2, .95), q(0, mix(1.45, 2.25, ss(.8, REL, t)), .3), mix(44, 50, ss(.8, REL, t)))
+          // behind the shooter: the ball stays in the picture all the way
+          : cam(q(1.1, 2.1, -2.7).lerp(q(.7, 2.6, -1.8), ss(REL, HIT, t)), lerp3(b ? b.clone().lerp(V(0, 2.9, 0), .35) : RIM, V(0, 2.9, 0), ss(REL + FL * .45, HIT, t)), mix(50, 27, ss(REL + FL * .45, HIT, t))),
         (t, f, b) => t < HIT - .55 ? cam(q(-1.1, 1.0, 3.0), q(0, 1.9, 0), 44) : cam(V(1.35, 2.5, -2.4), V(0, 2.95, 0), 40),
         (t, f, b) => cam(V(-.9, 4.5, 1.4), V(0, 2.7, -.35), 50)] };
   },
@@ -409,7 +416,7 @@ export const PLAYS = {
       return { ball, net, focus: hero.p('Hips').clone(), hype: .15 + .7 * ss(HIT, HIT + .2, t) };
     };
     return { start: 1.0, hit: HIT, end: HIT + .75, split: REL, at, ev: [...S.bounceBeats(0, 1.65, 1.45, -.27), { t: REL, type: 'release' }, { t: HIT, type: 'swish' }, { t: HIT + .1, type: 'cheer', v: .7 }],
-      cams: [(t, f) => t < REL + .1 ? cam(V(-2.3 + .15 * t, 1.55, pz + 2.5), V(.05, mix(1.62, 1.95, ss(2.7, REL, t)), pz + .1), 42) : cam(V(.8, 2.0, pz - 2.4), V(0, 2.75, -.2), mix(46, 34, ss(REL + .1, HIT, t))), t => cam(V(1.35, 2.5, -2.4), V(0, 2.95, 0), 40), t => cam(V(-.9, 4.5, 1.4), V(0, 2.7, -.35), 50)] };
+      cams: [(t, f) => t < REL + .1 ? cam(V(-2.3 + .15 * t, 1.55, pz + 2.5), V(.05, mix(1.62, 1.95, ss(2.7, REL, t)), pz + .1), 42) : cam(V(.8, 2.0, pz - 2.4), V(0, mix(3.1, 2.75, ss(REL + .4, HIT, t)), -.2), mix(50, 34, ss(REL + .35, HIT, t))), t => cam(V(1.35, 2.5, -2.4), V(0, 2.95, 0), 40), t => cam(V(-.9, 4.5, 1.4), V(0, 2.7, -.35), 50)] };
   },
 
   putback(S, o = {}) {
@@ -426,7 +433,7 @@ export const PLAYS = {
       return { ball, net, focus: hero.p('Hips').clone(), bend: t > .8 ? .05 * Math.exp(-(t - .8) * 6) * Math.cos((t - .8) * 40) : 0, hype: ss(HIT - .2, HIT + .2, t) };
     };
     return { start: 0, hit: HIT, end: 2.9, at, ev: [{ t: .8, type: 'rim' }, { t: 1.05, type: 'squeak' }, { t: CATCH, type: 'catch' }, { t: HIT, type: 'swish' }, { t: HIT + .1, type: 'cheer', v: .9 }, { t: HIT + .55, type: 'step', v: 1.5 }],
-      cams: [t => cam(V(-3.5, 1.5, -1.9 + .2 * t), V(-.15, mix(1.75, 2.3, ss(.2, CATCH, t)), -.75), 50), t => cam(V(-2.3, .95, 2.2), V(-.15, 2.25, -.5), 50), t => cam(V(.6, 4.8, 1.5), V(-.1, 2.6, -.5), 52)] };
+      cams: [t => cam(V(-3.5, 1.5, -1.9 + .2 * t), V(-.15, mix(1.45, 2.3, ss(.95, CATCH, t)), -.75), mix(58, 50, ss(.95, CATCH, t))), t => cam(V(-2.3, .95, 2.2), V(-.15, 2.25, -.5), 50), t => cam(V(.6, 4.8, 1.5), V(-.1, 2.6, -.5), 52)] };
   },
 
   assist3(S, o = {}) {
@@ -451,6 +458,6 @@ export const PLAYS = {
     return { start: -2.7, hit: T3.hit, end: T3.end, split: T3.split, pass: PASS, preEnd: CATCH + .12, preCut: .85, at, ev: [...S.bounceBeats(-2.7, -.35, 1.9, .715), ...S.steps(-2.7, -.1), { t: PASS, type: 'pass' }, { t: CATCH, type: 'catch' }, ...T3.ev.filter(e => e.t > .7)],
       cams: [(t, f, b) => t < PASS + .16 ? cam(V(2.4, 1.45, -2.0 + Math.min(0, f.z + 5.2) * .8), V(-.2, 1.35, Math.min(-5, f.z + .2)), 46) : t < 1.6 ? cam(rel(V(2.58 - .3 * t, 1.3, 2.22)).add(V(catchP.x, 0, catchP.z)), V(catchP.x, mix(1.45, 1.9, ss(.8, 1.4, t)), catchP.z - .2), 46) : T3.cams[0](t, f, b), T3.cams[1], T3.cams[2],
         // over the shooter's shoulder: hands, flight and rim in one shot
-        () => { const f = V(-Math.sin(a55), 0, Math.cos(a55)), P = V(Math.sin(a55) * 7.3, 0, -Math.cos(a55) * 7.3), q = (s, y, k) => P.clone().add(V(-f.z * s, y, f.x * s)).addScaledVector(f, k); return cam(q(1.15, 1.75, -2.7), q(-.1, 2.5, 3), 42); }] };
+        () => { const f = V(-Math.sin(a55), 0, Math.cos(a55)), P = V(Math.sin(a55) * 7.3, 0, -Math.cos(a55) * 7.3), q = (s, y, k) => P.clone().add(V(-f.z * s, y, f.x * s)).addScaledVector(f, k); return cam(q(1.15, 1.75, -2.9), q(-.1, 2.85, 3), 50); }] };
   },
 };

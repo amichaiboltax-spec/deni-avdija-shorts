@@ -122,6 +122,29 @@ def assign(scenes: list[dict], game: dict, name: str) -> None:
             keep = {k: v for k, v in (sc.get("play_opt") or {}).items() if k in ("replay",)}
             sc["play"], sc["play_opt"] = m["play"], {**m["opt"], **turn, **keep, "real": True, **({"miss": True} if m["play"] == "three" and not m["made"] else {})}
 
+    def cuts(sc, stats):
+        """A line that names several things shows each of them: points, rebounds, assists, and then one more move."""
+        words, starts = sc["voiceover"].split(), [0]
+        starts += [i for i in range(1, len(words)) if words[i - 1][-1] in "!?.,"]
+        out = []
+        for a, b in zip(starts, starts[1:] + [len(words)]):
+            part, own = " ".join(words[a:b]), {"voiceover": "", "play_opt": {}}
+            if "ריבאונד" in part:
+                own.update(play="rebound", big=stats.get("rebounds"), text="ריבאונדים")
+            elif "אסיסט" in part:
+                put(own, take(lambda m: m["play"] == "assist"))
+                own.setdefault("play", "assist")
+                own.update(big=stats.get("assists"), text="אסיסטים")
+            else:
+                put(own, take(lambda m: m["play"] in MAKES and m["made"], _flash))
+                own.setdefault("play", "layup")
+                if "נקוד" in part:
+                    own.update(big=stats.get("points"), text="נקודות")
+                elif b == len(words):
+                    own["text"] = sc["on_screen_text"]
+            out.append({"word": a, **own})
+        return out
+
     # the scenes that tell about one certain play come first: they own it
     for sc in scenes:
         src = sc.pop("src", None)
@@ -130,6 +153,16 @@ def assign(scenes: list[dict], game: dict, name: str) -> None:
             used.append(hit); put(sc, hit); sc["_own"] = True
     for sc in scenes:
         if sc.pop("_own", False):
+            continue
+        if sc.get("visual_type") == "hook" and len(set(re.findall(r"נקוד|ריבאונד|אסיסט", sc.get("voiceover", "")))) >= 2:
+            sc["cuts"] = cuts(sc, game.get("stats") or {})
+            continue
+        if sc.get("play") == "arena" and "," in sc.get("voiceover", ""):   # the score, then straight into the game
+            words, own = sc["voiceover"].split(), {"play_opt": {}}
+            put(own, take(lambda m: m["play"] in MAKES and m["made"], _flash))
+            if own.get("play"):
+                sc["cuts"] = [{"word": 0, "play": "arena", "play_opt": {}},
+                              {"word": max(i for i, w in enumerate(words) if w.endswith(",")) + 1, **own, "text": sc["on_screen_text"]}]
             continue
         play, opt, words = sc.get("play"), sc.get("play_opt") or {}, sc.get("voiceover", "")
         if play == "three" and opt.get("miss"):

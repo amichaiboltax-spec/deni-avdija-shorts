@@ -62,19 +62,23 @@ function plan(s, i) {
   if (cue > lead) { sp = Math.max(.72, lead / cue); cue = lead / sp; t0 = p.start; }
   let live = cue + tail; const rest = D - live;
   if (rest < .8) live = D;
-  const c1 = cue - .62 / sp;   // the other angles only frame the rim: follow the run-up with the tracking camera and cut to them for the finish
+  let cutIn = false; const c1 = cue - .62 / sp;   // the other angles only frame the rim: follow the run-up with the tracking camera and cut to them for the finish
   if (p.preEnd != null && cue < p.hit - p.preEnd + .5) {   // too little time for the whole action: show the pass, cut, show the finish
     // the pass leaves the hands on the word that says so (s.cuePass)
     if (s.cuePass) {   // pass on the word, then the shot from behind the shooter: release, flight and net in one take
-      const q = 1.25, B = 1.2, hit = clamp(cue + .5, 2.2, D - .6), A = hit - B; cue = hit; live = D;
-      segs.push({ d0: 0, d1: A, t0: Math.max(p.start, p.pass + .25 - A), sp: 1, cam: 0 }); segs.push({ d0: A, d1: hit, t0: p.hit - B * q, sp: q, cam: 3 });
+      const hit = clamp(Math.max(cue + .5, s.cuePass + 1.6), 2.2, D - .6), A = clamp(s.cuePass + .15, .8, hit - 1.45), q = Math.min(1.45, (p.hit - p.preEnd + .22) / (hit - A)); cue = hit; live = D;
+      segs.push({ d0: 0, d1: A, t0: Math.max(p.start, p.pass + .15 - A), sp: 1, cam: 0 }); segs.push({ d0: A, d1: hit, t0: p.hit - (hit - A) * q, sp: q, cam: 3 });
       segs.push({ d0: hit, d1: D, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (D - hit)), cam: 3, cont: true }); return segs;
     }
     const A = cue - p.preCut; segs.push({ d0: 0, d1: A, t0: p.preEnd - A, sp: 1, cam: 0 }); segs.push({ d0: A, d1: cue, t0: p.hit - p.preCut, sp: 1, cam: v % n, cont: true });
+  } else if (p.split != null && cue < p.hit - p.split + .8) {   // too little time for the whole flight: the release, cut, the ball drops in
+    cue = Math.max(cue, Math.min(1.3, D - .5)); live = Math.max(live, cue + .5); if (D - live < .8) live = D; const A = cue * .62; cutIn = true;
+    segs.push({ d0: 0, d1: A, t0: p.split + .12 - A, sp: 1, cam: 0 }); segs.push({ d0: A, d1: cue, t0: p.hit - (cue - A), sp: 1, cam: p.cut ?? 0, cont: true });
+    segs.push({ d0: cue, d1: live, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (live - cue)), cam: p.cut ?? 0, cont: true });
   } else if (v % n && !['steal', 'cross', 'block'].includes(s.play) && c1 > .25) {
     segs.push({ d0: 0, d1: c1, t0, sp, cam: 0 }); segs.push({ d0: c1, d1: cue, t0: t0 + c1 * sp, sp, cam: v % n, cont: true });
   } else segs.push({ d0: 0, d1: cue, t0, sp, cam: v % n });
-  segs.push({ d0: cue, d1: live, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (live - cue)), cam: v % n, cont: true });
+  if (!cutIn) segs.push({ d0: cue, d1: live, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (live - cue)), cam: v % n, cont: true });
   if (live < D) {
     const k = rest > 4.2 && n > 2 ? 2 : 1;
     for (let j = 0; j < k; j++) { const len = rest / k, q = clamp(1.25 / len, .3, .55), span = len * q, a = Math.max(p.start, Math.min(p.hit - Math.min(.55, span * .62), p.end - span));
