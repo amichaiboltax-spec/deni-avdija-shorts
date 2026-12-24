@@ -138,6 +138,8 @@ def describe_play(p: dict, last: str) -> tuple[str, str] | None:
             return None
         if "layup" in low:
             return f"{when}, {NICK} חודר עד הסל ומניח.", "חדירה"
+        if "hook" in low or "float" in low:
+            return f"{when}, {NICK} זורק ביד אחת, וקולע.", "ביד אחת"
         return f"{when}, {NICK} קולע{'' if not _feet(t) else ' מחצי מרחק' if _feet(t) >= 10 else ' מקרוב'}.", "קליעה"
     return None
 
@@ -418,7 +420,7 @@ def _write(facts: dict, max_clutch: int) -> dict:
 
     said = " ".join(x["voiceover"] for x in S)
     if tpa >= 3 and "לשלוש" not in said:
-        S.append(_optional(_scene(f"ולשלוש? {num(tpm)} מתוך {num(tpa)}!", f"{tpm}/{tpa} לשלוש", "stat", f"{tpm}/{tpa}", beat="plant",
+        S.append(_optional(_scene(f"בזריקות לשלוש? {'רק ' if tpm * 3 <= tpa else ''}{num(tpm)} מתוך {num(tpa)}!", f"{tpm}/{tpa} לשלוש", "stat", f"{tpm}/{tpa}", beat="plant",
                                   play="three", energy=2, **({} if tpm * 2 >= tpa else {"miss": True})), 2.5))
     if fta >= 2 and "העונשין" not in said:
         S.append(_optional(_scene(f"ומקו העונשין? {num(ftm)} מתוך {num(fta)}!", f"{ftm}/{fta} מהקו", "stat", f"{ftm}/{fta}", beat="plant",
@@ -454,6 +456,10 @@ def _write(facts: dict, max_clutch: int) -> dict:
 
     # the story of the game itself, from the score by quarters ("per": its place between the plays)
     mark = len(S)
+    if (st.get("fouls") or 0) >= 5:
+        S.append(_optional(_scene("וחמש עבירות! עוד אחת, והוא בחוץ!" if st["fouls"] == 5 else "ושש עבירות! הוא סיים את המשחק על הספסל!",
+                                  f"{st['fouls']} עבירות", "stat", st["fouls"], beat="rival", play="cross", energy=2), 2.5))
+        S[-1]["per"] = 3.9
     q1, q2 = me.get("quarters") or [], opp.get("quarters") or []
     if len(q1) == len(q2) >= 4 and sum(q1) == me["score"] and sum(q2) == opp["score"]:
         k = max(range(4), key=lambda i: abs(q1[i] - q2[i]))
@@ -461,17 +467,17 @@ def _write(facts: dict, max_clutch: int) -> dict:
         if hi - lo >= 6:
             lead, now = sum(q1[:k]) - sum(q2[:k]), sum(q1[:k + 1]) - sum(q2[:k + 1])
             which = QUARTERS[k + 1].split()[1]
-            intro = f"{me_he if lead > 0 else opp_he} הובילה, עד הרבע {which}." if lead * now < 0 else f"הרבע הכי חד-צדדי? {which}!"
-            S.append(_optional(_scene(f"{intro} {num(hi)} מול {num(lo)} {to(team)}!", QUARTERS[k + 1], "stat", f"{hi}-{lo}",
-                                      beat="rival", play="arena", energy=2), 4))
+            intro = f"{me_he if lead > 0 else opp_he} הובילה, ואז הכול התהפך! {QUARTERS[k + 1]} לבד," if lead * now < 0 else f"הרבע הכי חד-צדדי? {which}!"
+            S.append(_optional(_scene(f"{intro} {num(hi)}, {num(lo)} {to(team)}!", f"רק הרבע {which}", "stat", f"{hi}-{lo}",
+                                      beat="rival", play="cross", energy=2), 4))
             S[-1]["per"] = k + 1.5
         h1, h2 = sum(q1[:2]), sum(q2[:2])
-        S.append(_optional(_scene("ובמחצית? " + (f"שוויון, {num(h1)} {num(h2)}!" if h1 == h2 else f"{num(max(h1, h2))} מול {num(min(h1, h2))} {to(me_he if h1 > h2 else opp_he)}!"),
+        S.append(_optional(_scene("ובמחצית? " + (f"שוויון, {num(h1)} {num(h2)}!" if h1 == h2 else f"{num(max(h1, h2))}, {num(min(h1, h2))} {to(me_he if h1 > h2 else opp_he)}!"),
                                   "במחצית", "stat", f"{max(h1, h2)}-{min(h1, h2)}", beat="rival", play="hero", energy=2), 2))
         S[-1]["per"] = 2.6
         h1, h2 = sum(q1[:3]), sum(q2[:3])
-        S.append(_optional(_scene("ולפני הרבע האחרון? " + (f"שוויון, {num(h1)} {num(h2)}!" if h1 == h2 else f"{num(max(h1, h2))} מול {num(min(h1, h2))} {to(me_he if h1 > h2 else opp_he)}!"),
-                                  "אחרי שלושה רבעים", "stat", f"{max(h1, h2)}-{min(h1, h2)}", beat="rival", play="cross", energy=2), 2))
+        S.append(_optional(_scene("ולפני הרבע האחרון? " + (f"שוויון, {num(h1)} {num(h2)}!" if h1 == h2 else f"{num(max(h1, h2))}, {num(min(h1, h2))} {to(me_he if h1 > h2 else opp_he)}!"),
+                                  "אחרי שלושה רבעים", "stat", f"{max(h1, h2)}-{min(h1, h2)}", beat="rival", play="hero", energy=2), .6))
         S[-1]["per"] = 3.6
 
     # 5. DRAMA: overtime, then the real clutch plays in order (or the best plays of the night)
@@ -489,7 +495,7 @@ def _write(facts: dict, max_clutch: int) -> dict:
             if not d or kinds.count(d[1]) >= 2:
                 continue
             new = d[1] not in kinds and d[1] not in {x["on_screen_text"] for x in S}
-            pl = {"דאנק": "dunk", "שלשה": "three", "חדירה": "layup", "חטיפה": "steal", "חסימה": "block", "קליעה": "three"}
+            pl = {"דאנק": "dunk", "שלשה": "three", "חדירה": "layup", "חטיפה": "steal", "חסימה": "block", "קליעה": "three", "ביד אחת": "layup"}
             S.append(_optional(_scene(d[0].rstrip(".") + "!", d[1], "moment", beat="turn", energy=3,
                                       play="assist3" if d[1] == "אסיסט לשלשה" else pl.get(d[1], "assist"),
                                       **({"dist": 4.6} if d[1] == "קליעה" else {})), 6 if new and len(set(kinds)) < 2 else 3.6))   # his own plays before the story of the teams
@@ -530,6 +536,7 @@ def _write(facts: dict, max_clutch: int) -> dict:
                         f"כש{NICK} על הפרקט", "stat", f"{pm_val:+d}", beat="reveal", play="cross", energy=2), 4))
     comp = angle if angle in ("defense", "cold_loss", "role_loss") or angle.startswith("quiet") else "tough_loss" if not won else "near_triple" if near else angle
     comp_vo, comp_txt = _pick(COMPARISONS[comp], g)
+    comp_vo = re.sub(r"^זה כמו", f"הערב של {NICK}? כמו", comp_vo)   # what is being compared
     S.append(_scene(comp_vo, comp_txt, "comparison", camera="pan_right", beat="reveal", energy=2,
                     **({"play": "hero"} if won or angle in ("defense", "role_loss") else {"play": "three", "miss": True, "ang": -0.5})))
 
@@ -543,12 +550,12 @@ def _write(facts: dict, max_clutch: int) -> dict:
                         camera="static", beat="payoff", play="celebrate", energy=3))
     else:
         end, txt = (f"אבל ההופעה של הלילה? של {NICK}!", "ההופעה של הלילה") if big else (f"לילה גדול של {NICK}, והפעם זה לא הספיק!" if p >= 20 else "הפעם זה לא הספיק!", "לא הספיק")
-        S.append(_scene(f"סיום! {num(opp['score'])} מול {num(me['score'])} {to(opp_he)}. {end}", txt, "scoreboard", camera="static",
+        S.append(_scene(f"סיום! {num(opp['score'])}, {num(me['score'])} {to(opp_he)}. {end}", txt, "scoreboard", camera="static",
                         beat="payoff", energy=3, **({"play": "dunk", "replay": True} if big else {"play": "hero"})))
     rec = re.fullmatch(r"(\d+)-(\d+)", me.get("record") or "")
     if rec:
         S.append(_optional(_scene(f"{me_he} עומדת עכשיו על {count(int(rec[1]), 'ניצחונות', False, 'ניצחון')} ו{count(int(rec[2]), 'הפסדים', False, 'הפסד')}!",
-                                  f"המאזן של {me_he}", "stat", f"{rec[1]}-{rec[2]}", beat="payoff", play="arena", energy=2), 1))
+                                  f"המאזן של {me_he}", "stat", f"{rec[1]}-{rec[2]}", beat="payoff", play="hero", energy=2), 1))
     S.append(_optional(_scene(f"ואיזה ציון אתם נותנים ל{NICK}? תכתבו בתגובות!", "איזה ציון הוא מקבל?", "moment", beat="cta", energy=2,
                               **({"play": "layup", "replay": True} if fgm else {"play": "hero"})), 3))
     S.append(_scene("תעשו מנוי, המשחק הבא כבר בדרך!", "המשחק הבא בדרך", "cta", camera="static", beat="cta",
@@ -579,7 +586,7 @@ def _write(facts: dict, max_clutch: int) -> dict:
         "quiet_plus": [f"המספר של {ME} שפחות מדברים עליו", f"מה {ME} עשה בשקט מול {opp_he}"],
         "quiet_win": [f"ערב שקט של {ME}, וניצחון", f"{me_he} ניצחה, ומה עם {ME}?"],
         "quiet_loss": [f"מה קרה ל{ME} מול {opp_he}?", f"הערב הקשה של {ME} מול {opp_he}", f"למה זה לא הלך ל{ME} הלילה"],
-        "role_loss": [f"{ME} קלע, ו{me_he} הפסידה", f"{ME} נתן את שלו מול {opp_he}, וזה לא הספיק"],
+        "role_loss": [f"{ME} קלע, ו{me_he} הפסידה", f"{ME} קלע {p} מול {opp_he}, וזה לא הספיק"],
         "tough_loss": [f"המשחק של {ME} שאף אחד לא חגג", f"הערב של {ME} מול {opp_he} נגמר בהפסד"],
     }
     title = _pick(titles[angle], g, 1)
