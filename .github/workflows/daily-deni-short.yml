@@ -12,7 +12,7 @@ on:
         options: [all, avdija, wolf]
         default: all
       game_id:
-        description: "ESPN game id, for a certain game (choose one player, and force)"
+        description: "ESPN game id, for a certain game (choose one player; with force to build it again)"
         type: string
         default: ""
       force:
@@ -25,6 +25,10 @@ on:
         default: true
       upload_run:
         description: "Upload the video that an earlier no_upload run built, as it is: that run's id (choose one player)"
+        type: string
+        default: ""
+      review_run:
+        description: "Make the review copy again for a video that an earlier run built: that run's id (choose one player)"
         type: string
         default: ""
 
@@ -76,12 +80,14 @@ jobs:
         run: |
           pip install -q -r requirements.txt
           gh run download "$UPLOAD_RUN" -n "short-$PLAYER-$UPLOAD_RUN" -D output
-          python check_deni_game.py --upload-built output/*_"$PLAYER"_* ${{ inputs.force && '--force' || '' }}
+          DIRS=(output/*_"$PLAYER"_${GAME_ID:-*})   # a run after two games holds two videos: game_id says which one passed
+          [ "${#DIRS[@]}" = 1 ] || { echo "Run $UPLOAD_RUN holds ${#DIRS[@]} videos, choose one with game_id"; exit 1; }
+          python check_deni_game.py --upload-built "${DIRS[0]}" ${{ inputs.force && '--force' || '' }}
           # the review copy is no longer needed once the video is on YouTube
-          git push -q origin --delete "review/$PLAYER-$UPLOAD_RUN" || true
+          git push -q origin --delete "review/$PLAYER-$UPLOAD_RUN-${DIRS[0]##*_}" || true
 
       - name: Is there a game that needs a video?
-        if: inputs.upload_run == ''
+        if: inputs.upload_run == '' && inputs.review_run == ''
         id: check
         run: |
           pip install -q requests
@@ -117,7 +123,7 @@ jobs:
           python check_deni_game.py $ARGS ${GAME_ID:+--game-id "$GAME_ID"}
 
       - name: Keep the video, script and research as a run artifact
-        if: always() && inputs.upload_run == ''
+        if: always() && inputs.upload_run == '' && inputs.review_run == ''
         uses: actions/upload-artifact@v4
         with:
           name: short-${{ matrix.player }}-${{ github.run_id }}
@@ -125,23 +131,38 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      # Artifacts are kept on a host that the review session cannot reach, so the review copy goes to a branch
-      # review/<player>-<run id>: frames, contact sheets, facts, script and a small copy of the video.
-      - name: Hand the video to the blind review
-        if: steps.check.outputs.pending == 'true' && success()
+      - name: Fetch a video that is already built, for its review copy
+        if: inputs.review_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_RUN: ${{ inputs.review_run }}
         run: |
-          DIR=$(ls -d output/*_"$PLAYER"_* 2>/dev/null | head -1)
-          [ -n "$DIR" ] && [ -f "$DIR/short.mp4" ] || { echo "no video was built"; exit 0; }
-          python tools/review_prep.py "$DIR" /tmp/review
-          ffmpeg -loglevel error -y -i "$DIR/short.mp4" -vf scale=540:-2 -c:v libx264 -crf 30 -preset veryfast \
-            -c:a aac -b:a 64k /tmp/review/short_small.mp4
-          cp "$DIR/short.json" "$DIR/research.json" /tmp/review/
-          BR="review/$PLAYER-$GITHUB_RUN_ID"
-          cd /tmp/review && git init -q -b "$BR" && git add -A
-          git -c user.name=deni-shorts-bot -c user.email=actions@users.noreply.github.com \
-            commit -qm "Waiting for the blind review: $PLAYER, run $GITHUB_RUN_ID"
-          git push -q "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BR"
-          echo "Review copy: branch $BR. Nothing is on YouTube until the review passes it (docs/review.md)."
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          gh run download "$REVIEW_RUN" -n "short-$PLAYER-$REVIEW_RUN" -D output
+
+      # Artifacts are kept on a host that the review session cannot reach, so the review copy goes to a branch
+      # review/<player>-<run id>-<game id>: frames, contact sheets, facts, script and a small copy of the video.
+      # One branch per video, also when an earlier step failed for another game of the same run
+      - name: Hand the video to the blind review
+        if: "!cancelled() && (steps.check.outputs.pending == 'true' || inputs.review_run != '')"
+        env:
+          BUILD_RUN: ${{ inputs.review_run || github.run_id }}
+        run: |
+          for DIR in output/*_"$PLAYER"_*; do
+            [ -f "$DIR/short.mp4" ] || { echo "no video in $DIR"; continue; }
+            BR="review/$PLAYER-$BUILD_RUN-${DIR##*_}"
+            OUT="/tmp/$BR"
+            python tools/review_prep.py "$DIR" "$OUT"
+            ffmpeg -loglevel error -y -i "$DIR/short.mp4" -vf scale=540:-2 -c:v libx264 -crf 30 -preset veryfast \
+              -c:a aac -b:a 64k "$OUT/short_small.mp4"
+            cp "$DIR/short.json" "$DIR/research.json" "$DIR/thumbnail.jpg" "$OUT/"
+            git -C "$OUT" init -q -b "$BR"
+            git -C "$OUT" add -A
+            git -C "$OUT" -c user.name=deni-shorts-bot -c user.email=actions@users.noreply.github.com \
+              commit -qm "Waiting for the blind review: $PLAYER, run $BUILD_RUN"
+            git -C "$OUT" push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BR"
+            echo "Review copy: branch $BR. Nothing is on YouTube until the review passes it (docs/review.md)."
+          done
 
       - name: Save processed-games state
         if: always()   # a game that was uploaded is recorded even if a later one failed, so it never goes up twice

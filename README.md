@@ -55,7 +55,7 @@
    - `YOUTUBE_CLIENT_SECRETS_JSON` – כל התוכן של client_secrets.json
    - `YOUTUBE_TOKEN_JSON` – כל התוכן של token.json
 3. ב-**Variables**: `YOUTUBE_PRIVACY` = `private` / `unlisted` / `public` (ברירת מחדל: public).
-4. Actions → "Daily player Shorts" → **Run workflow** לבדיקה ראשונה (אפשר לבחור שחקן ולסמן no_upload).
+4. Actions → "Daily player Shorts" → **Run workflow** לבדיקה ראשונה (אפשר לבחור שחקן ; הסרטון נבנה וממתין לביקורת, ראו docs/review.md).
 
 ## הפעלה מקומית עם cron
 ```bash

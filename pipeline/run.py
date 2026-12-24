@@ -36,7 +36,7 @@ def run_for_game(game: dict, upload: bool = True) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     print(f"[1/4] research -> {out}")
     facts = research.research(game)
-    _save(out, "research.json", facts)
+    _save(out, "research.json", {**facts, "plays": game.get("all_player_plays", [])})   # all his plays, for the review
     print("[2/4] writing the script")
     short = script_writer.write_short(facts)
     _save(out, "short.json", short)

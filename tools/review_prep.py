@@ -33,7 +33,8 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     video = src / "short.mp4"
     short = json.loads((src / "short.json").read_text(encoding="utf-8"))
-    game = json.loads((src / "research.json").read_text(encoding="utf-8")).get("game", {})
+    research = json.loads((src / "research.json").read_text(encoding="utf-8"))
+    game = research.get("game", {})
     total = duration(video)
 
     # contact sheets: 4 fps, 4x3 tiles, each tile stamped with its time
@@ -55,7 +56,7 @@ def main() -> int:
     stats = {k: v for k, v in (game.get("stats") or {}).items() if k != "raw"}
     if stats:
         lines += ["", f"## {game.get('player', 'Player')}'s stat line", "```", json.dumps(stats, ensure_ascii=False, indent=1), "```"]
-    plays = game.get("all_player_plays") or game.get("highlight_plays") or []
+    plays = research.get("plays") or game.get("highlight_plays") or []
     if plays:
         lines += ["", "## The player's plays (ESPN play-by-play)"]
         for p in plays[:80]:
