@@ -46,7 +46,7 @@ MUSIC_VOLUME_DB = float(os.getenv("MUSIC_VOLUME_DB", "-24"))
 # --- YouTube ----------------------------------------------------------------
 CLIENT_SECRETS_FILE = Path(os.getenv("YOUTUBE_CLIENT_SECRETS", str(ROOT / "client_secrets.json")))
 TOKEN_FILE = Path(os.getenv("YOUTUBE_TOKEN_FILE", str(ROOT / "token.json")))
-YOUTUBE_PRIVACY = os.getenv("YOUTUBE_PRIVACY", "private")  # private | unlisted | public
+YOUTUBE_PRIVACY = os.getenv("YOUTUBE_PRIVACY", "public")  # private | unlisted | public
 YOUTUBE_CATEGORY_ID = os.getenv("YOUTUBE_CATEGORY_ID", "17")  # 17 = Sports
 
 # --- Paths ------------------------------------------------------------------

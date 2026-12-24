@@ -48,7 +48,7 @@
    - `GEMINI_API_KEY` (אופציונלי, חינם)
    - `YOUTUBE_CLIENT_SECRETS_JSON` – כל התוכן של client_secrets.json
    - `YOUTUBE_TOKEN_JSON` – כל התוכן של token.json
-3. ב-**Variables**: `YOUTUBE_PRIVACY` = `private` / `unlisted` / `public` (ברירת מחדל: private).
+3. ב-**Variables**: `YOUTUBE_PRIVACY` = `private` / `unlisted` / `public` (ברירת מחדל: public).
 4. Actions → "Daily Deni Avdija Short" → **Run workflow** לבדיקה ראשונה (אפשר לסמן no_upload).
 
 ## הפעלה מקומית עם cron
