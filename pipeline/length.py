@@ -12,6 +12,7 @@ import re
 
 TOTAL = 45.0        # seconds, the finished video
 OUTRO = 1.3         # of them: air after the last word
+SPARE = 1.3         # how much more than fits is written and spoken: the Gemini voice reads 15 to 25% faster than the backup voice
 SLOWEST, BREATH = .94, .35   # how far the voice may be slowed down, and the longest pause added after a line
 
 
@@ -31,8 +32,8 @@ def _sets(scenes: list[dict]):
 
 
 def choose(scenes: list[dict]) -> list[dict]:
-    """The most valuable set of lines that fills the time."""
-    room = TOTAL - OUTRO
+    """The most valuable set of lines that fills the time for a fast reader; fit() drops what the real voice has no time for."""
+    room = (TOTAL - OUTRO) * SPARE
     need = {id(s): estimate(s["voiceover"], s["energy"]) for s in scenes}
     return max(_sets(scenes), key=lambda S: sum(s.get("w", 0) for s in S) - 8 * max(0.0, abs(sum(need[id(s)] for s in S) - room) - .8))
 
@@ -48,7 +49,7 @@ def fit(scenes: list[dict], takes: list[dict], sr: int, tempo) -> tuple[list[dic
     take = {id(s): t for s, t in zip(scenes, takes)}
     total = lambda S: sum(size[id(s)] for s in S)
     if total(scenes) > room * 1.08:
-        scenes = min(_sets(scenes), key=lambda S: (abs(total(S) - room * 1.02), -sum(s.get("w", 0) for s in S)))
+        scenes = max(_sets(scenes), key=lambda S: sum(s.get("w", 0) for s in S) - 8 * max(0.0, abs(total(S) - room * 1.01) - room * .03))
     takes = [take[id(s)] for s in scenes]
     k = max(SLOWEST, total(scenes) / room)
     if abs(k - 1) > .004:
