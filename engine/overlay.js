@@ -9,6 +9,9 @@ function fit(g, text, max, size, w = 900) { g.font = F(size, w); const m = g.mea
 function lines(g, text, max) { const o = []; let c = ''; for (const w of text.split(/\s+/)) { const t = c ? c + ' ' + w : w; if (g.measureText(t).width > max && c) { o.push(c); c = w; } else c = t; } if (c) o.push(c); return o; }
 const isNum = s => /^[\d+\-/.: ]+$/.test(s);
 
+// readable text on a box in a team's colour, dark on light kits
+const inkOn = (c) => { const v = parseInt(String(c).replace('#', ''), 16), f = (n) => ((v >> n & 255) / 255) ** 2.2; return .2126 * f(16) + .7152 * f(8) + .0722 * f(0) > .42 ? '#0b0d18' : '#fff'; };
+
 function bug(g, W, cfg, a, s, d, hitAt) {
   const G = cfg.game; if (!G || !G.a) return;
   // in the closing plays the bug is live: the score of that moment and the running clock
@@ -16,10 +19,10 @@ function bug(g, W, cfg, a, s, d, hitAt) {
   const w = L && L.clock != null ? 700 : 640, h = 82, x = (W - w) / 2, y = 118 - (1 - a) * 160, sw = 250; g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 22;
   para(g, x, y, w, h, 12, '#0b0d18'); g.shadowBlur = 0;
   para(g, x, y, sw, h, 12, G.a.color); para(g, x + w - sw, y, sw, h, 12, G.b.color);
-  g.direction = 'ltr'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#fff'; const cy = y + h / 2 + 4;
-  g.font = F(46, 800); g.fillText(G.a.abbr, x + 70, cy); g.fillText(G.b.abbr, x + w - 70, cy);
+  g.direction = 'ltr'; g.textBaseline = 'middle'; g.textAlign = 'center'; const cy = y + h / 2 + 4, ia = inkOn(G.a.color), ib = inkOn(G.b.color);
+  g.font = F(46, 800); g.fillStyle = ia; g.fillText(G.a.abbr, x + 70, cy); g.fillStyle = ib; g.fillText(G.b.abbr, x + w - 70, cy);
   const pop = hit ? 1 + .35 * Math.exp(-(d - hitAt - .15) * 7) : 1;
-  g.font = F(58); g.save(); g.translate(x + 180, cy); g.scale(pop, pop); if (hit) g.fillStyle = '#ffe27a'; g.fillText(sa, 0, 0); g.restore(); g.fillStyle = '#fff'; g.fillText(sb, x + w - 180, cy);
+  g.font = F(58); g.save(); g.translate(x + 180, cy); g.scale(pop, pop); g.fillStyle = !hit ? ia : ia === '#fff' ? '#ffe27a' : '#c2410c'; g.fillText(sa, 0, 0); g.restore(); g.fillStyle = ib; g.fillText(sb, x + w - 180, cy);
   if (L && L.clock != null) { const c = Math.max(0, L.clock + (hitAt < 90 ? .9 * (1 - Math.min(d, hitAt) / hitAt) : 0)), txt = L.clock > 0 ? (c >= 59.95 ? Math.floor(c / 60) + ':' + String(Math.floor(c % 60)).padStart(2, '0') : c.toFixed(1)) : '0:00';
     g.fillStyle = '#ffd34d'; g.font = F(50); g.fillText(txt, W / 2, cy - 11); g.direction = 'rtl'; g.font = F(24, 700); g.fillStyle = '#cfd6ea'; g.fillText(L.period || '', W / 2, cy + 25); }
   else { g.direction = 'rtl'; g.font = F(34, 700); g.fillStyle = '#ffd34d'; g.fillText(L ? L.period : 'סיום', W / 2, cy); }
@@ -29,7 +32,7 @@ function bug(g, W, cfg, a, s, d, hitAt) {
 function headline(g, W, H, s, d, D, cfg, hitAt) {
   // never over the finish: either gone before the take-off, or stamped in right after the ball is through
   if (hitAt < 90 && s.play !== 'cross' && !s.cut) {
-    const rep = s.plan.find(q => q.replay), room = (rep ? rep.d0 : D) - hitAt - .22;   // and gone again before the replay
+    const rep = s.plan.find(q => q.replay), room = (rep && !(s.big && rep.d0 - hitAt < .9) ? rep.d0 : D) - hitAt - .22;   // and gone again before the replay, but a number stays long enough to be read
     if (room < .6 && hitAt > 1.75) D = Math.min(D, hitAt - .95); else { d -= hitAt + .22; D = Math.min(room, 2.1); }
   }
   if (d < 0 || d > D) return;
@@ -52,7 +55,7 @@ function headline(g, W, H, s, d, D, cfg, hitAt) {
     const LL = lines(g, label, 860), lh = sz * 1.28; g.direction = 'rtl';
     LL.forEach((ln, i) => { const w = g.measureText(ln).width + 74, x = (W - w) / 2 + (1 - k) * (i % 2 ? -W : W) * .9, yy = y + i * (lh + 10);
       g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24; para(g, x, yy, w, lh, 14, i % 2 ? '#0b0d18' : T.jersey); g.shadowBlur = 0; para(g, x - 26, yy, 12, lh, 14, '#ffcf3a');
-      g.fillStyle = '#fff'; g.fillText(ln, x + w / 2, yy + lh / 2 + sz * .05); });
+      g.fillStyle = i % 2 ? '#fff' : inkOn(T.jersey); g.fillText(ln, x + w / 2, yy + lh / 2 + sz * .05); });
   }
   g.restore();
 }
@@ -109,7 +112,7 @@ export function drawCover(g, W, H, cfg, text) {
 
 export function jumbo(g, w, h, cfg, sa = cfg.game?.a?.score, sb = cfg.game?.b?.score) {
   const G = cfg.game || {}; const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#101a44'); gr.addColorStop(1, '#070a18'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.textBaseline = 'middle'; g.textAlign = 'center';
-  if (G.a) { g.fillStyle = G.a.color; g.fillRect(0, 0, w / 2 - 6, 150); g.fillStyle = G.b.color; g.fillRect(w / 2 + 6, 0, w / 2 - 6, 150); g.fillStyle = '#fff'; g.direction = 'ltr'; g.font = F(120); g.fillText(G.a.abbr, w / 4, 84); g.fillText(G.b.abbr, w * .75, 84);
+  if (G.a) { g.fillStyle = G.a.color; g.fillRect(0, 0, w / 2 - 6, 150); g.fillStyle = G.b.color; g.fillRect(w / 2 + 6, 0, w / 2 - 6, 150); g.fillStyle = inkOn(G.a.color); g.direction = 'ltr'; g.font = F(120); g.fillText(G.a.abbr, w / 4, 84); g.fillStyle = inkOn(G.b.color); g.fillText(G.b.abbr, w * .75, 84);
     g.font = F(250); g.fillStyle = '#ffd34d'; g.fillText(sa, w / 4, 330); g.fillText(sb, w * .75, 330); }
-  g.direction = 'rtl'; g.fillStyle = cfg.theme.jersey; g.fillRect(0, h - 130, w, 130); g.fillStyle = '#fff'; g.font = F(92); g.fillText(cfg.theme.label, w / 2, h - 60);
+  g.direction = 'rtl'; g.fillStyle = cfg.theme.jersey; g.fillRect(0, h - 130, w, 130); g.fillStyle = inkOn(cfg.theme.jersey); g.font = F(92); g.fillText(cfg.theme.label, w / 2, h - 60);
 }

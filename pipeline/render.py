@@ -72,7 +72,7 @@ def theme(game: dict | None) -> dict:
     b, b2 = pick("opponent", "color", "1d3f8f"), pick("opponent", "alternate_color", "ffffff")
     far = lambda x, y: float(np.abs(x - y).sum())
     if _lum(a) < .02 and _lum(a2) > .05:
-        a, a2 = a2, a            # near-black kits disappear in the dark arena
+        a = _rgb("2a2d35")       # a near-black kit would disappear in the dark arena: charcoal
     if _lum(b) < .012 and far(b2, a) > .7:
         b, b2 = b2, b
     if far(a, b) < .7:
@@ -140,6 +140,8 @@ def cut_scene(base: dict, cuts: list[dict], words: list, used: dict) -> list[dic
         opt = {q: v for q, v in c["play_opt"].items() if q != "real"}
         own = [(a - f / FPS, b - f / FPS, t) for a, b, t in words if f / FPS - .07 <= a < end / FPS - .07]
         n = used[c["play"]] = used.get(c["play"], -1) + 1
+        if c["play"] == "arena":
+            opt["len"] = round((end - f) / FPS, 2)
         out.append({**base, "i": base["i"] + k, "bugIn": base["bugIn"] and k == 0, "frames": end - f, "play": c["play"], "opt": opt, "camera": n,
                     "cut": True, "text": c.get("text", ""), "big": str(c.get("big") or ""), "cue": cue_time(c["play"], own, True), "cuePass": None,
                     "caps": caption_chunks(own, (end - f) / FPS)})
