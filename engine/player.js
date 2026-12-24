@@ -193,7 +193,8 @@ export class Player {
           .replace('#include <map_fragment>', `#include <map_fragment>
             float st = vn(vRoot * vec3(330., 330., 150.) + 40.) * .62 + vn(vRoot * vec3(95., 120., 60.) + 9.) * .38;
             if (st < .16 + .52 * uK || vCov.x < .25 + .75 * vn(vRoot * 420. + 70.)) discard;
-            diffuseColor.rgb *= (.35 + 1.0 * uK) * (.7 + .8 * vn(vRoot * vec3(260., 260., 40.) + 3.));`);
+            diffuseColor.rgb *= (.35 + 1.0 * uK) * (.7 + .8 * vn(vRoot * vec3(260., 260., 40.) + 3.));`)
+          .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n            reflectedLight.directSpecular *= .2;');   // the back lights must not turn dark hair blond
       };
       m.customProgramCacheKey = () => 'hair';
       const mesh = new THREE.SkinnedMesh(g, m); mesh.bind(this.skel, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.castShadow = k === 4; if (k) mesh.layers.set(2); this.group.add(mesh);
