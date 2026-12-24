@@ -44,6 +44,7 @@ def save_state(state: dict) -> None:
 def upload_built(out: Path, force: bool) -> int:
     """Upload the finished video in an output folder, after it was reviewed, and mark its game as done."""
     import upload_youtube
+    from pipeline.template_writer import hashtags_for
     game = json.loads((out / "research.json").read_text(encoding="utf-8"))["game"]
     if str(game["player_id"]) != config.PLAYER.espn_id:
         sys.exit(f"{out} is not a video of {config.PLAYER_NAME}")
@@ -51,6 +52,7 @@ def upload_built(out: Path, force: bool) -> int:
     if (state["processed"].get(game["event_id"]) or {}).get("youtube_id") and not force:
         sys.exit(f"Game {game['event_id']} is already on YouTube, use --force to upload again")
     short = json.loads((out / "short.json").read_text(encoding="utf-8"))
+    short["hashtags"] = hashtags_for(game["team"]["name"])   # the current list, also for a video built before it changed
     video, thumb = (out / Path(short["render"][k]).name for k in ("video", "thumbnail"))
     mark_done(state, game, upload_youtube.upload(video, short, thumbnail=thumb))
     return 0

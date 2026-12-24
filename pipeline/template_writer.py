@@ -141,6 +141,11 @@ def describe_play(p: dict, last: str) -> tuple[str, str] | None:
     return None
 
 
+def hashtags_for(team: str) -> list[str]:
+    """YouTube shows the first three above the title: the player in Hebrew, in English, and #NBA."""
+    return [*config.PLAYER.hashtags, "#NBA", f"#{team.split()[-1]}", "#כדורסל", "#NBAבעברית", "#Shorts"]
+
+
 def _plus_minus(st: dict) -> int:
     pm = str(st.get("plus_minus") or "").replace("+", "")
     return int(pm) if re.fullmatch(r"-?\d+", pm) else 0
@@ -498,8 +503,7 @@ def write_short(facts: dict) -> dict:
     stat_line = (f"{p} נק' · {r} ריב' · {a} אס' · {st['steals']} חט' · {st['blocks']} חס' · "
                  f"{st['turnovers']} איב' · שדה {st['fg']} · שלוש {st['three']} · עונשין {st['ft']} · "
                  f"+/- {st.get('plus_minus')} · {mins} דק'")
-    he_tag, en_tag = config.PLAYER.hashtags
-    hashtags = [he_tag, "#NBA", "#Shorts", f"#{me['name'].split()[-1]}", "#כדורסל", en_tag]
+    hashtags = hashtags_for(me["name"])
     desc = "\n".join([
         f"{ME} {'בניצחון' if won else 'בהפסד'} של {me_he} מול {opp_he}, {me['score']}-{opp['score']}.",
         stat_line,
