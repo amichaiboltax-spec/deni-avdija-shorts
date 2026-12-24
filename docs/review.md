@@ -6,24 +6,23 @@ This covers the automatic daily videos of every player.
 ## How the daily flow works
 
 1. 06:30 UTC the workflow builds each player's video **without uploading** (it always runs with `--no-upload`).
-2. It puts a review copy in a **draft release** named `review-<player>-<run id>`
-   (`short.mp4`, `short.json`, `research.json`, `short.md`, `thumbnail.jpg`). Drafts are visible only to the owner.
+2. It prepares the review material with `tools/review_prep.py` and pushes it to a branch `review/<player>-<run id>`:
+   contact sheets, dense frames around every scene, `facts.md`, `script.md`, `short_small.mp4`, `short.json`, `research.json`.
+   (Run artifacts live on a host the Claude session cannot reach; a branch can always be fetched.)
 3. A daily Claude scheduled task (about 10:00 UTC) runs the review below.
 4. A pass dispatches the workflow with `upload_run=<run id>` and `player=<player>`. That uploads the very same file,
-   marks the game as done and deletes the draft release.
-5. On a fail nothing is uploaded. The findings go to the owner's project, and the draft release stays for a fix.
+   marks the game as done and deletes the review branch.
+5. On a fail nothing is uploaded. The findings go to the owner's project, and the review branch stays for a fix.
 
 ## The review (done by the scheduled Claude session)
 
 ```bash
-gh api "repos/amichaiboltax-spec/deni-avdija-shorts/releases?per_page=30" \
-  --jq '.[] | select(.draft and (.tag_name|startswith("review-"))) | .tag_name'
-gh release download <tag> -R amichaiboltax-spec/deni-avdija-shorts -D /tmp/<tag>
-python tools/review_prep.py /tmp/<tag>          # -> /tmp/<tag>/review: sheets, moments, facts.md, script.md
+git ls-remote https://github.com/amichaiboltax-spec/deni-avdija-shorts.git 'refs/heads/review/*'
+git clone -q --depth 1 -b review/<player>-<run id> https://github.com/amichaiboltax-spec/deni-avdija-shorts.git /tmp/rv
 ```
 
 Start a **new** critic agent for every video and every round (never reuse one, never tell it about earlier rounds,
-never tell it how the video was made or what was fixed). Give it only the files in `review/` and this checklist.
+never tell it how the video was made or what was fixed). Give it only the files in that folder and this checklist.
 It answers `PASS` or `FAIL` with each problem's time stamp and severity (significant / minor).
 
 Checklist for the critic:

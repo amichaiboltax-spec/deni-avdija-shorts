@@ -78,7 +78,7 @@ jobs:
           gh run download "$UPLOAD_RUN" -n "short-$PLAYER-$UPLOAD_RUN" -D output
           python check_deni_game.py --upload-built output/*_"$PLAYER"_* ${{ inputs.force && '--force' || '' }}
           # the review copy is no longer needed once the video is on YouTube
-          gh release delete "review-$PLAYER-$UPLOAD_RUN" --yes --cleanup-tag || true
+          git push -q origin --delete "review/$PLAYER-$UPLOAD_RUN" || true
 
       - name: Is there a game that needs a video?
         if: inputs.upload_run == ''
@@ -125,22 +125,23 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      # Artifacts are stored on a host the review session cannot reach, so the review copy goes to a
-      # draft release (drafts are visible only to the repo owner) named review-<player>-<run id>.
+      # Artifacts are kept on a host that the review session cannot reach, so the review copy goes to a branch
+      # review/<player>-<run id>: frames, contact sheets, facts, script and a small copy of the video.
       - name: Hand the video to the blind review
         if: steps.check.outputs.pending == 'true' && success()
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           DIR=$(ls -d output/*_"$PLAYER"_* 2>/dev/null | head -1)
           [ -n "$DIR" ] && [ -f "$DIR/short.mp4" ] || { echo "no video was built"; exit 0; }
-          cd "$DIR"
-          FILES="short.mp4 short.json research.json"
-          [ -f short.md ] && FILES="$FILES short.md"
-          [ -f thumbnail.jpg ] && FILES="$FILES thumbnail.jpg"
-          gh release create "review-$PLAYER-$GITHUB_RUN_ID" --draft --target "$GITHUB_SHA" \
-            --title "Waiting for review: $PLAYER, run $GITHUB_RUN_ID" \
-            --notes "Built by run $GITHUB_RUN_ID. Not on YouTube until the blind review passes it (docs/review.md)." $FILES
+          python tools/review_prep.py "$DIR" /tmp/review
+          ffmpeg -loglevel error -y -i "$DIR/short.mp4" -vf scale=540:-2 -c:v libx264 -crf 30 -preset veryfast \
+            -c:a aac -b:a 64k /tmp/review/short_small.mp4
+          cp "$DIR/short.json" "$DIR/research.json" /tmp/review/
+          BR="review/$PLAYER-$GITHUB_RUN_ID"
+          cd /tmp/review && git init -q -b "$BR" && git add -A
+          git -c user.name=deni-shorts-bot -c user.email=actions@users.noreply.github.com \
+            commit -qm "Waiting for the blind review: $PLAYER, run $GITHUB_RUN_ID"
+          git push -q "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BR"
+          echo "Review copy: branch $BR. Nothing is on YouTube until the review passes it (docs/review.md)."
 
       - name: Save processed-games state
         if: always()   # a game that was uploaded is recorded even if a later one failed, so it never goes up twice
