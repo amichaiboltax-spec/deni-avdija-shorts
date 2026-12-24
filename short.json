@@ -1,0 +1,552 @@
+{
+  "schema_version": "1.0",
+  "writer": "template+gemini-polish (14/15 scenes rewritten)",
+  "angle": "scoring",
+  "title": "דני אבדיה עשה הכל, וזה לא הספיק #Shorts",
+  "title_options": [
+    "דני אבדיה עשה הכל, וזה לא הספיק",
+    "27-12-9: דני אבדיה מול בוסטון",
+    "מה באמת קרה לדני אבדיה מול בוסטון"
+  ],
+  "reversal": "עוגה מושלמת, מסיבה מבוטלת",
+  "description": "דני אבדיה בהפסד של פורטלנד מול בוסטון, 104-107.\n27 נק' · 12 ריב' · 9 אס' · 2 חט' · 1 חס' · 6 איב' · שדה 9/21 · שלוש 1/7 · עונשין 8/8 · +/- +10 · 44 דק'\nהמקור: ESPN (בוקסקור רשמי).",
+  "hashtags": [
+    "#דניאבדיה",
+    "#NBA",
+    "#Shorts",
+    "#Blazers",
+    "#כדורסל",
+    "#DeniAvdija"
+  ],
+  "tags": [
+    "דני אבדיה",
+    "Deni Avdija",
+    "אבדיה",
+    "NBA",
+    "כדורסל",
+    "NBA בעברית",
+    "Portland Trail Blazers",
+    "Boston Celtics",
+    "פורטלנד",
+    "בוסטון",
+    "Avdija highlights",
+    "Deni Avdija highlights",
+    "ישראלי ב-NBA",
+    "Israeli NBA player",
+    "basketball",
+    "Shorts",
+    "POR vs BOS"
+  ],
+  "thumbnail_text": "ענק. ולא הספיק.",
+  "script": {
+    "full_text": "עשרים ושבע נקודות! שנים עשר ריבאונדים! תשעה אסיסטים! ודני אבדיה עדיין יוצא בלי ניצחון! תבינו: יום רביעי, פורטלנד בחוץ מול בוסטון, דני נקרע על הפרקט ארבעים וארבע דקות! הוא קולע תשע מתוך עשרים ואחת מהשדה! ומקו העונשין? פשוט מושלם! שמונה משמונה! מי שולט מתחת לסל? הוא! שנים עשר ריבאונדים! דאבל דאבל מפלצתי! והוא גם מחלק! תשעה אסיסטים! עוד אסיסט אחד לטריפל דאבל! ובהגנה? שתי חטיפות! ועוד חסימה אחת! לא היום! ברבע הרביעי, דני מוסר לקשת, ושלשה! והמשחק? הולך להארכה! בהארכה, דני מתפוצץ על הטבעת ומטביע! ויש עוד נתון: כשדני היה על הפרקט, פורטלנד הייתה בפלוס עשר! זה כמו להביא את העוגה הכי טובה בעולם, למסיבה שבוטלה! סיום! מאה ושבע מאה וארבע לבוסטון. אבל ההופעה של הלילה? לגמרי של דני! תעשו מנוי, המשחק הבא כבר בדרך!",
+    "word_count": 125
+  },
+  "scenes": [
+    {
+      "on_screen_text": "ענק. ולא הספיק.",
+      "visual_type": "hook",
+      "visual": "",
+      "big_number": "27",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "hook",
+      "play": "dunk",
+      "energy": 3,
+      "play_opt": {},
+      "voiceover": "עשרים ושבע נקודות! שנים עשר ריבאונדים! תשעה אסיסטים! ודני אבדיה עדיין יוצא בלי ניצחון!",
+      "id": 1,
+      "start": 0.0,
+      "end": 6.03
+    },
+    {
+      "on_screen_text": "44 דקות על הפרקט",
+      "visual_type": "scoreboard",
+      "visual": "",
+      "big_number": "",
+      "camera": "static",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "context",
+      "play": "arena",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "תבינו: יום רביעי, פורטלנד בחוץ מול בוסטון, דני נקרע על הפרקט ארבעים וארבע דקות!",
+      "id": 2,
+      "start": 6.03,
+      "end": 11.97
+    },
+    {
+      "on_screen_text": "9/21 מהשדה",
+      "visual_type": "stat",
+      "visual": "",
+      "big_number": "9/21",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "plant",
+      "play": "layup",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "הוא קולע תשע מתוך עשרים ואחת מהשדה!",
+      "id": 3,
+      "start": 11.97,
+      "end": 14.33
+    },
+    {
+      "on_screen_text": "8/8 מהקו",
+      "visual_type": "stat",
+      "visual": "",
+      "big_number": "8/8",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "plant",
+      "play": "ft",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "ומקו העונשין? פשוט מושלם! שמונה משמונה!",
+      "id": 4,
+      "start": 14.33,
+      "end": 17.1
+    },
+    {
+      "on_screen_text": "12 ריבאונדים",
+      "visual_type": "stat",
+      "visual": "",
+      "big_number": "12",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "rival",
+      "play": "rebound",
+      "energy": 3,
+      "play_opt": {},
+      "voiceover": "מי שולט מתחת לסל? הוא! שנים עשר ריבאונדים! דאבל דאבל מפלצתי!",
+      "id": 5,
+      "start": 17.1,
+      "end": 21.27
+    },
+    {
+      "on_screen_text": "9 אסיסטים",
+      "visual_type": "stat",
+      "visual": "",
+      "big_number": "9",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "rival",
+      "play": "assist",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "והוא גם מחלק! תשעה אסיסטים! עוד אסיסט אחד לטריפל דאבל!",
+      "id": 6,
+      "start": 21.27,
+      "end": 24.37
+    },
+    {
+      "on_screen_text": "נועל את ההגנה",
+      "visual_type": "stat",
+      "visual": "",
+      "big_number": "",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "rival",
+      "play": "steal",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "ובהגנה? שתי חטיפות!",
+      "id": 7,
+      "start": 24.37,
+      "end": 25.73
+    },
+    {
+      "on_screen_text": "לא היום!",
+      "visual_type": "stat",
+      "visual": "",
+      "big_number": "",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "rival",
+      "play": "block",
+      "energy": 3,
+      "play_opt": {},
+      "voiceover": "ועוד חסימה אחת! לא היום!",
+      "id": 8,
+      "start": 25.73,
+      "end": 27.4
+    },
+    {
+      "on_screen_text": "אסיסט לשלשה",
+      "visual_type": "moment",
+      "visual": "",
+      "big_number": "",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "turn",
+      "play": "assist3",
+      "energy": 3,
+      "play_opt": {},
+      "voiceover": "ברבע הרביעי, דני מוסר לקשת, ושלשה!",
+      "src": {
+        "type": "Jump Shot",
+        "x": 2,
+        "y": 2,
+        "period": 4,
+        "clock": "11:33",
+        "text": "Micah Potter makes 22-foot three point jumper (Deni Avdija assists)",
+        "scoring": true,
+        "value": 3,
+        "score": "69-68"
+      },
+      "id": 9,
+      "start": 27.4,
+      "end": 30.27
+    },
+    {
+      "on_screen_text": "הארכה!",
+      "visual_type": "moment",
+      "visual": "",
+      "big_number": "",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "crisis",
+      "play": "hero",
+      "energy": 3,
+      "play_opt": {},
+      "voiceover": "והמשחק? הולך להארכה!",
+      "id": 10,
+      "start": 30.27,
+      "end": 31.93
+    },
+    {
+      "on_screen_text": "דאנק",
+      "visual_type": "moment",
+      "visual": "",
+      "big_number": "",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "turn",
+      "play": "dunk",
+      "energy": 3,
+      "play_opt": {},
+      "voiceover": "בהארכה, דני מתפוצץ על הטבעת ומטביע!",
+      "src": {
+        "type": "Driving Dunk Shot",
+        "x": 25,
+        "y": 2,
+        "period": 5,
+        "clock": "55.1",
+        "text": "Deni Avdija makes 1-foot driving dunk (Jrue Holiday assists)",
+        "scoring": true,
+        "value": 2,
+        "score": "97-101"
+      },
+      "id": 11,
+      "start": 31.93,
+      "end": 34.63
+    },
+    {
+      "on_screen_text": "כשדני על הפרקט",
+      "visual_type": "stat",
+      "visual": "",
+      "big_number": "+10",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "reveal",
+      "play": "cross",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "ויש עוד נתון: כשדני היה על הפרקט, פורטלנד הייתה בפלוס עשר!",
+      "id": 12,
+      "start": 34.63,
+      "end": 38.6
+    },
+    {
+      "on_screen_text": "עוגה מושלמת, מסיבה מבוטלת",
+      "visual_type": "comparison",
+      "visual": "",
+      "big_number": "",
+      "camera": "pan_right",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "reveal",
+      "play": "three",
+      "energy": 2,
+      "play_opt": {
+        "miss": true,
+        "ang": -0.5
+      },
+      "voiceover": "זה כמו להביא את העוגה הכי טובה בעולם, למסיבה שבוטלה!",
+      "id": 13,
+      "start": 38.6,
+      "end": 41.57
+    },
+    {
+      "on_screen_text": "ההופעה של הלילה",
+      "visual_type": "scoreboard",
+      "visual": "",
+      "big_number": "",
+      "camera": "static",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "payoff",
+      "play": "dunk",
+      "energy": 3,
+      "play_opt": {
+        "replay": true
+      },
+      "voiceover": "סיום! מאה ושבע מאה וארבע לבוסטון. אבל ההופעה של הלילה? לגמרי של דני!",
+      "id": 14,
+      "start": 41.57,
+      "end": 46.03
+    },
+    {
+      "on_screen_text": "המשחק הבא בדרך",
+      "visual_type": "cta",
+      "visual": "",
+      "big_number": "",
+      "camera": "static",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "cta",
+      "play": "hero",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "תעשו מנוי, המשחק הבא כבר בדרך!",
+      "id": 15,
+      "start": 46.03,
+      "end": 49.4
+    }
+  ],
+  "game": {
+    "event_id": "401910175",
+    "periods": 5,
+    "neutral_site": false,
+    "overtime": true,
+    "recap": {
+      "headline": "Tatum scores 26, Celtics came alive in second half to beat Trail Blazers 107-104 in OT",
+      "text": "BOSTON -- — Jayson Tatum scored 26 points, including five in overtime, and the Boston Celtics rallied in the second half to extend their win streak to 10 games with a 107-104 victory over the Portland Trail Blazers on Wednesday night. Paul George added 21 points. Neemias Queta had 17 points and 16 rebounds following a one-game absence with a bruised knee. Derrick White finished with 15 points, scoring nine in overtime including some crucial late free throws. Tatum hit a jumper in OT to tie the game at 95 and it was followed by a 3-pointer from Baylor Scheierman . A steal by White got the ball back for Boston, and the Celtics added a fading 3 by Tatum with the shot clock expiring to go up 101-95 with a minute to play. The Blazers pulled within 103-100 on a 3 by Toumani Camara . But two free throws by White increased the lead to five with 13.3 left. Tatum missed two free throws with 3.4 seconds left, but Portland’s heave at the buzzer fell well short. The Blazers played without Ja Morant after he suffered a nasal fracture in their loss to Brooklyn on Monday. Deni Avdija carried the load with 27 points, 12 rebounds and nine assists. Camara added 25 points, going 6 of 11 from beyond the arc. Portland has lost two straight games. Boston took an 82-77 lead with just over seven minutes to play in regulation but then went 10 straight possessions without a field goal, allowing Portland to pull in front 88-82 with just over a minute to play. The Celtics eventually broke the drought and got a game-tying layup from Tatum in the closing seconds that sent it to the extra period. Tatum entered the night having scored 35 or more points in four straight games. He started slowly on Wednesday, going just 2 for 9 from the field in the opening 24 minutes. It mirrored a lethargic half for overall offensively for the team, which shot 15 for 50 while committing 13 turnovers. The Celtics found their touch in the third quarter, outscoring the Blazers 28-15, led by an 11-point quarter from Tatum. Up next Trail Blazers: Visit the Wizards on Saturday. Celtics: Host the Heat on Christmas Day. ------ See AP’s full NBA coverage here"
+    },
+    "date_utc": "2026-12-24T00:30Z",
+    "name": null,
+    "season": {
+      "year": 2027,
+      "current": true,
+      "type": 2
+    },
+    "player": "Deni Avdija",
+    "player_id": "4683021",
+    "team_id": "22",
+    "team": {
+      "name": "Portland Trail Blazers",
+      "abbr": "POR",
+      "color": "e03a3e",
+      "alternate_color": "000000",
+      "home_away": "away",
+      "score": 104,
+      "winner": false,
+      "record": "17-13"
+    },
+    "opponent": {
+      "name": "Boston Celtics",
+      "abbr": "BOS",
+      "color": "008348",
+      "alternate_color": "ffffff",
+      "home_away": "home",
+      "score": 107,
+      "winner": true,
+      "record": "22-8"
+    },
+    "result": "L",
+    "final_score": "POR 104 - 107 BOS",
+    "stats": {
+      "minutes": "44",
+      "points": 27,
+      "rebounds": 12,
+      "assists": 9,
+      "steals": 2,
+      "blocks": 1,
+      "turnovers": 6,
+      "fouls": 2,
+      "plus_minus": "+10",
+      "fg": "9/21",
+      "fg_pct": 42.9,
+      "three": "1/7",
+      "three_pct": 14.3,
+      "ft": "8/8",
+      "ft_pct": 100.0,
+      "starter": true
+    },
+    "highlight_plays": [
+      {
+        "type": "Jump Shot",
+        "x": 2,
+        "y": 2,
+        "period": 4,
+        "clock": "11:33",
+        "text": "Micah Potter makes 22-foot three point jumper (Deni Avdija assists)",
+        "scoring": true,
+        "value": 3,
+        "score": "69-68"
+      },
+      {
+        "type": "Jump Shot",
+        "x": 49,
+        "y": -1,
+        "period": 4,
+        "clock": "7:39",
+        "text": "Toumani Camara makes 23-foot three point jumper (Deni Avdija assists)",
+        "scoring": true,
+        "value": 3,
+        "score": "77-79"
+      },
+      {
+        "type": "Jump Shot",
+        "x": 7,
+        "y": 19,
+        "period": 4,
+        "clock": "6:59",
+        "text": "Scoot Henderson makes 26-foot three point jumper (Deni Avdija assists)",
+        "scoring": true,
+        "value": 3,
+        "score": "80-82"
+      },
+      {
+        "type": "Driving Dunk Shot",
+        "x": 25,
+        "y": 2,
+        "period": 5,
+        "clock": "55.1",
+        "text": "Deni Avdija makes 1-foot driving dunk (Jrue Holiday assists)",
+        "scoring": true,
+        "value": 2,
+        "score": "97-101"
+      },
+      {
+        "type": "Jump Shot",
+        "x": 43,
+        "y": 18,
+        "period": 5,
+        "clock": "41.4",
+        "text": "Toumani Camara makes 25-foot three point jumper (Deni Avdija assists)",
+        "scoring": true,
+        "value": 3,
+        "score": "100-103"
+      },
+      {
+        "type": "Cutting Layup Shot",
+        "x": 27,
+        "y": 1,
+        "period": 5,
+        "clock": "3.7",
+        "text": "Deni Avdija makes 1-foot layup (Toumani Camara assists)",
+        "scoring": true,
+        "value": 2,
+        "score": "104-107"
+      }
+    ],
+    "game_leaders": [
+      {
+        "team": "BOS",
+        "category": "Points",
+        "player": "Jayson Tatum",
+        "value": "26"
+      },
+      {
+        "team": "BOS",
+        "category": "Assists",
+        "player": "Derrick White",
+        "value": "6"
+      },
+      {
+        "team": "BOS",
+        "category": "Rebounds",
+        "player": "Neemias Queta",
+        "value": "16"
+      },
+      {
+        "team": "POR",
+        "category": "Points",
+        "player": "Deni Avdija",
+        "value": "27"
+      },
+      {
+        "team": "POR",
+        "category": "Assists",
+        "player": "Deni Avdija",
+        "value": "9"
+      },
+      {
+        "team": "POR",
+        "category": "Rebounds",
+        "player": "Deni Avdija",
+        "value": "12"
+      }
+    ],
+    "espn_news": [
+      {
+        "headline": "Timberwolves' Anthony Edwards starts on-court workouts, targeting January return",
+        "description": "Timberwolves star guard Anthony Edwards has begun on-court workouts and is targeting a mid-to-late January return, according to ESPN's Shams Charania.",
+        "url": "https://www.espn.com/nba/story/_/id/50874652/timberwolves-anthony-edwards-knee-targeting-january-return"
+      },
+      {
+        "headline": "Shams: Donte DiVincenzo will make his return on Christmas Day",
+        "description": "Shams: Donte DiVincenzo will make his return on Christmas Day",
+        "url": "https://www.espn.com/video/clip/_/id/50874523/donte-divincenzo-make-return-christmas-day"
+      },
+      {
+        "headline": "Sources: 76ers' Jaylen Brown partners with ANTA to power 741",
+        "description": "Sixers star Jaylen Brown partnered with Chinese company ANTA to power his independently owned brand, 741 Performance, globally, sources told ESPN.",
+        "url": "https://www.espn.com/nba/story/_/id/50874352/sources-76ers-jaylen-brown-partners-anta-power-741"
+      },
+      {
+        "headline": "David Dennis Jr.: 'Joel Embiid looks like a shell of himself'",
+        "description": "David Dennis Jr.: 'Joel Embiid looks like a shell of himself'",
+        "url": "https://www.espn.com/video/clip/_/id/50874247/joel-embiid-looks-shell-himself"
+      },
+      {
+        "headline": "Monica McNutt: Kevin Durant 'deserved a lot better' from Nike",
+        "description": "Monica McNutt: Kevin Durant 'deserved a lot better' from Nike",
+        "url": "https://www.espn.com/video/clip/_/id/50874003/kevin-durant-deserved-lot-better-nike"
+      },
+      {
+        "headline": "Vincent Goodwill: 'The vibes have been bad' for Knicks",
+        "description": "Vincent Goodwill: 'The vibes have been bad' for Knicks",
+        "url": "https://www.espn.com/video/clip/_/id/50873371/vibes-bad-knicks"
+      }
+    ],
+    "espn_url": "https://www.espn.com/nba/game/_/gameId/401910175"
+  },
+  "sources": [
+    "https://www.espn.com/nba/game/_/gameId/401910175"
+  ],
+  "render": {
+    "video": "/home/runner/work/deni-avdija-shorts/deni-avdija-shorts/output/2026-12-24_avdija_401910175/short.mp4",
+    "thumbnail": "/home/runner/work/deni-avdija-shorts/deni-avdija-shorts/output/2026-12-24_avdija_401910175/thumbnail.jpg",
+    "duration": 49.4,
+    "voice": "gemini/Fenrir"
+  }
+}
