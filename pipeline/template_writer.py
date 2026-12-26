@@ -13,7 +13,7 @@ import re
 import zlib
 
 import config
-from pipeline import length, plays
+from pipeline import spoken_name, length, plays
 
 TEAMS_HE = {
     "ATL": "אטלנטה", "BOS": "בוסטון", "BKN": "ברוקלין", "CHA": "שארלוט", "CHI": "שיקגו",
@@ -560,6 +560,7 @@ def _write(facts: dict, max_clutch: int) -> dict:
                               **({"play": "layup", "replay": True} if fgm else {"play": "hero"})), 3))
     S.append(_scene("תעשו מנוי, המשחק הבא כבר בדרך!", "המשחק הבא בדרך", "cta", camera="static", beat="cta",
                     play="celebrate" if won else "hero", energy=2))
+    spoken_name.scenes(S)   # before choosing lines, so the longer name is counted in the 45 seconds
     S = length.choose(S)
     for x, y in zip(S, S[1:]):   # not the same opening twice in a row
         if y.get("when") in QUARTERS.values() and x.get("when") == y["when"]:

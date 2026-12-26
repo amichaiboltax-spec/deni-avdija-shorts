@@ -19,6 +19,7 @@ class Player:
     state_file: str           # which games already have a video
     say: dict = field(default_factory=dict)    # plain word -> vocalised word, only for the voice (captions stay plain)
     look: dict = field(default_factory=dict)   # 3D model in engine/assets and its colours
+    spoken_name: str = ""     # if set, every time the narration names him it says this (owner's request), captions too
     hashtags: tuple = ()
     tags: tuple = ()
 
@@ -31,6 +32,7 @@ PLAYERS = {p.key: p for p in (
     Player(
         key="avdija", name="Deni Avdija", name_he="דני אבדיה", nick_he="דני", espn_id="4683021", jersey="8",
         state_file="processed_games.json", say={"דני": "דֶנִי"}, look={"model": "hero"},
+        spoken_name="דני פאקינג אבדיה",   # the channel owner's catchphrase, in voice and captions only
         hashtags=("#דניאבדיה", "#DeniAvdija"),
         tags=("דני אבדיה", "Deni Avdija", "אבדיה", "Avdija highlights", "Deni Avdija highlights"),
     ),

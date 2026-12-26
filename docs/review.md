@@ -32,7 +32,7 @@ Checklist for the critic:
 - **The moves match the game:** each move shown is a play the player really made (facts.md), shot type and side right.
 - **Facts:** every number said or written matches facts.md (points, rebounds, assists, score, opponent, overtime).
 - **Text:** Hebrew reads right to left, nothing cut off or overlapping, no English left by mistake, no typos.
-- **Script:** the player is called by his name in the profile (Avdija "דני", Wolf "וולף"); no claim the facts don't back.
+- **Script:** no claim the facts don't back. Avdija is named "דני פאקינג אבדיה" every time, in voice and captions. That is intended, it's the channel owner's catchphrase, so don't flag it; flag a mention that lacks it. Wolf is "דני וולף" / "וולף".
 - **Ending and pacing:** no black or empty frames, the last word lands, nothing runs past the voice.
 
 A video **passes** only with no significant problem. Minor problems are listed for later fixes but do not block.

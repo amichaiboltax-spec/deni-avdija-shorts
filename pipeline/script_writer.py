@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 
 import config
-from pipeline import gemini_client, template_writer
+from pipeline import gemini_client, spoken_name, template_writer
 
 VISUAL_TYPES = ["hook", "scoreboard", "stat", "moment", "quote", "comparison", "cta"]
 # what the 3D player does in the scene (engine/plays.js)
@@ -130,6 +130,11 @@ def _llm(facts: dict, provider: str) -> dict:
 
 
 def write_short(facts: dict) -> dict:
+    # after any polish, so a rewrite can never drop the owner's way of naming the player
+    return spoken_name.apply(_write_short(facts))
+
+
+def _write_short(facts: dict) -> dict:
     provider = config.llm_provider()
     short = None
     if provider == "gemini":
