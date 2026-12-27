@@ -38,7 +38,9 @@ def run_for_game(game: dict, upload: bool = True) -> dict:
     facts = research.research(game)
     _save(out, "research.json", {**facts, "plays": game.get("all_player_plays", [])})   # all his plays, for the review
     print("[2/4] writing the script")
-    short = script_writer.write_short(facts)
+    # the writer needs every play of the game: the 3D moves are taken from them (research.json keeps the short version)
+    short = script_writer.write_short({**facts, "game": {**facts["game"], "all_player_plays": game.get("all_player_plays") or []}})
+    short["game"] = facts["game"]
     _save(out, "short.json", short)
     print("[3/4] rendering video assets" + (" + [4/4] uploading" if upload else ""))
     return {"out_dir": str(out), **produce(short, out, upload)}

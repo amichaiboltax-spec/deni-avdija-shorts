@@ -73,12 +73,13 @@ function jerseyTexture(st) {
   for (const [half, big, small] of [[0, 500, st.word || ''], [1, 520, st.name || '']]) {
     const cx = 512 + half * 1024;
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    g.font = `900 ${big}px Heebo`; g.lineWidth = 34; g.strokeStyle = st.trim; g.fillStyle = st.ink;
-    const y = half ? 560 : 610;
+    g.font = `900 ${big}px Heebo`; g.font = `900 ${Math.round(big * Math.min(1, 400 / g.measureText(st.num).width))}px Heebo`; g.lineWidth = 34;   // two digits must not run into the side stripes
+    g.strokeStyle = st.trim; g.fillStyle = st.ink;
+    const y = half ? 600 : 610;
     g.strokeText(st.num, cx, y); g.fillText(st.num, cx, y);
     g.font = '900 104px Heebo'; g.lineWidth = 14;
-    const ty = half ? 262 : 372;
-    if (small) { g.strokeText(small, cx, ty); g.fillText(small, cx, ty); }
+    const ty = half ? 236 : 372;
+    if (small) { g.letterSpacing = '10px'; if (st.trim !== st.ink) g.strokeText(small, cx, ty); g.fillText(small, cx, ty); g.letterSpacing = '0px'; }   // an outline in the colour of the letters would only glue them together
   }
   // soft fabric folds
   let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -144,6 +145,7 @@ export class Player {
       g.setAttribute('loose', new THREE.BufferAttribute(new Float32Array(b, p.loose[0], n), 1));
       g.setIndex(new THREE.BufferAttribute(new Uint32Array(b, p.idx[0], p.idx[1]), 1));
       const m = new THREE.MeshStandardMaterial({ side: p.two ? THREE.DoubleSide : THREE.FrontSide });
+      if (p.name === 'skin' || p.name === 'eyes') { m.onBeforeCompile = s => this.softFace(s); m.customProgramCacheKey = () => 'face'; }
       if (p.name === 'skin') { m.vertexColors = true; m.roughness = 0.62; if (st.skin) m.color.set(st.skin); }
       if (p.name === 'eyes') { m.vertexColors = true; m.roughness = 0.08; }
       if (p.name === 'shoes') { m.vertexColors = true; m.roughness = 0.35; }
@@ -157,12 +159,15 @@ export class Player {
           s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float loose; attribute vec3 color; uniform vec3 uSway; varying vec3 vEdge; varying vec2 vU;')
             .replace('#include <skinning_vertex>', `#include <skinning_vertex>
               vEdge = color; vU = uv;
-              transformed += uSway * loose * (0.75 + 0.35 * sin(position.x * 23. + position.z * 31. + position.y * 9.));`);
+              transformed += uSway * loose * (0.75 + 0.35 * sin(position.x * 23. + position.z * 31. + position.y * 9.));`)
+            // the cloth wins against skin that lies a few cm over it: a raised shoulder does not cut through the strap
+            .replace('#include <project_vertex>', `#include <project_vertex>
+              { vec4 near = projectionMatrix * (mvPosition + vec4(0., 0., mix(.03, .06, smoothstep(.55, .65, uv.y)) * smoothstep(-.1, .25, normalize(transformedNormal).z), 0.)); gl_Position.z = near.z / near.w * gl_Position.w; }`);
           s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEdge; varying vec2 vU; uniform vec3 uTrim;')
             .replace('#include <map_fragment>', `#include <map_fragment>
               diffuseColor.rgb = mix(uTrim, diffuseColor.rgb, smoothstep(.17, .22, vEdge.r));
               diffuseColor.rgb = mix(diffuseColor.rgb, uTrim, smoothstep(.90, .905, ${shorts ? 'vU.x' : 'vEdge.g'}) ${shorts ? '' : '* step(vU.y, .72)'});
-              if (!gl_FrontFacing) diffuseColor.rgb *= .35;`);
+              if (!gl_FrontFacing) { ${shorts ? '' : 'if (vU.y > .55) discard;'} diffuseColor.rgb *= .35; }   // no dark lining sticking out behind a raised shoulder`);
         };
         m.customProgramCacheKey = () => 'cloth' + shorts;
       }
@@ -173,13 +178,21 @@ export class Player {
       this.group.add(mesh);
     }
   }
+  // a raised arm must not paint a hard dark stripe across the face: shadows fade out from the neck up
+  softFace(s) {
+    s.uniforms.uNeck = { value: new THREE.Vector2(this.J[this.i.Neck].y, this.J[this.i.Head].y) };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uNeck; varying float vShade;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvShade = mix(1., .22, smoothstep(uNeck.x, uNeck.y, position.y));');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vShade;')
+      .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#define getShadow(a, b, k, c, d, e) getShadow(a, b, (k) * vShade, c, d, e)');
+  }
   // short hair: a stack of thin shells, each one keeps only the strands that are long enough to reach it
   hair(g, root, tint) {
     const N = 9, col = tint ? new THREE.Color(tint) : new THREE.Color().setRGB(...root, THREE.SRGBColorSpace);
     for (let k = 0; k < N; k++) {
       const m = new THREE.MeshStandardMaterial({ color: col, roughness: .8, envMapIntensity: .5 }), h = { value: k / (N - 1) };
       m.onBeforeCompile = s => {
-        s.uniforms.uK = h;
+        this.softFace(s); s.uniforms.uK = h;
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float loose; attribute vec3 color; uniform float uK; varying vec3 vRoot; varying vec2 vCov;')
           .replace('#include <begin_vertex>', `#include <begin_vertex>
             vRoot = position; vCov = color.rg;

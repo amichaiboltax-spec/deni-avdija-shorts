@@ -30,30 +30,36 @@ function bug(g, W, cfg, a, s, d, hitAt) {
 }
 
 function headline(g, W, H, s, d, D, cfg, hitAt) {
+  const miss = (s.opt || {}).miss, flat = miss && s.big;   // a miss: the ball comes off the rim, so its text is one line under the captions
+  let low = !s.big && hitAt < 90 && ['rebound', 'putback', 'assist3'].includes(s.play);   // the ball is high in the picture: the text goes under the captions
+  let side = s.big && !miss && hitAt < 90 && s.play === 'rebound';   // a number over a rebound stands on the left, away from the rim, and its words go under the captions
   // never over the finish: either gone before the take-off, or stamped in right after the ball is through
   if (hitAt < 90 && s.play !== 'cross' && !s.cut) {
     const rep = s.plan.find(q => q.replay), room = (rep && !(s.big && rep.d0 - hitAt < .9) ? rep.d0 : D) - hitAt - .22;   // and gone again before the replay, but a number stays long enough to be read
-    if (room < (hitAt > 1.75 ? .6 : .9) && hitAt > .9) D = Math.min(D, hitAt - (hitAt > 1.75 ? .95 : .05)); else { d -= hitAt + .22; D = Math.min(room, 2.1); }
+    if (room < (hitAt > 1.75 ? .6 : .9) && hitAt > .9) D = Math.min(D, hitAt - (hitAt > 1.75 ? .95 : .05)); else { d -= hitAt + .22; D = Math.min(room, 2.1); low = side = false; }
+    if (miss) low = true;
   }
   if (d < 0 || d > D) return;
-  const T = cfg.theme, tight = s.cut && s.kind === 'hook', y0 = tight ? 70 : 245, big = String(s.big || ''), text = s.text || '';
+  const T = cfg.theme, tight = s.cut && s.kind === 'hook', y0 = tight ? 70 : low ? 1440 : 245, big = flat ? '' : String(s.big || ''), text = flat && !String(s.text || '').includes(s.big) ? `${s.big} ${s.text || ''}` : s.text || '';
   const o = 1 - cl((d - (D - .12)) / .12); g.save(); g.globalAlpha = o; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineJoin = 'round';
   let y = y0;
   if (big) {
     // count up when it is a plain number, otherwise stamp it in
     const m = big.match(/^([+-]?)(\d+)$/), k = back(d / .28), n = m ? m[1] + Math.round(+m[2] * out3(d / .45)) : big;
-    g.save(); g.translate(W / 2, y + (tight ? 105 : s.kind === 'hook' ? 150 : 125)); g.transform(1, 0, -.12, 1, 0, 0); g.scale(k, k); g.direction = 'ltr';
+    g.save(); g.translate(side ? W * .25 : W / 2, y + (tight ? 105 : s.kind === 'hook' ? 150 : 125)); g.transform(1, 0, -.12, 1, 0, 0); g.scale(k, k); g.direction = 'ltr';
     const sz = fit(g, big, 860, tight ? 220 : s.kind === 'hook' ? 330 : 270); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 40; g.shadowOffsetY = 12;
     g.lineWidth = sz * .1; g.strokeStyle = '#0b0d18'; g.strokeText(n, 0, 0); g.shadowColor = 'transparent';
     const gr = g.createLinearGradient(0, -sz * .4, 0, sz * .4); gr.addColorStop(0, '#fff6c9'); gr.addColorStop(.5, '#ffcf3a'); gr.addColorStop(1, '#ff8a1c'); g.fillStyle = gr; g.fillText(n, 0, 0); g.restore();
     y += tight ? 215 : s.kind === 'hook' ? 320 : 262;
   }
+  if (side) y = 1440;
   const same = big && text.replace(/[^\d/+\-]/g, '') === big.replace(/[^\d/+\-]/g, '');
   const label = same ? text.replace(big, '').trim() || text : text;
   if (label) {
-    const k = out3((d - (big ? .12 : 0)) / .22); let sz = big ? 76 : 98; g.font = F(sz); const L = lines(g, label, 860); if (L.length > 2) { sz = 74; g.font = F(sz); }
-    const LL = lines(g, label, 860), lh = sz * 1.28; g.direction = 'rtl';
-    LL.forEach((ln, i) => { const w = g.measureText(ln).width + 74, x = (W - w) / 2 + (1 - k) * (i % 2 ? -W : W) * .9, yy = y + i * (lh + 10);
+    const k = out3((d - (big ? .12 : 0)) / .22); let sz = big ? 76 : low ? 74 : 98; g.font = F(sz); const L = lines(g, label, 860); if (L.length > 2) { sz = 74; g.font = F(sz); }
+    else if (L.length === 2) { const one = Math.floor(sz * 860 / g.measureText(label).width); if (one >= 66) sz = one; g.font = F(sz); }   // one line keeps clear of the player's head
+    const LL = lines(g, label, 860), lh = sz * 1.28; g.direction = 'rtl'; g.globalAlpha *= Math.max(0, Math.min(1, k));   // fades in on the spot, never cut by the edge
+    LL.forEach((ln, i) => { const w = g.measureText(ln).width + 74, x = (W - w) / 2 + (1 - k) * (i % 2 ? -60 : 60), yy = y + i * (lh + 10);
       g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24; para(g, x, yy, w, lh, 14, i % 2 ? '#0b0d18' : T.jersey); g.shadowBlur = 0; para(g, x - 26, yy, 12, lh, 14, '#ffcf3a');
       g.fillStyle = i % 2 ? '#fff' : inkOn(T.jersey); g.fillText(ln, x + w / 2, yy + lh / 2 + sz * .05); });
   }
@@ -95,8 +101,9 @@ export function drawOverlay(g, W, H, cfg, s, d, info) {
     g.beginPath(); g.arc(x + w - 38, y + 36, 11 + 3 * Math.sin(u * 9), 0, 7); g.fillStyle = '#e0142c'; g.fill(); g.restore(); }
   captions(g, W, H, s, d);
   // quick diagonal wipe into every replay, and into and out of the closing minutes; the other cuts are plain
-  for (const g0 of s.plan) { if (g0.cont || (g0.d0 > 0 && !g0.replay) || (g0.d0 > 0 && s.play === 'cross')) continue; const u = d - g0.d0; if (u >= 0 && u < .2 && ((s.i > 0 && !s.cut && !cfg.scenes[s.i - 1]?.bug !== !s.bug) || g0.d0 > 0)) { const k = out3(u / .2), L = W * 1.7;
-    [[T.jersey, 0], ['#ffcf3a', .16], [T.home || T.rival, .26]].forEach(([c, o]) => { const x = -W * .35 - (k * 1.45 - o) * L; g.save(); g.beginPath(); g.moveTo(x + 260, 0); g.lineTo(x + L + 260, 0); g.lineTo(x + L - 260, H); g.lineTo(x - 260, H); g.closePath(); g.globalAlpha = .96; g.fillStyle = c; g.fill(); g.restore(); }); } }
+  for (const g0 of s.plan) { if (g0.cont || (g0.d0 > 0 && !g0.replay) || (g0.d0 > 0 && s.play === 'cross')) continue; const u = d - g0.d0; if (u >= 0 && u < .26 && ((s.i > 0 && !s.cut && !cfg.scenes[s.i - 1]?.bug !== !s.bug) || g0.d0 > 0)) { const k = u / .26;
+    // three ribbons sweep over the cut; they never fill the whole picture, which would read as a blank frame
+    [[T.home || T.rival, 0, .2], ['#ffcf3a', .22, .1], [T.jersey, .34, .2]].forEach(([c, o, w]) => { const x = W * (.42 - k * 1.45 + o), L = W * w; g.save(); g.beginPath(); g.moveTo(x + 260, 0); g.lineTo(x + L + 260, 0); g.lineTo(x + L - 260, H); g.lineTo(x - 260, H); g.closePath(); g.globalAlpha = .96; g.fillStyle = c; g.fill(); g.restore(); }); } }
   // progress bar
   g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, H - 10, W, 10); g.fillStyle = '#ffcf3a'; const p = (s.f0 / cfg.fps + d) / (cfg.total / cfg.fps); g.fillRect(W * (1 - p), H - 10, W * p, 10);
 }

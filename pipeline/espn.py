@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+import time
 import unicodedata
 from typing import Any
 
@@ -17,9 +18,16 @@ GAME_LENGTH = dt.timedelta(hours=2, minutes=40)  # tip-off -> final buzzer estim
 
 
 def _get(url: str, **params) -> dict[str, Any]:
-    r = requests.get(url, params=params, headers=HEADERS, timeout=30)
-    r.raise_for_status()
-    return r.json()
+    for wait in (5, 20, 60, 0):   # one slow answer must not cost a whole build
+        try:
+            r = requests.get(url, params=params, headers=HEADERS, timeout=30)
+            r.raise_for_status()
+            return r.json()
+        except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as e:
+            if not wait or (e.response is not None and e.response.status_code < 500):
+                raise
+            print(f"  ESPN did not answer, trying again in {wait} s")
+            time.sleep(wait)
 
 
 def _norm(s: str) -> str:

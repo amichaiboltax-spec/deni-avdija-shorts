@@ -51,18 +51,24 @@ const clean = s => { const p = getPlay(s); if (!p.clean || p.span < s.frames) { 
 function plan(s, i) {
   const p = getPlay(s), D = s.frames / cfg.fps, segs = [], n = p.alt || p.cams.length; let v = s.camera || 0;   // cams[alt] is a second way to film the run-up, never the finish
   if (p.loop) {
-    const cut = D > 3.4 && n > 1 ? D * .55 : D; segs.push({ d0: 0, d1: cut, t0: 0, sp: 1, cam: v % n });
-    if (cut < D) segs.push({ d0: cut, d1: D, t0: cut, sp: 1, cam: (v + 1) % n });
+    // p.run: how long the floor lasts. A longer scene is cut into more shots and each one starts early enough to end before the basket
+    const run = p.run || 1e9, cuts = n > 1 && D > 3.4 ? [0, D * .55, D] : [0, D];
+    if (cuts.length > 2 && D * .55 > run) { const k = Math.ceil(D / run); cuts.length = 0; for (let j = 0; j <= k; j++) cuts.push(D * j / k); }
+    for (let j = 0; j + 1 < cuts.length; j++) { const len = cuts[j + 1] - cuts[j]; segs.push({ d0: cuts[j], d1: cuts[j + 1], t0: Math.max(0, Math.min(cuts[j], run - len)), sp: 1, cam: (v + j) % n }); }
     return segs;
   }
   if (p.whole) return [{ d0: 0, d1: D, t0: 0, sp: Math.min(1, p.end / D), cam: v % n }];
   // the finish lands on the word that calls it (s.cue)
   const lead = p.hit - p.start, tail = Math.min(1.0, p.end - p.hit);
-  let cue = clamp(s.cue ?? lead, .45, Math.max(.5, D - .35)), t0 = p.hit - cue, sp = 1;
+  let cue = clamp(s.cue ?? lead, Math.min(p.minCue || .45, D * .5), Math.max(.5, D - .35)), t0 = p.hit - cue, sp = 1;
   if (cue > lead) { sp = Math.max(.72, lead / cue); cue = lead / sp; t0 = p.start; }
   if (p.pass != null && t0 > p.pass - .4) { sp = Math.min(1.25, (p.hit - p.pass + .4) / cue); t0 = p.hit - cue * sp; }   // the passer is on screen long enough to be seen
   let live = cue + tail; const rest = D - live;
   if (rest < .8) live = D;
+  if (s.play === 'rebound') {   // never the angle that the last rebound was just shown from
+    const last = cfg.scenes.slice(0, i).filter(q => q.play === s.play && q.plan).pop(); if (last && last.plan[last.plan.length - 1].cam === v % n) v++;
+  }
+  if (p.solo) v -= v % n;   // its own camera already cuts to the finish; the others are for the replay
   let cutIn = false; const c1 = cue - (p.late || .62) / sp;   // the other angles only frame the rim: follow the run-up with the tracking camera and cut to them for the finish
   const onWord = s.cuePass && p.pass != null && cue - s.cuePass < p.hit - p.pass - .3;   // the word for the pass comes too close to the word for the basket to play both in one go
   if (p.short != null && v % n && c1 <= .45) v = p.short;   // no time for two angles: the one that sees both the take-off and the rim, with nobody in the way
@@ -84,7 +90,7 @@ function plan(s, i) {
   if (!cutIn) segs.push({ d0: cue, d1: live, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (live - cue)), cam: v % n, cont: true });
   if (live < D) {
     const k = rest > 4.2 && n > 2 ? 2 : 1;
-    for (let j = 0; j < k; j++) { const len = rest / k, q = clamp(1.25 / len, .3, .55), span = len * q, a = Math.max(p.start, Math.min(p.hit - Math.min(.55, span * .62), p.end - span));
+    for (let j = 0; j < k; j++) { const len = rest / k, q = clamp((p.again ? 1.6 : 1.25) / len, .3, p.again ? 1 : .55), span = len * q, a = Math.max(p.start, Math.min(p.hit - Math.min(p.again || .55, span * (p.again ? .7 : .62)), p.end - span));   // p.again: how long before the finish the replay must start to be understood
       segs.push({ d0: live + j * len, d1: live + (j + 1) * len, t0: a, sp: q, cam: (v + 1 + j) % n, replay: true }); }
   }
   return segs;
@@ -134,6 +140,7 @@ window.pose = (sc, d, raw) => { // raw = {t, cam} for debugging
   arena.ribbons.forEach((q, i) => { q.offset.x = time * .05 * (i % 2 ? 1 : -1); });
   const c = p.cams[ci](t, rot ? r2.focus.clone() : r2.focus, r2.ball); if (rot) { turn(c.pos); turn(c.look); turn(r2.focus); }
   if (s.kind === 'cta' && s.play === 'hero') { c.look.y += .5; c.fov += 3; }   // the face stays under the subscribe button
+  if (s.kind === 'cta' && s.play === 'celebrate') { c.look.y += .12; c.fov += 10; }   // and so do the raised hands
   if (s.play === 'cross') { c.look.y += .55; c.fov += 5; }   // room for the number above the head
   const sinceHit = t - p.hit, shake = sinceHit > 0 && ['dunk', 'block', 'assist'].includes(s.play) ? Math.exp(-sinceHit * 6) * .05 : 0;
   cam.position.copy(c.pos).add(V(noise(time, 1) * .025 + Math.sin(time * 61) * shake, noise(time, 4) * .02 + Math.sin(time * 73) * shake, noise(time, 8) * .02));
