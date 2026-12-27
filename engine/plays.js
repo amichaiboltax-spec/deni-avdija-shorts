@@ -69,7 +69,10 @@ export class Stage {
     } else p = this.m.sample('defend', clamp(.8 + t + phase, 0, 5.6));
     p.r.x -= jumpAt == null ? this.m.sample('defend', clamp(.8 + phase, 0, 5.6)).r.x : 0;
     pl.set(place(p, yaw, x, z));
-    if (reach) { const u = t - jumpAt, w = ss(-.45, -.05, u) * (1 - ss(.35, .8, u)); pl.arm('Right', reach, w); pl.arm('Left', reach.clone().add(V(.35, -.35, 0)), w * .8); }
+    if (reach) { const u = t - jumpAt, w = ss(-.45, -.05, u) * (1 - ss(.35, .8, u)); 
+      // the arm on the ball's side goes up for it, the other one stays on its own side: no arm crosses the body
+      const lf = V(Math.cos(yaw), 0, -Math.sin(yaw)), k = reach.clone().sub(pl.p('Spine1')).dot(lf) > 0 ? 1 : -1, near = k > 0 ? 'Left' : 'Right', far = k > 0 ? 'Right' : 'Left';
+      pl.arm(near, reach, w); pl.arm(far, pl.p(far + 'Arm').clone().addScaledVector(lf, -.14 * k).add(V(Math.sin(yaw) * .22, .34, Math.cos(yaw) * .22)), w * .8); }
     return pl;
   }
 }

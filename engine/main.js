@@ -65,6 +65,9 @@ function plan(s, i) {
   if (p.pass != null && t0 > p.pass - .4) { sp = Math.min(1.25, (p.hit - p.pass + .4) / cue); t0 = p.hit - cue * sp; }   // the passer is on screen long enough to be seen
   let live = cue + tail; const rest = D - live;
   if (rest < .8) live = D;
+  if (s.play === 'rebound') {   // never the angle that the last rebound was just shown from
+    const last = cfg.scenes.slice(0, i).filter(q => q.play === s.play && q.plan).pop(); if (last && last.plan[last.plan.length - 1].cam === v % n) v++;
+  }
   if (p.solo) v -= v % n;   // its own camera already cuts to the finish; the others are for the replay
   let cutIn = false; const c1 = cue - (p.late || .62) / sp;   // the other angles only frame the rim: follow the run-up with the tracking camera and cut to them for the finish
   const onWord = s.cuePass && p.pass != null && cue - s.cuePass < p.hit - p.pass - .3;   // the word for the pass comes too close to the word for the basket to play both in one go
