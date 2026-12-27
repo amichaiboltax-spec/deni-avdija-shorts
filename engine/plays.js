@@ -488,14 +488,16 @@ export const PLAYS = {
       const r = T3.at(Math.max(t, .45)); let ball = r.ball; const mate = S.c.mate;
       const u = S.brake(t + 1.15, 1.0, .4), p = S.m.sample('drive', clamp(u, 0, 1.75)); if (u < .3) { const c = S.loopRun(u), z = S.m.sample('drive', .3).r.z + (u - .3) * S.pace(); c.r.x = p.r.x; p.r.z = c.r.z = mix(z, p.r.z, ss(.02, .3, u)); Object.assign(p, blend(c, p, ss(.02, .3, u))); }
       const e = S.m.sample('drive', 1.12); let hp = place(p, 0, -.55 - e.r.x, -5.1 - e.r.z);
-      const y = 1.15, yw = 1.75 * ss(-.36, -.04, t), fw = V(Math.sin(yw), 0, Math.cos(yw));   // the ball turns with his body, in front of his chest
+      const y = 1.15;
       hp = blend(hp, place(S.m.sample('stand', .4), y, hp.r.x, hp.r.z), ss(-.4, .3, t)); hero.set(hp);
-      const ch = hero.p('Spine1').clone().addScaledVector(fw, .32);
+      // the ball turns with his shoulders, an arm's bend in front of the chest, and only at the end towards the team-mate
+      const sh = hero.p('LeftArm').clone().sub(hero.p('RightArm')), yw = mix(Math.atan2(-sh.z, sh.x), 1.75, ss(-.2, 0, t)), fw = V(Math.sin(yw), 0, Math.cos(yw)), sd = V(fw.z, 0, -fw.x);
+      const ch = hero.p('Spine1').clone().addScaledVector(fw, .42).add(V(0, -.06, 0));
       if (t < -.32) ball = S.dribble(hero, t, { rate: 1.9, ph: .715 });
-      if (t < -.25) hero.arm('Left', hero.p('Hips').clone().add(V(.36, .16, .34)), .85 * ss(-1.1, -.75, t));   // the free arm guards the ball, clear of his shorts
-      if (t >= -.42 && t < PASS) { const w = ss(-.42, -.25, t); let b = ch.clone().addScaledVector(fw, .34 * ss(PASS - .16, PASS, t)); if (t < -.32) b = lerp3(ball, b, w); S.carry(hero, b, fw, w); ball = b; }
-      if (t >= PASS) { const w = 1 - ss(PASS + .15, PASS + .6, t), b = ch.clone().addScaledVector(fw, .45); hero.arm('Right', b, w); hero.arm('Left', b.clone().add(V(0, 0, .16)), w); }
-      if (t >= PASS && t < CATCH) ball = arc(ch.clone().addScaledVector(fw, .34), mate.p('Spine1').clone().add(V(-Math.sin(a55) * .36, .02, Math.cos(a55) * .36)), CATCH - PASS, t - PASS);   // into his hands at the chest
+      if (t < -.25) hero.arm('Left', lerp3(hero.p('Hips').clone().add(V(.36, .16, .34)), ch.clone().addScaledVector(sd, .2), ss(-.75, -.45, t)), .85 * ss(-1.1, -.75, t));   // the free arm guards the ball, clear of his shorts
+      if (t >= -.42 && t < PASS) { const w = ss(-.42, -.25, t); let b = ch.clone().addScaledVector(fw, .24 * ss(PASS - .16, PASS, t)); if (t < -.32) b = lerp3(ball, b, w); S.carry(hero, b, fw, w); ball = b; }
+      if (t >= PASS) { const w = 1 - ss(PASS + .15, PASS + .6, t), b = ch.clone().addScaledVector(fw, .36); hero.arm('Right', b.clone().addScaledVector(sd, -.13), w); hero.arm('Left', b.clone().addScaledVector(sd, .13), w); }
+      if (t >= PASS && t < CATCH) ball = arc(ch.clone().addScaledVector(fw, .24), mate.p('Spine1').clone().add(V(-Math.sin(a55) * .36, .02, Math.cos(a55) * .36)), CATCH - PASS, t - PASS);   // into his hands at the chest
       if (t > T3.hit + .1) { const w = ss(T3.hit + .1, T3.hit + .4, t), h = hero.p('Head'); hero.arm('Right', h.clone().add(V(-.35, .45, .1)), w); hero.arm('Left', h.clone().add(V(.35, .45, .1)), w); }
       hero.look(t < CATCH + .6 ? mate.p('Head') : RIM, .8); S.defender(S.c.riv2, t + 1, -.5, -3.6, PI, null, null, .6);
       return { ...r, ball, focus: lerp3(hero.p('Hips'), r.focus, ss(PASS, CATCH, t)) };
