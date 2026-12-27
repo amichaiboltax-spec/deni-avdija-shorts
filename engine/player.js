@@ -145,6 +145,7 @@ export class Player {
       g.setAttribute('loose', new THREE.BufferAttribute(new Float32Array(b, p.loose[0], n), 1));
       g.setIndex(new THREE.BufferAttribute(new Uint32Array(b, p.idx[0], p.idx[1]), 1));
       const m = new THREE.MeshStandardMaterial({ side: p.two ? THREE.DoubleSide : THREE.FrontSide });
+      if (p.name === 'skin' || p.name === 'eyes') { m.onBeforeCompile = s => this.softFace(s); m.customProgramCacheKey = () => 'face'; }
       if (p.name === 'skin') { m.vertexColors = true; m.roughness = 0.62; if (st.skin) m.color.set(st.skin); }
       if (p.name === 'eyes') { m.vertexColors = true; m.roughness = 0.08; }
       if (p.name === 'shoes') { m.vertexColors = true; m.roughness = 0.35; }
@@ -177,13 +178,21 @@ export class Player {
       this.group.add(mesh);
     }
   }
+  // a raised arm must not paint a hard dark stripe across the face: shadows fade out from the neck up
+  softFace(s) {
+    s.uniforms.uNeck = { value: new THREE.Vector2(this.J[this.i.Neck].y, this.J[this.i.Head].y) };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uNeck; varying float vShade;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvShade = mix(1., .22, smoothstep(uNeck.x, uNeck.y, position.y));');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vShade;')
+      .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#define getShadow(a, b, k, c, d, e) getShadow(a, b, (k) * vShade, c, d, e)');
+  }
   // short hair: a stack of thin shells, each one keeps only the strands that are long enough to reach it
   hair(g, root, tint) {
     const N = 9, col = tint ? new THREE.Color(tint) : new THREE.Color().setRGB(...root, THREE.SRGBColorSpace);
     for (let k = 0; k < N; k++) {
       const m = new THREE.MeshStandardMaterial({ color: col, roughness: .8, envMapIntensity: .5 }), h = { value: k / (N - 1) };
       m.onBeforeCompile = s => {
-        s.uniforms.uK = h;
+        this.softFace(s); s.uniforms.uK = h;
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float loose; attribute vec3 color; uniform float uK; varying vec3 vRoot; varying vec2 vCov;')
           .replace('#include <begin_vertex>', `#include <begin_vertex>
             vRoot = position; vCov = color.rg;

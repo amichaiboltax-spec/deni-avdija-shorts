@@ -32,10 +32,11 @@ function bug(g, W, cfg, a, s, d, hitAt) {
 function headline(g, W, H, s, d, D, cfg, hitAt) {
   const miss = (s.opt || {}).miss, flat = miss && s.big;   // a miss: the ball comes off the rim, so its text is one line under the captions
   let low = !s.big && hitAt < 90 && ['rebound', 'putback', 'assist3'].includes(s.play);   // the ball is high in the picture: the text goes under the captions
+  let side = s.big && !miss && hitAt < 90 && s.play === 'rebound';   // a number over a rebound stands on the left, away from the rim, and its words go under the captions
   // never over the finish: either gone before the take-off, or stamped in right after the ball is through
   if (hitAt < 90 && s.play !== 'cross' && !s.cut) {
     const rep = s.plan.find(q => q.replay), room = (rep && !(s.big && rep.d0 - hitAt < .9) ? rep.d0 : D) - hitAt - .22;   // and gone again before the replay, but a number stays long enough to be read
-    if (room < (hitAt > 1.75 ? .6 : .9) && hitAt > .9) D = Math.min(D, hitAt - (hitAt > 1.75 ? .95 : .05)); else { d -= hitAt + .22; D = Math.min(room, 2.1); low = false; }
+    if (room < (hitAt > 1.75 ? .6 : .9) && hitAt > .9) D = Math.min(D, hitAt - (hitAt > 1.75 ? .95 : .05)); else { d -= hitAt + .22; D = Math.min(room, 2.1); low = side = false; }
     if (miss) low = true;
   }
   if (d < 0 || d > D) return;
@@ -45,12 +46,13 @@ function headline(g, W, H, s, d, D, cfg, hitAt) {
   if (big) {
     // count up when it is a plain number, otherwise stamp it in
     const m = big.match(/^([+-]?)(\d+)$/), k = back(d / .28), n = m ? m[1] + Math.round(+m[2] * out3(d / .45)) : big;
-    g.save(); g.translate(W / 2, y + (tight ? 105 : s.kind === 'hook' ? 150 : 125)); g.transform(1, 0, -.12, 1, 0, 0); g.scale(k, k); g.direction = 'ltr';
+    g.save(); g.translate(side ? W * .25 : W / 2, y + (tight ? 105 : s.kind === 'hook' ? 150 : 125)); g.transform(1, 0, -.12, 1, 0, 0); g.scale(k, k); g.direction = 'ltr';
     const sz = fit(g, big, 860, tight ? 220 : s.kind === 'hook' ? 330 : 270); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 40; g.shadowOffsetY = 12;
     g.lineWidth = sz * .1; g.strokeStyle = '#0b0d18'; g.strokeText(n, 0, 0); g.shadowColor = 'transparent';
     const gr = g.createLinearGradient(0, -sz * .4, 0, sz * .4); gr.addColorStop(0, '#fff6c9'); gr.addColorStop(.5, '#ffcf3a'); gr.addColorStop(1, '#ff8a1c'); g.fillStyle = gr; g.fillText(n, 0, 0); g.restore();
     y += tight ? 215 : s.kind === 'hook' ? 320 : 262;
   }
+  if (side) y = 1440;
   const same = big && text.replace(/[^\d/+\-]/g, '') === big.replace(/[^\d/+\-]/g, '');
   const label = same ? text.replace(big, '').trim() || text : text;
   if (label) {
