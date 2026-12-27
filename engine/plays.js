@@ -129,7 +129,7 @@ export const PLAYS = {
       }
       hero.look(t < HIT ? RIM : V(X, 2.1, 6), .6);
       S.defender(d1, t - .1, 1.05, -1.0, PI + .35, 1.72, V(.72, 2.72, -.6), .3);
-      S.defender(d2, t, 2.3, -2.9 + .5 * ss(.6, 1.6, t), PI + .5, null, null, 1);
+      S.defender(d2, t, 2.75, -2.9 + .5 * ss(.6, 1.6, t), PI + .5, null, null, 1);
       return { ball, net, focus: hero.p('Hips').clone(), bend, hype: ss(HIT - .4, HIT + .15, t) };
     };
     const rb = S.bounceBeats(-1.2, 1.1, 1.9, .055);
@@ -298,7 +298,7 @@ export const PLAYS = {
       else if (u < 0) ball = arc(V(.06, 3.2, -.16), grab, .62, u + .62);
       else { const k = ss(.05, .45, u); ball = lerp3(grab, c.clone().addScaledVector(fw, .34).add(V(0, .02, 0)), k).addScaledVector(fw, .2 * Math.sin(k * PI)); S.carry(hero, ball, fw, 1); }   // down in front of the face, not through it
       if (u < 0) { const w = ss(-.5, -.03, u); hero.arm('Right', lerp3(ball, grab, w).add(V(-.13, -.06, -.08)), w); hero.arm('Left', lerp3(ball, grab, w).add(V(.13, -.06, -.08)), w); hero.look(ball, .8); }
-      S.defender(S.c.riv1, t, .95, -.6, PI + .3, HIT + .07, V(.5, 2.62, -.75), .2); S.defender(S.c.riv2, t, 1.35, -2.6, -.5, HIT + .1, V(1.0, 2.5, -2.1), 1.1);
+      S.defender(S.c.riv1, t, 1.38, -.5, PI + .45, HIT + .07, V(.82, 2.62, -.72), .2); S.defender(S.c.riv2, t, 1.35, -2.6, -.5, HIT + .1, V(1.0, 2.5, -2.1), 1.1);
       return { ball, net: null, focus: hero.p('Hips').clone(), bend: u > -.62 ? .05 * Math.exp(-(u + .62) * 6) * Math.cos(u * 40) : 0, hype: .35 + .4 * ss(-.1, .2, u) };
     };
     return { start: .2, hit: HIT, end: 3.0, minCue: 1.05, again: 1.1, at, ev: [{ t: HIT - .62, type: 'rim' }, { t: HIT - .35, type: 'squeak' }, { t: HIT, type: 'catch', v: 1.3 }, { t: HIT + .1, type: 'cheer', v: .5 }, { t: HIT + .5, type: 'step', v: 1.6 }],
@@ -476,7 +476,7 @@ export const PLAYS = {
       if (t < HIT) { hero.hold('Right', g, lerp3(V(-.85, -.15, -.35), V(-.1, -.8, -.6), push).normalize(), up, w); hero.hold('Left', g, V(.95, -.1, -.2).normalize(), up, w * (1 - ss(HIT - .16, HIT - .04, t))); }
       else { const u = t - HIT; hero.arm('Right', V(-.12, 3.12 - .3 * u, -.4), w); hero.aim('Right', V(0, mix(1, -.4, ss(0, .16, u)), mix(.3, 1, ss(0, .16, u))), V(0, mix(.5, -1, ss(0, .16, u)), mix(1, -.4, ss(0, .16, u))), w); }
       hero.look(t < HIT ? ball : RIM, .75);
-      S.defender(S.c.riv1, t, .75, -.75, PI + .3, HIT - .1, V(.35, 2.62, -.75), .2); S.defender(S.c.riv2, t, 1.35, -2.6, -.5, HIT, V(1.0, 2.5, -2.1), 1.1);
+      S.defender(S.c.riv1, t, 1.3, -.6, PI + .4, HIT - .1, V(.72, 2.62, -.72), .2); S.defender(S.c.riv2, t, 1.5, -3.0, -.5, HIT, V(1.0, 2.5, -2.1), 1.1);
       return { ball, net, focus: hero.p('Hips').clone(), bend: t > .8 ? .05 * Math.exp(-(t - .8) * 6) * Math.cos((t - .8) * 40) : 0, hype: ss(HIT - .2, HIT + .2, t) };
     };
     return { start: 0, hit: HIT, end: 2.9, at, ev: [{ t: .8, type: 'rim' }, { t: 1.05, type: 'squeak' }, { t: CATCH, type: 'catch' }, { t: HIT, type: 'swish' }, { t: HIT + .1, type: 'cheer', v: .9 }, { t: HIT + .55, type: 'step', v: 1.5 }],
