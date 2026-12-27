@@ -73,7 +73,8 @@ function jerseyTexture(st) {
   for (const [half, big, small] of [[0, 500, st.word || ''], [1, 520, st.name || '']]) {
     const cx = 512 + half * 1024;
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    g.font = `900 ${big}px Heebo`; g.lineWidth = 34; g.strokeStyle = st.trim; g.fillStyle = st.ink;
+    g.font = `900 ${big}px Heebo`; g.font = `900 ${Math.round(big * Math.min(1, 400 / g.measureText(st.num).width))}px Heebo`; g.lineWidth = 34;   // two digits must not run into the side stripes
+    g.strokeStyle = st.trim; g.fillStyle = st.ink;
     const y = half ? 560 : 610;
     g.strokeText(st.num, cx, y); g.fillText(st.num, cx, y);
     g.font = '900 104px Heebo'; g.lineWidth = 14;

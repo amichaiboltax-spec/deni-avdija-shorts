@@ -257,14 +257,14 @@ export const PLAYS = {
 
   assist(S, o = {}) {
     // Deni drives, draws two, drops it off, the team-mate finishes above the rim
-    const lay = o.fin === 'layup' || o.fin === 'float', D = lay ? PLAYS.layup(S, { who: 'mate', fin: o.fin === 'float' ? 'float' : 'roll', dist: o.dist }) : PLAYS.dunk(S, { who: 'mate', two: o.fin === 'lob', lob: o.fin === 'lob', soft: o.soft }), hero = S.c.hero, mate = S.c.mate, lob = o.fin === 'lob', PASS = .62, CATCH = lob ? 1.54 : 1.1, far = o.fin === 'float';
+    const lay = o.fin === 'layup' || o.fin === 'float', D = lay ? PLAYS.layup(S, { who: 'mate', fin: o.fin === 'float' ? 'float' : 'roll', dist: o.dist }) : PLAYS.dunk(S, { who: 'mate', two: o.fin === 'lob', lob: o.fin === 'lob', soft: o.soft }), hero = S.c.hero, mate = S.c.mate, lob = o.fin === 'lob', PASS = .62, YAW = o.fin === 'float' ? -1.95 : lob ? -1.25 : -1.5, CATCH = lob ? 1.54 : 1.1, far = o.fin === 'float';
     let oop;   // where the lob is caught
     const path = t => { const p = S.m.sample('driveR', clamp(t + 1.45, 0, 2.5)); const e = S.m.sample('driveR', 2.07); const c = Math.cos(-.55), n = Math.sin(-.55); return place(p, -.55, 2.0 - (e.r.x * c + e.r.z * n), -3.5 - (-e.r.x * n + e.r.z * c)); };
     const at = t => {
       if (lob && !oop) oop = D.at(CATCH + .02).ball.clone();
       const r = D.at(t); let ball = r.ball;
-      let hp = path(S.brake(t, .45, .5)); if (t > .62) hp = blend(hp, (() => { const q = place(S.m.sample('stand', .4), -.9, hp.r.x, hp.r.z); return q; })(), ss(.62, 1.05, t));
-      hero.set(hp); const fw = V(Math.sin(-.9), 0, Math.cos(-.9)), hand = lob ? oop : mate.p('Spine1').clone().add(V(-.12, -.02, .42));
+      let hp = path(S.brake(t, .45, .5)); if (t > .34) hp = blend(hp, (() => { const q = place(S.m.sample('stand', .4), YAW, hp.r.x, hp.r.z); return q; })(), ss(.34, .8, t));
+      hero.set(hp); const fw = V(Math.sin(YAW), 0, Math.cos(YAW)), hand = lob ? oop : mate.p('Spine1').clone().add(V(-.12, -.02, .42));
       const chest = hero.p('Spine1').clone().addScaledVector(fw, .32);
       if (t < .3) ball = S.dribble(hero, t, { yaw: -.55, rate: 1.9, ph: .52 });
       if (t >= .2 && t < PASS) { const w = ss(.2, .36, t), out = ss(PASS - .16, PASS, t); let b = lerp3(chest, chest.clone().addScaledVector(fw, .34), out); if (t < .3) b = lerp3(ball, b, w); S.carry(hero, b, fw, w); ball = b; }
