@@ -246,7 +246,7 @@ export const PLAYS = {
     };
     const P = V(px, 0, pz), q = (s, u, f) => P.clone().addScaledVector(rt, s).addScaledVector(fw, f).add(V(0, u, 0));
     const dr = lead === 'catch' ? [{ t: 0, type: 'pass' }, { t: .5, type: 'catch' }] : S.bounceBeats(-.4, .55, 1.7, .1), side = ang < 0 ? -1 : 1;
-    return { start: 0, hit: HIT, end: HIT + 1.1, at, split: REL, ev: [...dr, { t: .75, type: 'squeak' }, { t: 1.1, type: 'step' }, { t: REL, type: 'release' }, o.miss ? { t: HIT, type: 'rim' } : { t: HIT, type: 'swish' }, o.miss ? { t: HIT + .15, type: 'groan' } : { t: HIT + .1, type: 'cheer', v: .9 }],
+    return { start: 0, hit: HIT, end: HIT + 1.1, at, split: REL, ...(o.miss ? { again: .4 } : {}), ev: [...dr, { t: .75, type: 'squeak' }, { t: 1.1, type: 'step' }, { t: REL, type: 'release' }, o.miss ? { t: HIT, type: 'rim' } : { t: HIT, type: 'swish' }, o.miss ? { t: HIT + .15, type: 'groan' } : { t: HIT + .1, type: 'cheer', v: .9 }],
       cams: [
         (t, f, b) => t < REL + .12 ? cam(q(3.5 - .3 * t, 1.2, .95), q(0, mix(1.45, 2.25, ss(.8, REL, t)), .3 + slip(t) * .45), mix(44, 50, ss(.8, REL, t)))
           // behind the shooter: the ball stays in the picture all the way
@@ -370,7 +370,10 @@ export const PLAYS = {
       else {
         const own = S.dribble(hero, t, { yaw: 0, rate: 1.9, ph: .2, w: ss(.3, .55, u), side: .36, ahead: .6, hand: 'Left' });
         const p0 = V(own0.x + 3.4 * u, own0.y + .5 * u - 4.2 * u * u, own0.z + 2.6 * u); if (p0.y < .12) p0.y = .12 + Math.abs(Math.sin((u - .49) * 7)) * .55;
-        ball = lerp3(p0, own, ss(.3, .62, u)); hero.arm('Right', V(own0.x + .35 + .8 * u, .85, own0.z + .9 * u), w);
+        ball = lerp3(p0, own, ss(.3, .62, u));
+        // in front of his legs, never through them
+        const legs = Math.max(...['LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].map(n => hero.p(n).z)) + .4; ball.z = mix(ball.z, Math.max(ball.z, legs), ss(.02, .2, u) * (1 - ss(.6, .85, u)));
+        hero.arm('Right', V(own0.x + .35 + .8 * u, .85, own0.z + .9 * u), w);
       }
       hero.look(u < .4 ? ball : RIM, .7); r.look(u < 0 ? hero.p('Head') : ball, .7); S.c.riv2.visible = false;
       return { ball, net: null, focus: hero.p('Hips').clone(), hype: .3 + .5 * ss(0, .3, u) };

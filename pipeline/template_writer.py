@@ -124,7 +124,7 @@ def describe_play(p: dict, last: str) -> tuple[str, str] | None:
             return f"{when}, {NICK} מוצא חבר מחוץ לקשת, ושלשה.", "אסיסט לשלשה"
         if "dunk" in low:
             return f"{when}, מסירה של {NICK}, ודאנק של החבר.", "אסיסט לדאנק"
-        return f"{when}, {NICK} מוסר, והחבר קולע.", "עוד אסיסט"
+        return f"{when}, {NICK} מוסר, והחבר קולע.", "אסיסט"
     if f"({config.PLAYER_NAME} steals)" in t:
         return f"{when}, {NICK} גונב את הכדור מהיריב.", "חטיפה"
     if t.startswith(config.PLAYER_NAME) and " blocks " in t:

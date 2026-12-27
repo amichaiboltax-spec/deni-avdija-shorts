@@ -75,11 +75,11 @@ function jerseyTexture(st) {
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     g.font = `900 ${big}px Heebo`; g.font = `900 ${Math.round(big * Math.min(1, 400 / g.measureText(st.num).width))}px Heebo`; g.lineWidth = 34;   // two digits must not run into the side stripes
     g.strokeStyle = st.trim; g.fillStyle = st.ink;
-    const y = half ? 560 : 610;
+    const y = half ? 600 : 610;
     g.strokeText(st.num, cx, y); g.fillText(st.num, cx, y);
     g.font = '900 104px Heebo'; g.lineWidth = 14;
-    const ty = half ? 262 : 372;
-    if (small) { g.strokeText(small, cx, ty); g.fillText(small, cx, ty); }
+    const ty = half ? 236 : 372;
+    if (small) { g.letterSpacing = '10px'; if (st.trim !== st.ink) g.strokeText(small, cx, ty); g.fillText(small, cx, ty); g.letterSpacing = '0px'; }   // an outline in the colour of the letters would only glue them together
   }
   // soft fabric folds
   let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -158,12 +158,15 @@ export class Player {
           s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float loose; attribute vec3 color; uniform vec3 uSway; varying vec3 vEdge; varying vec2 vU;')
             .replace('#include <skinning_vertex>', `#include <skinning_vertex>
               vEdge = color; vU = uv;
-              transformed += uSway * loose * (0.75 + 0.35 * sin(position.x * 23. + position.z * 31. + position.y * 9.));`);
+              transformed += uSway * loose * (0.75 + 0.35 * sin(position.x * 23. + position.z * 31. + position.y * 9.));`)
+            // the cloth wins against skin that lies a few cm over it: a raised shoulder does not cut through the strap
+            .replace('#include <project_vertex>', `#include <project_vertex>
+              { vec4 near = projectionMatrix * (mvPosition + vec4(0., 0., mix(.03, .06, smoothstep(.55, .65, uv.y)) * smoothstep(-.1, .25, normalize(transformedNormal).z), 0.)); gl_Position.z = near.z / near.w * gl_Position.w; }`);
           s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEdge; varying vec2 vU; uniform vec3 uTrim;')
             .replace('#include <map_fragment>', `#include <map_fragment>
               diffuseColor.rgb = mix(uTrim, diffuseColor.rgb, smoothstep(.17, .22, vEdge.r));
               diffuseColor.rgb = mix(diffuseColor.rgb, uTrim, smoothstep(.90, .905, ${shorts ? 'vU.x' : 'vEdge.g'}) ${shorts ? '' : '* step(vU.y, .72)'});
-              if (!gl_FrontFacing) diffuseColor.rgb *= .35;`);
+              if (!gl_FrontFacing) { ${shorts ? '' : 'if (vU.y > .55) discard;'} diffuseColor.rgb *= .35; }   // no dark lining sticking out behind a raised shoulder`);
         };
         m.customProgramCacheKey = () => 'cloth' + shorts;
       }

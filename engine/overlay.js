@@ -30,14 +30,16 @@ function bug(g, W, cfg, a, s, d, hitAt) {
 }
 
 function headline(g, W, H, s, d, D, cfg, hitAt) {
+  const miss = (s.opt || {}).miss, flat = miss && s.big;   // a miss: the ball comes off the rim, so its text is one line under the captions
   let low = !s.big && hitAt < 90 && ['rebound', 'putback', 'assist3'].includes(s.play);   // the ball is high in the picture: the text goes under the captions
   // never over the finish: either gone before the take-off, or stamped in right after the ball is through
   if (hitAt < 90 && s.play !== 'cross' && !s.cut) {
     const rep = s.plan.find(q => q.replay), room = (rep && !(s.big && rep.d0 - hitAt < .9) ? rep.d0 : D) - hitAt - .22;   // and gone again before the replay, but a number stays long enough to be read
     if (room < (hitAt > 1.75 ? .6 : .9) && hitAt > .9) D = Math.min(D, hitAt - (hitAt > 1.75 ? .95 : .05)); else { d -= hitAt + .22; D = Math.min(room, 2.1); low = false; }
+    if (miss) low = true;
   }
   if (d < 0 || d > D) return;
-  const T = cfg.theme, tight = s.cut && s.kind === 'hook', y0 = tight ? 70 : low ? 1440 : 245, big = String(s.big || ''), text = s.text || '';
+  const T = cfg.theme, tight = s.cut && s.kind === 'hook', y0 = tight ? 70 : low ? 1440 : 245, big = flat ? '' : String(s.big || ''), text = flat && !String(s.text || '').includes(s.big) ? `${s.big} ${s.text || ''}` : s.text || '';
   const o = 1 - cl((d - (D - .12)) / .12); g.save(); g.globalAlpha = o; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineJoin = 'round';
   let y = y0;
   if (big) {
@@ -53,6 +55,7 @@ function headline(g, W, H, s, d, D, cfg, hitAt) {
   const label = same ? text.replace(big, '').trim() || text : text;
   if (label) {
     const k = out3((d - (big ? .12 : 0)) / .22); let sz = big ? 76 : low ? 74 : 98; g.font = F(sz); const L = lines(g, label, 860); if (L.length > 2) { sz = 74; g.font = F(sz); }
+    else if (L.length === 2) { const one = Math.floor(sz * 860 / g.measureText(label).width); if (one >= 66) sz = one; g.font = F(sz); }   // one line keeps clear of the player's head
     const LL = lines(g, label, 860), lh = sz * 1.28; g.direction = 'rtl'; g.globalAlpha *= Math.max(0, Math.min(1, k));   // fades in on the spot, never cut by the edge
     LL.forEach((ln, i) => { const w = g.measureText(ln).width + 74, x = (W - w) / 2 + (1 - k) * (i % 2 ? -60 : 60), yy = y + i * (lh + 10);
       g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24; para(g, x, yy, w, lh, 14, i % 2 ? '#0b0d18' : T.jersey); g.shadowBlur = 0; para(g, x - 26, yy, 12, lh, 14, '#ffcf3a');
