@@ -2,8 +2,8 @@ name: Daily player Shorts (Avdija, Wolf)
 
 on:
   schedule:
-    # 06:30 UTC = 08:30 Israel in winter (09:30 in summer). NBA games end by ~08:00 Israel time.
-    - cron: "30 6 * * *"
+    # Backup only: GitHub often starts this hours late. A Claude task checks hourly from 03:13 UTC and starts builds itself.
+    - cron: "17 4 * * *"
   workflow_dispatch:
     inputs:
       player:
