@@ -82,14 +82,14 @@ export const PLAYS = {
     const HIT = 1.93, hero = S.c[o.who || 'hero'], d1 = S.c.riv1, d2 = S.c.riv2, X = .1;
     const base = t => S.into('drive', [1.0, 1.6], 'layup', [.35, .95], t);
     const a0 = S.m.sample('layup', 1.88), offZ = -.62 - a0.r.z;
-    const HANG = .55;
+    const HANG = o.soft ? .04 : .55, G = o.soft ? 0 : 1;   // soft: laid in with two hands, he does not hang on the rim
     const at = t => {
       const ct = t < HIT ? t : t < HIT + HANG ? HIT : HIT + (t - HIT - HANG) * 1.0 + .02;
       const p = base(ct); const fly = ss(1.36, 1.85, t) * (1 - ss(HIT + HANG, HIT + HANG + .42, t));
       place(p, 0, X, offZ, fly * .27);
-      const hang = ss(HIT, HIT + .1, t) * (1 - ss(HIT + HANG, HIT + HANG + .12, t));
+      const hang = ss(HIT, HIT + .1, t) * G * (1 - ss(HIT + HANG, HIT + HANG + .12, t));
       if (t > HIT + HANG) { p.r.z -= .18 * ss(HIT + HANG, HIT + HANG + .5, t); }
-      p.r.y -= .19 * ss(HIT + .02, HIT + .2, t) * (1 - ss(HIT + HANG, HIT + HANG + .3, t));   // the arm straightens under his weight
+      p.r.y -= G * .19 * ss(HIT + .02, HIT + .2, t) * (1 - ss(HIT + HANG, HIT + HANG + .3, t));   // the arm straightens under his weight
       hero.set(p);
       if (hang > 0) { // swing from the rim
         const u = t - HIT, ang = -.14 * Math.sin(u * 5.6) * Math.exp(-u * .5) * hang, q = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), ang);
@@ -115,14 +115,14 @@ export const PLAYS = {
         ball = b2;
       }
       if (t >= HIT) {
-        const u = t - HIT; ball = V(0, 3.05 + .2 - 3.4 * u - .5 * 7 * u * u, -.02 + .5 * u);
+        const u = t - HIT; ball = V(0, 3.05 + .2 - (o.soft ? 1.6 : 3.4) * u - .5 * 7 * u * u, -.02 + .5 * u);
         const land = .62; if (ball.y < .12 || u > land) { const k = u - land; ball = V(.18 * k, .12 + Math.abs(Math.sin(k * 5.2)) * .95 * Math.exp(-k * .9), -.02 + .5 * land + .5 * k); }
         net = u - .03; bend = .16 * Math.exp(-u * 3.4) * Math.cos(u * 21) * ss(0, .02, u) + .07 * hang;
-        const gw = ss(HIT - .04, HIT + .05, t) * (1 - ss(HIT + HANG - .02, HIT + HANG + .12, t));
+        const gw = G * ss(HIT - .04, HIT + .05, t) * (1 - ss(HIT + HANG - .02, HIT + HANG + .12, t));
         const grip = V(-.13, 3.1, -.25);
         hero.arm('Right', grip.clone().add(V(0, .03, -.09)), gw); hero.aim('Right', V(0, -.25, 1), V(0, -1, -.25), gw);
         hero.arm('Left', V(.15, 3.13, -.34), gw * (o.two ? 1 : 0)); hero.aim('Left', V(0, -.25, 1), V(0, -1, -.25), o.two ? gw * ss(HIT + .05, HIT + .16, t) : 0);
-        const roar = ss(HIT + 1.15, HIT + 1.5, t);
+        const roar = ss(HIT + 1.15, HIT + 1.5, t) * G;
         if (roar > 0) { // a flexed arm, on whichever side he has turned to
           const b = V(0, 0, 1).applyQuaternion(hero.q('Spine1')).setY(0).normalize(), out = V(-b.z, 0, b.x);
           hero.arm('Right', hero.p('RightArm').clone().addScaledVector(out, .2).addScaledVector(b, .3).add(V(0, .2 + .05 * Math.sin((t - HIT) * 9), 0)), roar); }
@@ -189,7 +189,7 @@ export const PLAYS = {
         const st = S.m.sample('stand', .4); st.r.x = st.r.z = 0; st.r.z = q.r.z; d1.set(place(blend(q, st, ss(1.5, 2.0, t)), 0, .75, 0)); d1.look(hero.p('Head'), .6);
       } else if (fin === 'euro') { S.defender(d1, t * .9, -.72, -1.75, PI + .25, 1.5, V(-.75, 2.35, -2.3), .2); S.defender(d2, t, 2.1, -3.4, PI - .3, null, null, 1.5); }
       else if (fin === 'float') { S.defender(d1, t, .2, -far + 1.6, PI, 1.72, V(.02, 2.75, -far + 1.15), .2); S.defender(d2, t, 1.9, -far - 1.2, PI - .3, null, null, 1.5); }
-      else { S.defender(d1, t, .95, -1.7, PI + .5, 1.8, V(.3, 2.6, -1.1), .2); S.defender(d2, t, cut ? 2.6 : 1.9, -3.6, PI - .3, null, null, 1.5); }
+      else { S.defender(d1, t, o.who ? 1.3 : .95, o.who ? -.95 : -1.7, PI + .5, 1.8, V(.3, 2.6, o.who ? -.8 : -1.1), .2); S.defender(d2, t, cut ? 2.6 : 1.9, -3.6, PI - .3, null, null, 1.5); }
       return { ball, net, focus: t < REL + .2 || fin !== 'float' ? hero.p('Hips').clone() : lerp3(hero.p('Hips'), RIM, ss(REL + .2, HIT, t) * .6), hype: ss(HIT - .3, HIT + .2, t) };
     };
     const w = far ? .9 : 0, dr = cut ? [{ t: .3, type: 'pass' }, { t: .82, type: 'catch' }] : S.bounceBeats(brk ? -2.4 : -1.2, 1.0, 1.9, .055);
@@ -197,7 +197,7 @@ export const PLAYS = {
       cams: [
         (t, f) => cam(V((fin === 'euro' ? 1 : -1) * (3.4 + w * .4), 1.55, mix(f.z - 1.2, Math.min(-3.1, -far - 1.5), ss(.4, 1.7, t))), V(f.x * .6 + .1, mix(1.3, 2.25, ss(1.1, 1.9, t)), f.z + mix(.7, .25 + w * .7, ss(1, 1.8, t))), 47 + 5 * w),
         (t, f) => far ? cam(V(-3.5, 1.5, .9), V(f.x * .5, mix(1.3, 2.95, ss(1, 1.9, t)), mix(f.z, -far * .5, ss(.9, 1.8, t))), mix(50, 58, ss(1, 1.9, t)))   // from the side, the big man would hide him
-          : cam(V(mix(2.9, 2.3, ss(0, 1.8, t)), .85, 2.3), V(f.x * .6, mix(1.25, 2.3, ss(.9, 1.9, t)), mix(f.z, -.5, ss(.9, 1.8, t))), mix(brk ? 24 : 34, 46, ss(-.6, 1.6, t))),
+          : cam(V(mix(2.9, 2.3, ss(0, 1.8, t)), .85, 2.3), V(f.x * .6, mix(1.25, 2.3, ss(.9, 1.9, t)) - .3 * ss(HIT - .1, HIT + .4, t), mix(f.z, -.5, ss(.9, 1.8, t))), mix(brk ? 24 : 34, 46, ss(-.6, 1.6, t)) + 9 * ss(HIT - .1, HIT + .4, t)),
         t => cam(V(2.7, 3.3, -2.7 - w), V(-.1, 2.5 - w * .2, -.35 - w * .8), 48),
         (t, f) => cam(V(fin === 'euro' ? 1.5 : -1.5, 1.15, f.z + mix(3.3, 3.8, ss(1, 1.6, t))), V(f.x + .1, mix(1.2, f.y + 1, ss(1, 1.5, t)), f.z + .2), mix(46, 54, ss(1, 1.6, t)))] };   // ahead of him, face on; it looks up with the jump
   },
@@ -257,7 +257,7 @@ export const PLAYS = {
 
   assist(S, o = {}) {
     // Deni drives, draws two, drops it off, the team-mate finishes above the rim
-    const lay = o.fin === 'layup' || o.fin === 'float', D = lay ? PLAYS.layup(S, { who: 'mate', fin: o.fin === 'float' ? 'float' : 'roll', dist: o.dist }) : PLAYS.dunk(S, { who: 'mate', two: o.fin === 'lob', lob: o.fin === 'lob' }), hero = S.c.hero, mate = S.c.mate, lob = o.fin === 'lob', PASS = .62, CATCH = lob ? 1.54 : 1.1, far = o.fin === 'float';
+    const lay = o.fin === 'layup' || o.fin === 'float', D = lay ? PLAYS.layup(S, { who: 'mate', fin: o.fin === 'float' ? 'float' : 'roll', dist: o.dist }) : PLAYS.dunk(S, { who: 'mate', two: o.fin === 'lob', lob: o.fin === 'lob', soft: o.soft }), hero = S.c.hero, mate = S.c.mate, lob = o.fin === 'lob', PASS = .62, CATCH = lob ? 1.54 : 1.1, far = o.fin === 'float';
     let oop;   // where the lob is caught
     const path = t => { const p = S.m.sample('driveR', clamp(t + 1.45, 0, 2.5)); const e = S.m.sample('driveR', 2.07); const c = Math.cos(-.55), n = Math.sin(-.55); return place(p, -.55, 2.0 - (e.r.x * c + e.r.z * n), -3.5 - (-e.r.x * n + e.r.z * c)); };
     const at = t => {
@@ -273,13 +273,14 @@ export const PLAYS = {
         mate.arm('Right', to.clone().add(V(-.13, 0, -.1)), w); mate.arm('Left', to.clone().add(V(.13, 0, -.1)), w); ball = arc(a, hand, CATCH - PASS, t - PASS); }
       if (t > D.hit + .1) { const w = ss(D.hit + .1, D.hit + .45, t), h = hero.p('Head'); hero.arm('Right', h.clone().add(V(-.35, .45, .1)), w); hero.arm('Left', h.clone().add(V(.35, .45, .1)), w); }
       hero.look(t < CATCH ? mate.p('Head') : RIM, .8);
-      S.defender(S.c.riv2, t, far ? 1.75 : 1.55, far ? -1.7 : -2.45, PI - .5, null, null, 1);
+      // the man he has beaten stays on the baseline side of him: never between the passer and the finisher
+      const d = S.m.sample('defend', clamp(1.8 + t, 0, 5.6)); d.r.x = (d.r.x - S.m.sample('defend', 1.8).r.x) * .3; d.r.z *= .3; S.c.riv2.set(place(d, PI + .65, 2.95, -1.05)); S.c.riv2.look(t < PASS ? hero.p('Head') : mate.p('Head'), .5);
       return { ...r, ball, focus: lerp3(hero.p('Hips'), mate.p('Hips'), ss(PASS - .1, CATCH + .1, t)), hype: r.hype };
     };
     const own = i => (t, f, b) => D.cams[i](t, mate.p('Hips').clone(), b);   // a shot from further out is filmed with the shooter's own cameras
     return { start: -.85, hit: D.hit, end: 3.6, ...(far ? { preEnd: CATCH + .1, preCut: 1.1 } : {}), at, ev: [...S.bounceBeats(-1, .28, 1.9, .52), ...S.steps(-1, 1.3), { t: PASS, type: 'pass' }, { t: CATCH, type: 'catch' }, ...D.ev.filter(e => e.t > 1.3)],
       cams: [
-        (t, f, b) => far && t > CATCH + .12 ? own(0)(t, f, b) : cam(V(mix(-3.6, -3.9, ss(0, 1.5, t)), mix(1.7, 1.9, ss(1, 2, t)), mix(-7.6, -3.9, ss(.2, 1.7, t))), lerp3(f.clone().setY(1.3), V(.1, 2.2, -.6), ss(.85, 1.6, t)), mix(44, 48, ss(.6, 1.6, t))),
+        (t, f, b) => far && t > CATCH + .12 ? own(0)(t, f, b) : cam(V(mix(-3.6, -3.9, ss(0, 1.5, t)), mix(1.7, 1.9, ss(1, 2, t)), mix(-4.6, -2.5, ss(-.2, 1, t))), lerp3(f.clone().setY(1.3), V(.1, 2.2, -.6), lay ? ss(1.05, 1.85, t) : ss(.95, 1.65, t)), mix(44, 52, ss(.6, 1.5, t))),
         far ? own(0) : t => cam(V(-2.2, .85, 2.5), V(.3, 2.1, -.9), 52), far ? own(2) : D.cams[2]] };
   },
 
@@ -297,7 +298,7 @@ export const PLAYS = {
       return { ball, net: null, focus: hero.p('Hips').clone(), bend: u > -.62 ? .05 * Math.exp(-(u + .62) * 6) * Math.cos(u * 40) : 0, hype: .35 + .4 * ss(-.1, .2, u) };
     };
     return { start: .2, hit: HIT, end: 3.0, at, ev: [{ t: HIT - .62, type: 'rim' }, { t: HIT - .35, type: 'squeak' }, { t: HIT, type: 'catch', v: 1.3 }, { t: HIT + .1, type: 'cheer', v: .5 }, { t: HIT + .5, type: 'step', v: 1.6 }],
-      cams: [t => cam(V(-2.5 + .25 * t, .95, 2.35), V(-.2, mix(2.0, 2.15, ss(.8, HIT, t)), -.8), 50), t => cam(V(-3.6, 1.9, -1.9), V(-.2, 2.2, -.8), 48), t => cam(V(-.2, 4.9, 1.2), V(-.2, 2.6, -.8), 52)] };
+      cams: [t => cam(V(-2.5 + .25 * t, .95, 2.35), V(-.2, mix(2.0, 2.15, ss(.8, HIT, t)), -.8), 50), t => cam(V(-3.6, 1.9, -1.9), V(-.2, 2.2, -.8), 48), t => cam(V(-2.6, 3.7, -3.0), V(-.1, 2.45, -.7), 50)] };
   },
 
   block(S, o = {}) {
@@ -402,7 +403,8 @@ export const PLAYS = {
       S.c.riv2.visible = false;
       return { ball, net: null, focus: hero.p('Hips').clone(), hype: .6 };
     };
-    return { start: 0, hit: 1.2, end: 30, loop: true, at, ev: [...S.bounceBeats(0, 6, 1.8, 0), ...S.steps(.1, 6, .28)],
+    // run: seconds until he would be under the basket; main.js cuts a longer scene so that he never gets there
+    return { start: 0, hit: 1.2, end: 30, loop: true, run: 18.6 / SPEED, at, ev: [...S.bounceBeats(0, 6, 1.8, 0), ...S.steps(.1, 6, .28)],
       cams: [(t, f) => cam(V(-1.0 + .12 * t, .85, f.z + 2.5 + 4.2 * Math.exp(-t * .75)), V(f.x + .12, 1.35, f.z), 46), (t, f) => cam(V(1.7, 1.5, f.z + 2.7 + 1.6 * Math.exp(-(t - 1.5) * .8)), V(f.x + .1, 1.35, f.z), 42)] };
   },
 

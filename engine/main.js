@@ -51,8 +51,10 @@ const clean = s => { const p = getPlay(s); if (!p.clean || p.span < s.frames) { 
 function plan(s, i) {
   const p = getPlay(s), D = s.frames / cfg.fps, segs = [], n = p.alt || p.cams.length; let v = s.camera || 0;   // cams[alt] is a second way to film the run-up, never the finish
   if (p.loop) {
-    const cut = D > 3.4 && n > 1 ? D * .55 : D; segs.push({ d0: 0, d1: cut, t0: 0, sp: 1, cam: v % n });
-    if (cut < D) segs.push({ d0: cut, d1: D, t0: cut, sp: 1, cam: (v + 1) % n });
+    // p.run: how long the floor lasts. A longer scene is cut into more shots and each one starts early enough to end before the basket
+    const run = p.run || 1e9, cuts = n > 1 && D > 3.4 ? [0, D * .55, D] : [0, D];
+    if (cuts.length > 2 && D * .55 > run) { const k = Math.ceil(D / run); cuts.length = 0; for (let j = 0; j <= k; j++) cuts.push(D * j / k); }
+    for (let j = 0; j + 1 < cuts.length; j++) { const len = cuts[j + 1] - cuts[j]; segs.push({ d0: cuts[j], d1: cuts[j + 1], t0: Math.max(0, Math.min(cuts[j], run - len)), sp: 1, cam: (v + j) % n }); }
     return segs;
   }
   if (p.whole) return [{ d0: 0, d1: D, t0: 0, sp: Math.min(1, p.end / D), cam: v % n }];
@@ -134,6 +136,7 @@ window.pose = (sc, d, raw) => { // raw = {t, cam} for debugging
   arena.ribbons.forEach((q, i) => { q.offset.x = time * .05 * (i % 2 ? 1 : -1); });
   const c = p.cams[ci](t, rot ? r2.focus.clone() : r2.focus, r2.ball); if (rot) { turn(c.pos); turn(c.look); turn(r2.focus); }
   if (s.kind === 'cta' && s.play === 'hero') { c.look.y += .5; c.fov += 3; }   // the face stays under the subscribe button
+  if (s.kind === 'cta' && s.play === 'celebrate') { c.look.y += .12; c.fov += 10; }   // and so do the raised hands
   if (s.play === 'cross') { c.look.y += .55; c.fov += 5; }   // room for the number above the head
   const sinceHit = t - p.hit, shake = sinceHit > 0 && ['dunk', 'block', 'assist'].includes(s.play) ? Math.exp(-sinceHit * 6) * .05 : 0;
   cam.position.copy(c.pos).add(V(noise(time, 1) * .025 + Math.sin(time * 61) * shake, noise(time, 4) * .02 + Math.sin(time * 73) * shake, noise(time, 8) * .02));

@@ -52,8 +52,8 @@ function headline(g, W, H, s, d, D, cfg, hitAt) {
   const label = same ? text.replace(big, '').trim() || text : text;
   if (label) {
     const k = out3((d - (big ? .12 : 0)) / .22); let sz = big ? 76 : 98; g.font = F(sz); const L = lines(g, label, 860); if (L.length > 2) { sz = 74; g.font = F(sz); }
-    const LL = lines(g, label, 860), lh = sz * 1.28; g.direction = 'rtl';
-    LL.forEach((ln, i) => { const w = g.measureText(ln).width + 74, x = (W - w) / 2 + (1 - k) * (i % 2 ? -W : W) * .9, yy = y + i * (lh + 10);
+    const LL = lines(g, label, 860), lh = sz * 1.28; g.direction = 'rtl'; g.globalAlpha *= Math.max(0, Math.min(1, k));   // fades in on the spot, never cut by the edge
+    LL.forEach((ln, i) => { const w = g.measureText(ln).width + 74, x = (W - w) / 2 + (1 - k) * (i % 2 ? -60 : 60), yy = y + i * (lh + 10);
       g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24; para(g, x, yy, w, lh, 14, i % 2 ? '#0b0d18' : T.jersey); g.shadowBlur = 0; para(g, x - 26, yy, 12, lh, 14, '#ffcf3a');
       g.fillStyle = i % 2 ? '#fff' : inkOn(T.jersey); g.fillText(ln, x + w / 2, yy + lh / 2 + sz * .05); });
   }
