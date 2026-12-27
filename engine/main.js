@@ -60,7 +60,7 @@ function plan(s, i) {
   if (p.whole) return [{ d0: 0, d1: D, t0: 0, sp: Math.min(1, p.end / D), cam: v % n }];
   // the finish lands on the word that calls it (s.cue)
   const lead = p.hit - p.start, tail = Math.min(1.0, p.end - p.hit);
-  let cue = clamp(s.cue ?? lead, .45, Math.max(.5, D - .35)), t0 = p.hit - cue, sp = 1;
+  let cue = clamp(s.cue ?? lead, Math.min(p.minCue || .45, D * .5), Math.max(.5, D - .35)), t0 = p.hit - cue, sp = 1;
   if (cue > lead) { sp = Math.max(.72, lead / cue); cue = lead / sp; t0 = p.start; }
   if (p.pass != null && t0 > p.pass - .4) { sp = Math.min(1.25, (p.hit - p.pass + .4) / cue); t0 = p.hit - cue * sp; }   // the passer is on screen long enough to be seen
   let live = cue + tail; const rest = D - live;
@@ -86,7 +86,7 @@ function plan(s, i) {
   if (!cutIn) segs.push({ d0: cue, d1: live, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (live - cue)), cam: v % n, cont: true });
   if (live < D) {
     const k = rest > 4.2 && n > 2 ? 2 : 1;
-    for (let j = 0; j < k; j++) { const len = rest / k, q = clamp(1.25 / len, .3, .55), span = len * q, a = Math.max(p.start, Math.min(p.hit - Math.min(.55, span * .62), p.end - span));
+    for (let j = 0; j < k; j++) { const len = rest / k, q = clamp((p.again ? 1.6 : 1.25) / len, .3, p.again ? 1 : .55), span = len * q, a = Math.max(p.start, Math.min(p.hit - Math.min(p.again || .55, span * (p.again ? .7 : .62)), p.end - span));   // p.again: how long before the finish the replay must start to be understood
       segs.push({ d0: live + j * len, d1: live + (j + 1) * len, t0: a, sp: q, cam: (v + 1 + j) % n, replay: true }); }
   }
   return segs;
