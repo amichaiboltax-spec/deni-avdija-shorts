@@ -264,7 +264,7 @@ export const PLAYS = {
       if (lob && !oop) oop = D.at(CATCH + .02).ball.clone();
       const r = D.at(t); let ball = r.ball;
       let hp = path(S.brake(t, .45, .5)); if (t > .34) hp = blend(hp, (() => { const q = place(S.m.sample('stand', .4), YAW, hp.r.x, hp.r.z); return q; })(), ss(.34, .8, t));
-      hero.set(hp); const fw = V(Math.sin(YAW), 0, Math.cos(YAW)), hand = lob ? oop : mate.p('Spine1').clone().add(V(-.12, -.02, .42));
+      hero.set(hp); const yw = mix(-.55, YAW, ss(.3, PASS - .06, t)), fw = V(Math.sin(yw), 0, Math.cos(yw)), hand = lob ? oop : mate.p('Spine1').clone().add(V(-.12, -.02, .42));
       const chest = hero.p('Spine1').clone().addScaledVector(fw, .32);
       if (t < .3) ball = S.dribble(hero, t, { yaw: -.55, rate: 1.9, ph: .52 });
       if (t >= .2 && t < PASS) { const w = ss(.2, .36, t), out = ss(PASS - .16, PASS, t); let b = lerp3(chest, chest.clone().addScaledVector(fw, .5).add(V(0, .08, 0)), out); if (t < .3) b = lerp3(ball, b, w); S.carry(hero, b, fw, w); ball = b; }
@@ -488,9 +488,11 @@ export const PLAYS = {
       const r = T3.at(Math.max(t, .45)); let ball = r.ball; const mate = S.c.mate;
       const u = S.brake(t + 1.15, 1.0, .4), p = S.m.sample('drive', clamp(u, 0, 1.75)); if (u < .3) { const c = S.loopRun(u), z = S.m.sample('drive', .3).r.z + (u - .3) * S.pace(); c.r.x = p.r.x; p.r.z = c.r.z = mix(z, p.r.z, ss(.02, .3, u)); Object.assign(p, blend(c, p, ss(.02, .3, u))); }
       const e = S.m.sample('drive', 1.12); let hp = place(p, 0, -.55 - e.r.x, -5.1 - e.r.z);
-      const y = 1.15, fw = V(Math.sin(1.75), 0, Math.cos(1.75)); hp = blend(hp, place(S.m.sample('stand', .4), y, hp.r.x, hp.r.z), ss(-.4, .3, t)); hero.set(hp);
+      const y = 1.15, yw = 1.75 * ss(-.36, -.04, t), fw = V(Math.sin(yw), 0, Math.cos(yw));   // the ball turns with his body, in front of his chest
+      hp = blend(hp, place(S.m.sample('stand', .4), y, hp.r.x, hp.r.z), ss(-.4, .3, t)); hero.set(hp);
       const ch = hero.p('Spine1').clone().addScaledVector(fw, .32);
       if (t < -.32) ball = S.dribble(hero, t, { rate: 1.9, ph: .715 });
+      if (t < -.25) hero.arm('Left', hero.p('Hips').clone().add(V(.36, .16, .34)), .85 * ss(-1.1, -.75, t));   // the free arm guards the ball, clear of his shorts
       if (t >= -.42 && t < PASS) { const w = ss(-.42, -.25, t); let b = ch.clone().addScaledVector(fw, .34 * ss(PASS - .16, PASS, t)); if (t < -.32) b = lerp3(ball, b, w); S.carry(hero, b, fw, w); ball = b; }
       if (t >= PASS) { const w = 1 - ss(PASS + .15, PASS + .6, t), b = ch.clone().addScaledVector(fw, .45); hero.arm('Right', b, w); hero.arm('Left', b.clone().add(V(0, 0, .16)), w); }
       if (t >= PASS && t < CATCH) ball = arc(ch.clone().addScaledVector(fw, .34), mate.p('Spine1').clone().add(V(-Math.sin(a55) * .36, .02, Math.cos(a55) * .36)), CATCH - PASS, t - PASS);   // into his hands at the chest
