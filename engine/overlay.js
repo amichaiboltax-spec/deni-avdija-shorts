@@ -69,7 +69,7 @@ function headline(g, W, H, s, d, D, cfg, hitAt) {
 function captions(g, W, H, s, d) {
   const c = (s.caps || []).find(c => d >= c.a && d < c.b); if (!c) return;
   g.save(); g.direction = 'rtl'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  let sz = 108; g.font = F(sz); const sp = .3; const width = () => c.words.reduce((q, w) => q + g.measureText(w.t).width, 0) + (c.words.length - 1) * sz * sp;
+  let sz = 108; g.font = F(sz); const sp = .35; const width = () => c.words.reduce((q, w) => q + g.measureText(w.t).width, 0) + (c.words.length - 1) * sz * sp;
   while (width() > W - 170 && sz > 50) { sz -= 4; g.font = F(sz); }
   const tot = width(), k = .86 + .14 * back((d - c.a) / .14), y = H * .705; g.translate(W / 2, y); g.scale(k, k); let x = tot / 2;
   for (const w of c.words) {
