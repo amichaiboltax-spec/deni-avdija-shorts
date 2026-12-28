@@ -190,9 +190,11 @@ export const PLAYS = {
       if (brk) { // nobody ahead, one man hunting him down
         const z = Math.min(hero.p('Hips').z - 1.5 + .35 * ss(-1, 1.3, t), -1.7), zz = -1.9 - 3.6 * Math.max(0, 1.35 - t) * 1.05, q = S.loopRun(t + .2, 'run'); q.r.z = Math.min(z, zz + .2);
         const st = S.m.sample('stand', .4); st.r.x = st.r.z = 0; st.r.z = q.r.z; d1.set(place(blend(q, st, ss(1.5, 2.0, t)), 0, .75, 0)); d1.look(hero.p('Head'), .6);
-      } else if (fin === 'euro') { S.defender(d1, t * .9, -1.0, -1.75, PI + .25, 1.5, V(-.95, 2.35, -2.3), .2); S.defender(d2, t, 3.7, .7, PI + .5, null, null, 1.5); }   // the second man waits by the baseline: never behind the driver, where the two would look like one body
+      } else if (fin === 'euro') { S.defender(d1, t * .9, -1.05, -1.55, PI + .25, 1.5, V(-.95, 2.35, -2.1), .2); S.defender(d2, t, 3.7, .7, PI + .5, null, null, 1.5); }   // the second man waits by the baseline: never behind the driver, where the two would look like one body
       else if (fin === 'float') { S.defender(d1, t, .2, -far + 1.6, PI, 1.72, V(.02, 2.75, -far + 1.15), .2); S.defender(d2, t, 1.9, -far - 1.2, PI - .3, null, null, 1.5); }
-      else { S.defender(d1, t, o.who ? 1.3 : .95, o.who ? -.95 : -1.7, PI + .5, 1.8, V(.3, 2.6, o.who ? -.8 : -1.1), .2); S.defender(d2, t, cut ? 2.6 : 1.9, -3.6, PI - .3, null, null, 1.5); }
+      else if (o.who) { S.defender(d1, t, 1.3, -.95, PI + .5, 1.8, V(.3, 2.6, -.8), .2); S.defender(d2, t, cut ? 2.6 : 1.9, -3.6, PI - .3, null, null, 1.5); }
+      // the helper waits at the rim: the driver passes in front of him only when he is already in the air, so on screen the two faces never meet
+      else S.defender(d1, t, 1.05, -.2, PI + .5, 1.88, V(.42, 2.65, -.4), .2);
       return { ball, net, focus: t < REL + .2 || fin !== 'float' ? hero.p('Hips').clone() : lerp3(hero.p('Hips'), RIM, ss(REL + .2, HIT, t) * .6), hype: ss(HIT - .3, HIT + .2, t) };
     };
     const w = far ? .9 : 0, dr = cut ? [{ t: .3, type: 'pass' }, { t: .82, type: 'catch' }] : S.bounceBeats(brk ? -2.4 : -1.2, 1.0, 1.9, .055);
@@ -200,7 +202,7 @@ export const PLAYS = {
       cams: [
         (t, f) => cam(V((fin === 'euro' ? 1 : -1) * (3.4 + w * .4), 1.55, mix(f.z - 1.2, Math.min(-3.1, -far - 1.5), ss(.4, 1.7, t))), V(f.x * .6 + .1, mix(1.3, 2.25, ss(1.1, 1.9, t)), f.z + mix(.7, .25 + w * .7, ss(1, 1.8, t))), 47 + 5 * w),
         (t, f) => far ? cam(V(-3.5, 1.5, .9), V(f.x * .5, mix(1.3, 2.95, ss(1, 1.9, t)), mix(f.z, -far * .5, ss(.9, 1.8, t))), mix(50, 58, ss(1, 1.9, t)))   // from the side, the big man would hide him
-          : cam(V(mix(2.9, 2.3, ss(0, 1.8, t)), .85, 2.3), V(f.x * .6, mix(1.25, 2.3, ss(.9, 1.9, t)) - .3 * ss(HIT - .1, HIT + .4, t), mix(f.z, -.5, ss(.9, 1.8, t))), mix(brk ? 24 : 34, 46, ss(-.6, 1.6, t)) + 9 * ss(HIT - .1, HIT + .4, t)),
+          : cam(V(mix(2.9, 2.3, ss(0, 1.8, t)) * (o.who || brk || fin === 'euro' ? 1 : -1), .85, 2.3), V(f.x * .6, mix(1.25, 2.3, ss(.9, 1.9, t)) - .3 * ss(HIT - .1, HIT + .4, t), mix(f.z, -.5, ss(.9, 1.8, t))), mix(brk ? 24 : 34, 46, ss(-.6, 1.6, t)) + 9 * ss(HIT - .1, HIT + .4, t)),
         t => cam(V(2.7, 3.3, -2.7 - w), V(-.1, 2.5 - w * .2, -.35 - w * .8), 48),
         (t, f) => cam(V(fin === 'euro' ? 1.5 : -1.5, 1.15, f.z + mix(3.3, 3.8, ss(1, 1.6, t))), V(f.x + .1, mix(1.2, f.y + 1, ss(1, 1.5, t)), f.z + .2), mix(46, 54, ss(1, 1.6, t)))] };   // ahead of him, face on; it looks up with the jump
   },
@@ -237,12 +239,13 @@ export const PLAYS = {
         hero.aim('Right', fw.clone().add(V(0, -.5, 0)), V(0, -1, 0).addScaledVector(fw, -.4), fol * ss(0, .12, u));
         const tgt = o.miss ? V(.05, 3.17, -.2) : RIM;
         if (u < FL) ball = arc(relPt, tgt, FL, u);
-        else if (o.miss) { const k = u - FL; ball = arc(V(.05, 3.17, -.2), V(1.0, .12, -2.1), .95, Math.min(k, .95)); if (k > .95) ball = V(1 + (k - .95), .12 + Math.abs(Math.sin((k - .95) * 5)) * .6, -2.1 - (k - .95)); bend = .05 * Math.exp(-k * 6) * Math.cos(k * 40); }
+        else if (o.miss) { const k = u - FL; const sd = px > 0 ? -1 : 1;   // off the rim to the far side, not at the camera behind the shooter
+          ball = arc(V(.05, 3.17, -.2), V(1.9 * sd, .12, -1.1), .95, Math.min(k, .95)); if (k > .95) ball = V((1.9 + 1.6 * (k - .95)) * sd, .12 + Math.abs(Math.sin((k - .95) * 5)) * .6, -1.1 - .6 * (k - .95)); bend = .05 * Math.exp(-k * 6) * Math.cos(k * 40); }
         else { const k = u - FL; ball = V(0, 3.05 - 2.6 * k - 4 * k * k, .1 * k); net = k; if (ball.y < .12) { const q = k - .6; ball = V(.1 * q, .12 + Math.abs(Math.sin(q * 5)) * .6 * Math.exp(-q), .06); } }
         const cel = o.miss ? 0 : ss(HIT + .12, HIT + .4, t); if (cel > 0) { const h = hero.p('Head'); hero.arm('Right', h.clone().addScaledVector(rt, .3).add(V(0, .33, 0)), cel); hero.aim('Right', V(0, 1, 0), fw, cel); }
       }
       hero.look(t > REL && !o.miss && t > HIT + .5 ? V(px + 3, 1.8, pz + 2) : t > REL ? ball : RIM, .65 * (1 - .6 * clamp(spin(t))));
-      const dp = V(px, 0, pz).addScaledVector(fw, back ? mix(2.35, 1.75, ss(.8, 1.4, t)) : lead === 'catch' ? mix(2.7, 1.3, ss(.35, 1.3, t)) : turn ? 1.3 : 1.25);
+      const dp = V(px, 0, pz).addScaledVector(fw, back ? mix(2.35, 1.75, ss(.8, 1.4, t)) : lead === 'catch' ? mix(2.7, 1.3, ss(.35, 1.3, t)) : turn ? mix(1.55, 1.3, ss(.6, 1.2, t)) : mix(1.5, 1.25, ss(.5, 1.2, t)));
       S.defender(S.c.riv1, t, dp.x, dp.z, yaw + PI, 1.42, relPt.clone().addScaledVector(fw, back ? .95 : turn ? .75 : .55).add(V(0, -.1, 0)), .4);
       S.defender(S.c.riv2, t, D < 5 ? (ang < 0 ? 3.1 : -3.1) : -1.2, D < 5 ? -3.6 : -2.2, PI, null, null, 1);
       return { ball, net, focus: t < REL + .25 ? hero.p('Hips').clone() : lerp3(hero.p('Hips'), RIM, ss(REL + .2, HIT, t)), bend, hype: o.miss ? 0 : ss(HIT - .4, HIT + .2, t) };
