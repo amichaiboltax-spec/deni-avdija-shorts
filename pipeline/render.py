@@ -84,7 +84,7 @@ def theme(game: dict | None) -> dict:
     crowd = home * .72
     city = lambda t: re.sub(r"\s+\S+$", "", (g.get(t) or {}).get("name") or "").upper()
     who, jersey = getattr(config, "PLAYER_NAME_HE", "דני אבדיה"), config.PLAYER_JERSEY
-    label, model = f"{who} {jersey}", (getattr(getattr(config, "PLAYER", None), "look", None) or {}).get("model", "hero")
+    label, model = f"{who}, מספר {jersey}", (getattr(getattr(config, "PLAYER", None), "look", None) or {}).get("model", "hero")
     host, words = city("opponent" if away else "team").replace(" TRAIL", ""), {}
     if home is b and host:
         words = dict(ribbon=[host, label, host, "LIVE"], floorText=host, centre=host[:1])

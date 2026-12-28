@@ -190,7 +190,7 @@ export const PLAYS = {
       if (brk) { // nobody ahead, one man hunting him down
         const z = Math.min(hero.p('Hips').z - 1.5 + .35 * ss(-1, 1.3, t), -1.7), zz = -1.9 - 3.6 * Math.max(0, 1.35 - t) * 1.05, q = S.loopRun(t + .2, 'run'); q.r.z = Math.min(z, zz + .2);
         const st = S.m.sample('stand', .4); st.r.x = st.r.z = 0; st.r.z = q.r.z; d1.set(place(blend(q, st, ss(1.5, 2.0, t)), 0, .75, 0)); d1.look(hero.p('Head'), .6);
-      } else if (fin === 'euro') { S.defender(d1, t * .9, -1.0, -1.75, PI + .25, 1.5, V(-.95, 2.35, -2.3), .2); S.defender(d2, t, -2.9, -2.4, PI + .5, null, null, 1.5); }
+      } else if (fin === 'euro') { S.defender(d1, t * .9, -1.0, -1.75, PI + .25, 1.5, V(-.95, 2.35, -2.3), .2); S.defender(d2, t, 3.7, .7, PI + .5, null, null, 1.5); }   // the second man waits by the baseline: never behind the driver, where the two would look like one body
       else if (fin === 'float') { S.defender(d1, t, .2, -far + 1.6, PI, 1.72, V(.02, 2.75, -far + 1.15), .2); S.defender(d2, t, 1.9, -far - 1.2, PI - .3, null, null, 1.5); }
       else { S.defender(d1, t, o.who ? 1.3 : .95, o.who ? -.95 : -1.7, PI + .5, 1.8, V(.3, 2.6, o.who ? -.8 : -1.1), .2); S.defender(d2, t, cut ? 2.6 : 1.9, -3.6, PI - .3, null, null, 1.5); }
       return { ball, net, focus: t < REL + .2 || fin !== 'float' ? hero.p('Hips').clone() : lerp3(hero.p('Hips'), RIM, ss(REL + .2, HIT, t) * .6), hype: ss(HIT - .3, HIT + .2, t) };
@@ -226,7 +226,7 @@ export const PLAYS = {
       if (lead === 'catch') { if (t < CATCH) { const from = V(px, 1.4, pz).addScaledVector(fw, 2.2).addScaledVector(rt, ang < 0 ? 4 : -4); ball = arc(from, chest, CATCH + .02, clamp(t + .02, 0, CATCH + .02)); const w = ss(.05, CATCH, t); hero.arm('Right', chest.clone().addScaledVector(Rt, .13).addScaledVector(F, -.05), w); hero.arm('Left', chest.clone().addScaledVector(Rt, -.13).addScaledVector(F, -.05), w); } }
       else if (t < .62) ball = S.dribble(hero, t, { yaw: yaw + spin(t), rate: 1.7, ph: .1 });
       if (t > .5 && t < REL) {
-        const w = lead === 'catch' ? 1 : ss(.5, .68, t); let tgt = lerp3(chest, set, ss(.8, 1.18, t)).lerp(relPt, ss(1.22, REL, t));
+        const w = lead === 'catch' ? 1 : ss(.5, .68, t); let tgt = lerp3(chest, set, ss(.8, 1.18, t)).addScaledVector(F, .13 * Math.sin(PI * ss(.8, 1.18, t))).lerp(relPt, ss(1.22, REL, t));   // up in front of the face, not along it
         const b2 = ball ? lerp3(ball, tgt, w) : tgt, up = ss(.8, 1.2, t);
         hero.hold('Right', b2, lerp3(Rt.clone().multiplyScalar(.9).addScaledVector(F, -.4), V(0, -.62, 0).addScaledVector(F, -.78), up).normalize(), V(0, 1, 0).addScaledVector(F, -.2), w);
         hero.hold('Left', b2, Rt.clone().multiplyScalar(-.95).addScaledVector(F, -.2).normalize(), V(0, 1, 0).addScaledVector(F, .3), w * (1 - ss(REL - .08, REL, t))); ball = b2;
