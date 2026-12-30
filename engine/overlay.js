@@ -21,7 +21,7 @@ function bug(g, W, cfg, a, s, d, hitAt) {
   para(g, x, y, sw, h, 12, G.a.color); para(g, x + w - sw, y, sw, h, 12, G.b.color);
   g.direction = 'ltr'; g.textBaseline = 'middle'; g.textAlign = 'center'; const cy = y + h / 2 + 4, ia = inkOn(G.a.color), ib = inkOn(G.b.color);
   g.font = F(46, 800); g.fillStyle = ia; g.fillText(G.a.abbr, x + 70, cy); g.fillStyle = ib; g.fillText(G.b.abbr, x + w - 70, cy);
-  const pop = hit ? 1 + .35 * Math.exp(-(d - hitAt - .15) * 7) : 1;
+  const pop = hit ? 1 + .16 * Math.exp(-(d - hitAt - .15) * 7) : 1;
   g.font = F(58); g.save(); g.translate(x + 180, cy); g.scale(pop, pop); g.fillStyle = !hit ? ia : ia === '#fff' ? '#ffe27a' : '#c2410c'; g.fillText(sa, 0, 0); g.restore(); g.fillStyle = ib; g.fillText(sb, x + w - 180, cy);
   if (L && L.clock != null) { const c = Math.max(0, L.clock + (hitAt < 90 ? .9 * (1 - Math.min(d, hitAt) / hitAt) : 0)), txt = L.clock > 0 ? (c >= 59.95 ? Math.floor(c / 60) + ':' + String(Math.floor(c % 60)).padStart(2, '0') : c.toFixed(1)) : '0:00';
     g.fillStyle = '#ffd34d'; g.font = F(50); g.fillText(txt, W / 2, cy - 11); g.direction = 'rtl'; g.font = F(30, 700); g.fillStyle = '#e6ebf8'; g.fillText(L.period || '', W / 2, cy + 25); }
