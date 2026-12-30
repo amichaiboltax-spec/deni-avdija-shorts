@@ -45,7 +45,7 @@ function headline(g, W, H, s, d, D, cfg, hitAt) {
   let y = y0;
   if (big) {
     // count up when it is a plain number, otherwise stamp it in
-    const m = big.match(/^([+-]?)(\d+)$/), k = back(d / .28), n = m ? m[1] + Math.round(+m[2] * out3(d / .45)) : big;
+    const m = big.match(/^([+-]?)(\d+)$/), k = back(d / .28), n = m ? m[1] + Math.round(+m[2] * (s.kind === 'hook' ? 1 : out3(d / .45))) : big;
     g.save(); g.translate(side ? W * .25 : W / 2, y + (tight ? 105 : s.kind === 'hook' ? 150 : 125)); g.transform(1, 0, -.12, 1, 0, 0); g.scale(k, k); g.direction = 'ltr';
     const sz = fit(g, big, 860, tight ? 220 : s.kind === 'hook' ? 330 : 270); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 40; g.shadowOffsetY = 12;
     g.lineWidth = sz * .1; g.strokeStyle = '#0b0d18'; g.strokeText(n, 0, 0); g.shadowColor = 'transparent';
@@ -57,7 +57,7 @@ function headline(g, W, H, s, d, D, cfg, hitAt) {
   const label = same ? text.replace(big, '').trim() || text : text;
   if (label) {
     const k = out3((d - (big ? .12 : 0)) / .22); let sz = big ? 76 : low ? 74 : 98; g.font = F(sz); const L = lines(g, label, 860); if (L.length > 2) { sz = 74; g.font = F(sz); }
-    else if (L.length === 2) { const one = Math.floor(sz * 860 / g.measureText(label).width); if (one >= (s.kind === 'cta' ? 40 : 66)) sz = one; g.font = F(sz); }   // one line keeps clear of the player's head
+    else if (L.length === 2) { const one = Math.floor(sz * 860 / g.measureText(label).width); if (one >= (s.kind === 'cta' ? 40 : 66)) sz = one; g.font = F(sz); if (s.kind === 'cta') while (sz > 40 && lines(g, label, 860).length > 1) { sz -= 2; g.font = F(sz); } }   // one line keeps clear of the player's head
     const LL = lines(g, label, 860), lh = sz * 1.28; g.direction = 'rtl'; g.globalAlpha *= Math.max(0, Math.min(1, k));   // fades in on the spot, never cut by the edge
     LL.forEach((ln, i) => { const w = g.measureText(ln).width + 74, x = (W - w) / 2 + (1 - k) * (i % 2 ? -60 : 60), yy = y + i * (lh + 10);
       g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24; para(g, x, yy, w, lh, 14, i % 2 ? '#0b0d18' : T.jersey); g.shadowBlur = 0; para(g, x - 26, yy, 12, lh, 14, '#ffcf3a');
