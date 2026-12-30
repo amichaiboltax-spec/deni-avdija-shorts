@@ -479,12 +479,14 @@ export const PLAYS = {
       if (t < .8) ball = arc(V(3, 2.6, -5.5), V(.08, 3.2, -.16), 1.1, t + .3); else if (t < CATCH) ball = arc(V(.08, 3.2, -.16), grab, CATCH - .8, t - .8);
       else if (t < HIT - .1) ball = lerp3(grab, V(-.12, 3.32, -.3), ss(CATCH, HIT - .1, t)); else if (t < HIT) ball = lerp3(V(-.12, 3.32, -.3), rimIn, (t - HIT + .1) / .1);
       else { const k = t - HIT; net = k; ball = V(0, 3.15 - 1.8 * k - 4 * k * k, 0); if (ball.y < .12) ball.y = .12 + Math.abs(Math.sin((k - .66) * 5)) * .6; }
-      const w = ss(.85, CATCH, t) * (1 - ss(HIT + .15, HIT + .6, t)), b = t < HIT ? ball : V(-.05, 3.2, -.2), g = lerp3(b, grab, t < CATCH ? .7 : 0), push = ss(CATCH, HIT - .12, t), up = V(0, 1, .1);
+      const w = ss(CATCH - .22, CATCH - .02, t) * (1 - ss(HIT + .06, HIT + .62, t)), b = t < HIT ? ball : V(-.05, 3.2, -.2), g = lerp3(b, grab, t < CATCH ? .7 : 0), push = ss(CATCH, HIT - .12, t), up = V(0, 1, .1);
+      if (t < CATCH) { // the arms go up in front of him, ahead of the jump; the hands close on the ball only when it is there
+        const c = hero.p('Spine1'), k = ss(.72, 1.32, t), W = ss(.4, .8, t); for (const [h, q] of [['Right', -1], ['Left', 1]]) hero.arm(h, lerp3(V(c.x + q * .24, c.y + .05, c.z + .36), grab.clone().add(V(q * .14, -.08, -.08)), k).add(V(0, 0, .16 * Math.sin(PI * k))), W); }
       // two hands on the board, then the right hand gets under the ball and flips it in
       if (t < HIT) { hero.hold('Right', g, lerp3(V(-.85, -.15, -.35), V(-.1, -.8, -.6), push).normalize(), up, w); hero.hold('Left', g, V(.95, -.1, -.2).normalize(), up, w * (1 - ss(HIT - .16, HIT - .04, t))); }
       else { const u = t - HIT; hero.arm('Right', V(-.12, 3.12 - .3 * u, -.4), w); hero.aim('Right', V(0, mix(1, -.4, ss(0, .16, u)), mix(.3, 1, ss(0, .16, u))), V(0, mix(.5, -1, ss(0, .16, u)), mix(1, -.4, ss(0, .16, u))), w); }
       hero.look(t < HIT ? ball : RIM, .75);
-      S.defender(S.c.riv1, t, 1.3, -.6, PI + .4, HIT - .1, V(.72, 2.62, -.72), .2); S.defender(S.c.riv2, t, 1.5, -3.0, -.5, HIT, V(1.0, 2.5, -2.1), 1.1);
+      S.defender(S.c.riv1, t, 1.3, -1.35, PI + .6, HIT - .1, V(.72, 2.6, -1.2), .2); S.c.riv2.pose = null;
       return { ball, net, focus: hero.p('Hips').clone(), bend: t > .8 ? .05 * Math.exp(-(t - .8) * 6) * Math.cos((t - .8) * 40) : 0, hype: ss(HIT - .2, HIT + .2, t) };
     };
     return { start: 0, hit: HIT, end: 2.9, at, ev: [{ t: .8, type: 'rim' }, { t: 1.05, type: 'squeak' }, { t: CATCH, type: 'catch' }, { t: HIT, type: 'swish' }, { t: HIT + .1, type: 'cheer', v: .9 }, { t: HIT + .55, type: 'step', v: 1.5 }],
