@@ -29,6 +29,8 @@ os.environ["PLAYER"] = _pre.parse_known_args()[0].player   # config reads the pr
 import config
 from pipeline import espn
 
+sys.stdout.reconfigure(line_buffering=True)   # the log shows at once how far a build got
+
 
 def load_state() -> dict:
     if config.STATE_FILE.exists():

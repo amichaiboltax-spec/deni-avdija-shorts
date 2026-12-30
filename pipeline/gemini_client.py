@@ -30,7 +30,9 @@ def available() -> bool:
 def client() -> genai.Client:
     global _client
     if _client is None:
-        _client = genai.Client(api_key=os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
+        # without a limit a lost connection holds the whole build for hours
+        _client = genai.Client(api_key=os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"),
+                               http_options=types.HttpOptions(timeout=180_000))
     return _client
 
 
