@@ -21,7 +21,7 @@ function bug(g, W, cfg, a, s, d, hitAt) {
   para(g, x, y, sw, h, 12, G.a.color); para(g, x + w - sw, y, sw, h, 12, G.b.color);
   g.direction = 'ltr'; g.textBaseline = 'middle'; g.textAlign = 'center'; const cy = y + h / 2 + 4, ia = inkOn(G.a.color), ib = inkOn(G.b.color);
   g.font = F(46, 800); g.fillStyle = ia; g.fillText(G.a.abbr, x + 70, cy); g.fillStyle = ib; g.fillText(G.b.abbr, x + w - 70, cy);
-  const pop = hit ? 1 + .35 * Math.exp(-(d - hitAt - .15) * 7) : 1;
+  const pop = hit ? 1 + .16 * Math.exp(-(d - hitAt - .15) * 7) : 1;
   g.font = F(58); g.save(); g.translate(x + 180, cy); g.scale(pop, pop); g.fillStyle = !hit ? ia : ia === '#fff' ? '#ffe27a' : '#c2410c'; g.fillText(sa, 0, 0); g.restore(); g.fillStyle = ib; g.fillText(sb, x + w - 180, cy);
   if (L && L.clock != null) { const c = Math.max(0, L.clock + (hitAt < 90 ? .9 * (1 - Math.min(d, hitAt) / hitAt) : 0)), txt = L.clock > 0 ? (c >= 59.95 ? Math.floor(c / 60) + ':' + String(Math.floor(c % 60)).padStart(2, '0') : c.toFixed(1)) : '0:00';
     g.fillStyle = '#ffd34d'; g.font = F(50); g.fillText(txt, W / 2, cy - 11); g.direction = 'rtl'; g.font = F(30, 700); g.fillStyle = '#e6ebf8'; g.fillText(L.period || '', W / 2, cy + 25); }
@@ -41,11 +41,11 @@ function headline(g, W, H, s, d, D, cfg, hitAt) {
   }
   if (d < 0 || d > D) return;
   const T = cfg.theme, tight = s.cut && s.kind === 'hook', y0 = tight ? 70 : low ? 1440 : 245, big = flat ? '' : String(s.big || ''), text = flat && !String(s.text || '').includes(s.big) ? `${s.big} ${s.text || ''}` : s.text || '';
-  const o = 1 - cl((d - (D - .12)) / .12); g.save(); g.globalAlpha = o; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineJoin = 'round';
+  const o = s.kind === 'cta' ? 1 : 1 - cl((d - (D - .12)) / .12); g.save(); g.globalAlpha = o; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineJoin = 'round';
   let y = y0;
   if (big) {
     // count up when it is a plain number, otherwise stamp it in
-    const m = big.match(/^([+-]?)(\d+)$/), k = back(d / .28), n = m ? m[1] + Math.round(+m[2] * out3(d / .45)) : big;
+    const m = big.match(/^([+-]?)(\d+)$/), k = back(d / .28), n = m ? m[1] + Math.round(+m[2] * (s.kind === 'hook' ? 1 : out3(d / .45))) : big;
     g.save(); g.translate(side ? W * .25 : W / 2, y + (tight ? 105 : s.kind === 'hook' ? 150 : 125)); g.transform(1, 0, -.12, 1, 0, 0); g.scale(k, k); g.direction = 'ltr';
     const sz = fit(g, big, 860, tight ? 220 : s.kind === 'hook' ? 330 : 270); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 40; g.shadowOffsetY = 12;
     g.lineWidth = sz * .1; g.strokeStyle = '#0b0d18'; g.strokeText(n, 0, 0); g.shadowColor = 'transparent';
@@ -57,7 +57,7 @@ function headline(g, W, H, s, d, D, cfg, hitAt) {
   const label = same ? text.replace(big, '').trim() || text : text;
   if (label) {
     const k = out3((d - (big ? .12 : 0)) / .22); let sz = big ? 76 : low ? 74 : 98; g.font = F(sz); const L = lines(g, label, 860); if (L.length > 2) { sz = 74; g.font = F(sz); }
-    else if (L.length === 2) { const one = Math.floor(sz * 860 / g.measureText(label).width); if (one >= 66) sz = one; g.font = F(sz); }   // one line keeps clear of the player's head
+    else if (L.length === 2) { const one = Math.floor(sz * 860 / g.measureText(label).width); if (one >= (s.kind === 'cta' ? 40 : 66)) sz = one; g.font = F(sz); if (s.kind === 'cta') while (sz > 40 && lines(g, label, 860).length > 1) { sz -= 2; g.font = F(sz); } }   // one line keeps clear of the player's head
     const LL = lines(g, label, 860), lh = sz * 1.28; g.direction = 'rtl'; g.globalAlpha *= Math.max(0, Math.min(1, k));   // fades in on the spot, never cut by the edge
     LL.forEach((ln, i) => { const w = g.measureText(ln).width + 74, x = (W - w) / 2 + (1 - k) * (i % 2 ? -60 : 60), yy = y + i * (lh + 10);
       g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24; para(g, x, yy, w, lh, 14, i % 2 ? '#0b0d18' : T.jersey); g.shadowBlur = 0; para(g, x - 26, yy, 12, lh, 14, '#ffcf3a');
@@ -92,7 +92,7 @@ function cta(g, W, H, d) {
 export function drawOverlay(g, W, H, cfg, s, d, info) {
   const D = s.frames / cfg.fps, T = cfg.theme;
   // white kick on the big moment
-  const h = info.sinceHit; if (h > 0 && h < .1 && !info.g.replay && ['dunk', 'block', 'assist', 'three', 'layup'].includes(s.play)) { g.fillStyle = `rgba(255,245,225,${.3 * (1 - h / .1)})`; g.fillRect(0, 0, W, H); }
+  const h = info.sinceHit; if (h > 0 && h < .1 && !info.g.replay && ['dunk', 'block', 'assist', 'three', 'layup'].includes(s.play)) { g.fillStyle = `rgba(255,245,225,${.12 * (1 - h / .1)})`; g.fillRect(0, 0, W, H); }
   if (s.kind !== 'hook' && s.kind !== 'cta') bug(g, W, cfg, s.bugIn ? out3(d / .4) : 1, s, d, info.hitAt);
   headline(g, W, H, s, d, D, cfg, info.hitAt);
   if (s.kind === 'cta') cta(g, W, H, d);

@@ -128,10 +128,18 @@ def cue_time(play: str, words: list, hook: bool = False) -> float | None:
 
 def cut_scene(base: dict, cuts: list[dict], words: list, used: dict) -> list[dict]:
     """One line of narration over several plays, each on the words that belong to it (`word` = index of its first word)."""
+    starts = [0] + [i for i in range(1, len(words)) if words[i - 1][2][-1:] in "!?."]
+    for c in cuts:
+        if "word" not in c:   # counted in sentences from the end; `join`: a short question goes with its answer
+            k = max(len(starts) + c["sent"], 0)
+            if c.get("join") and k > 1 and words[starts[k] - 1][2][-1:] == "?":
+                k -= 1
+            c["word"] = starts[k]
     at, keep = [0], [cuts[0]]
     for c in cuts[1:]:
         f = int(round((words[c["word"]][0] - .06) * FPS)) if c["word"] < len(words) else base["frames"]
-        if f - at[-1] >= .85 * FPS and base["frames"] - f >= .85 * FPS:   # shorter than that is a flash, not a shot
+        least = (.72 if "sent" in c and c["play"] != "three" else .85) * FPS   # shorter than that is a flash, not a shot; a finish at the rim needs the least
+        if f - at[-1] >= least and base["frames"] - f >= least:
             at.append(f)
             keep.append(c)
     out = []

@@ -53,7 +53,7 @@ def _shot(p: dict, text: str, kind: str, made: bool, before: list[dict]) -> tupl
         lead = "back" if "step back" in low else "catch" if helped else "dribble"
         return "three", {"lead": lead, "dist": _clip(dist or 7.4, 6.9, 8.6), "ang": _clip(ang, -1.35, 1.35)}
     if "float" in low or "hook" in low:
-        return "layup", {"fin": "float", "dist": _clip(dist or 2.6, 1.9, 3.8), **rot}
+        return "layup", {"fin": "float", "dist": _clip(int(feet[1]) * FT if feet else dist or 2.6, 1.5, 3.8), **rot}
     if "layup" in low or "finger roll" in low:
         if "cutting" in low or "alley" in low:
             return "layup", {"lead": "cut", "fin": "roll", **rot}
@@ -169,6 +169,20 @@ def assign(scenes: list[dict], game: dict, name: str) -> None:
                               {"word": max(i for i, w in enumerate(words) if w.endswith(",")) + 1, **own, "text": sc["on_screen_text"]}]
             continue
         play, opt, words = sc.get("play"), sc.get("play_opt") or {}, sc.get("voiceover", "")
+        if play in ("hero", "celebrate") and (sc.get("visual_type") == "comparison" or sc.get("beat") == "payoff"):
+            # the long talking lines do not stay on one dribble or one dance: their last sentences run over real baskets.
+            # Sentences are counted from the end (`sent`), so a line that is worded again later still cuts in the right place.
+            ends = [w[-1] for w in words.split() if w[-1] in "!?."]
+            shouts = next((i for i, e in enumerate(reversed(ends)) if e != "!"), len(ends) - 1)
+            own = [{"play_opt": {}} for _ in range(max(1, min(2, shouts)) if sc.get("visual_type") == "comparison" else 1)] if len(ends) > 1 else []
+            for c in own:
+                # these cuts are short: a finish at the rim fits whole, a long shot would leave only the net
+                put(c, take(lambda m: m["play"] in MAKES - {"three"} and m["made"], _flash) or take(lambda m: m["play"] in MAKES and m["made"], _flash))
+            own = [c for c in own if c.get("play")]
+            if own:
+                sc["cuts"] = [{"word": 0, "play": play, "play_opt": opt, "text": sc["on_screen_text"]},
+                              *({"sent": k - len(own), "join": sc.get("beat") == "payoff", **c} for k, c in enumerate(own))]
+            continue
         if play == "three" and opt.get("miss"):
             put(sc, take(lambda m: m["play"] == "three" and not m["made"]))
         elif play == "three" and "שלוש" in words:

@@ -62,6 +62,24 @@ function plantFeet(pl, fr, n) {
   }
 }
 
+const outward = pl => { const X = pl.p('LeftArm').clone().sub(pl.p('RightArm')).setY(0).normalize(); return { X, F: V(-X.z, 0, X.x) }; };
+function swingOut(pl, s, a) {
+  const { F } = outward(pl), q = new THREE.Quaternion().setFromAxisAngle(F, s === 'Left' ? a : -a);
+  for (const b of ['Arm', 'ForeArm', 'Hand']) pl.q(s + b).premultiply(q); pl.fk();
+}
+// the least sideways lift (radians) that keeps the forearm and the hand off the trunk and the thighs
+function clearHip(pl, s) {
+  const { X, F } = outward(pl), A = pl.p(s + 'Arm').clone(), E = pl.p(s + 'ForeArm').clone(), H = pl.p(s + 'Hand').clone(), hip = pl.p('Hips').clone(), tip = H.clone().lerp(E, -.55), pts = [H.clone().lerp(E, .6), H.clone().lerp(E, .3), H, tip];
+  const legs = ['Left', 'Right'].map(l => [pl.p(l + 'UpLeg').clone(), pl.p(l + 'Leg').clone()]);
+  for (let a = 0; a < .9; a += .03) {
+    const q = new THREE.Quaternion().setFromAxisAngle(F, s === 'Left' ? a : -a);
+    if (pts.every(p0 => { const p = p0.clone().sub(A).applyQuaternion(q).add(A), d = p.clone().sub(hip);
+      if (d.y > -.12 && d.y < .4 && Math.hypot(d.dot(X) / .21, d.dot(F) / .17) < 1) return false;
+      return legs.every(([u, k]) => { const D = k.clone().sub(u), t = clamp(p.clone().sub(u).dot(D) / D.lengthSq()); return p.distanceTo(u.clone().addScaledVector(D, t)) > .15; }); })) return a;
+  }
+  return 0;
+}
+
 export function bake(P, cast, span) {
   const T0 = P.start - .12, n = Math.ceil(((Math.min(P.end, P.start + (span || 60)) - T0) + .3) * FPS), all = Object.entries(cast), R = [];
   const tr = Object.fromEntries(all.map(([k]) => [k, []]));
@@ -85,6 +103,9 @@ export function bake(P, cast, span) {
     smooth(n, i => fr[i] && fr[i].pose.r.toArray(), (i, v) => fr[i].pose.r.fromArray(v), 1.8);
     plantFeet(pl, fr, n);
     for (const s of ['Left', 'Right']) {
+      // a swinging arm passes beside the hip and the shorts, never through them: lift it sideways as much as it takes
+      const need = fr.map(f => { if (!f) return [0]; pl.set(f.pose); return [clearHip(pl, s)]; }), wide = need.map((_, i) => [Math.max(...need.slice(Math.max(0, i - 3), i + 4).map(x => x[0]))]);
+      if (need.some(x => x[0] > 0)) { smooth(n, i => wide[i], (i, v) => wide[i][0] = v[0], 3); fr.forEach((f, i) => { if (f && wide[i][0] > .004) { pl.set(f.pose); swingOut(pl, s, wide[i][0]); } }); }
       const sw = fr.map(() => [0]), W = fr.map(f => [f ? Math.max(0, ...f.log.filter(c => c.s === s).map(c => c.w)) : 0]);
       if (!W.some(w => w[0] > 0)) continue;
       const goal = fr.map((f, i) => { if (!f || !W[i][0]) return null; pl.set(f.pose); const g = pl.reachFor(s, f.log); sw[i][0] = g.swivel * W[i][0]; return g; });

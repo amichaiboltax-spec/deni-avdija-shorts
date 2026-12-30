@@ -153,23 +153,26 @@ export class Player {
       if (cloth) {
         m.roughness = 0.72; m.bumpMap = fabricBump(); m.bumpScale = 3;
         if (p.name === 'jersey') m.map = jerseyTexture(st); else m.color.set(st.jersey);
-        const trim = { value: new THREE.Color(st.trim) }, shorts = p.name === 'shorts';
+        const trim = { value: new THREE.Color(st.trim) }, shorts = p.name === 'shorts', hipY = this.J[this.i.LeftUpLeg];
+        // the legs of the shorts hang a little closer to the thighs and shade each other, so they read as two legs and never as a skirt
+        const split = shorts ? `{ float leg = 0.; for (int i = 0; i < 4; i++) leg += skinWeight[i] * (step(${this.i.LeftUpLeg - .5}, skinIndex[i]) - 2. * step(${this.i.RightUpLeg - .5}, skinIndex[i])); float d = smoothstep(${(hipY.y - .02).toFixed(3)}, ${(hipY.y - .2).toFixed(3)}, position.y), ax = clamp(4. * leg, -1., 1.) * (${hipY.x.toFixed(3)} + .1 * (${hipY.y.toFixed(3)} - position.y)); transformed.x = mix(position.x, ax + (position.x - ax) * .84, d); vIn = d * (1. - smoothstep(.015, .11, abs(position.x))); }` : 'vIn = 0.;';
         m.onBeforeCompile = s => {
           s.uniforms.uSway = this.sway; s.uniforms.uTrim = trim;
-          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float loose; attribute vec3 color; uniform vec3 uSway; varying vec3 vEdge; varying vec2 vU;')
+          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float loose; attribute vec3 color; uniform vec3 uSway; varying vec3 vEdge; varying vec2 vU; varying float vIn;')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + split)
             .replace('#include <skinning_vertex>', `#include <skinning_vertex>
               vEdge = color; vU = uv;
               transformed += uSway * loose * (0.75 + 0.35 * sin(position.x * 23. + position.z * 31. + position.y * 9.));`)
             // the cloth wins against skin that lies a few cm over it: a raised shoulder does not cut through the strap
             .replace('#include <project_vertex>', `#include <project_vertex>
               { vec4 near = projectionMatrix * (mvPosition + vec4(0., 0., mix(.03, .06, smoothstep(.55, .65, uv.y)) * smoothstep(-.1, .25, normalize(transformedNormal).z), 0.)); gl_Position.z = near.z / near.w * gl_Position.w; }`);
-          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEdge; varying vec2 vU; uniform vec3 uTrim;')
+          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEdge; varying vec2 vU; varying float vIn; uniform vec3 uTrim;')
             .replace('#include <map_fragment>', `#include <map_fragment>
-              diffuseColor.rgb = mix(uTrim, diffuseColor.rgb, smoothstep(.17, .22, vEdge.r));
+              diffuseColor.rgb = mix(uTrim, diffuseColor.rgb, smoothstep(.17, .22, vEdge.r)); diffuseColor.rgb *= 1. - .68 * vIn;
               diffuseColor.rgb = mix(diffuseColor.rgb, uTrim, smoothstep(.90, .905, ${shorts ? 'vU.x' : 'vEdge.g'}) ${shorts ? '' : '* step(vU.y, .72)'});
               if (!gl_FrontFacing) { ${shorts ? '' : 'if (vU.y > .55) discard;'} diffuseColor.rgb *= .35; }   // no dark lining sticking out behind a raised shoulder`);
         };
-        m.customProgramCacheKey = () => 'cloth' + shorts;
+        m.customProgramCacheKey = () => 'cloth' + shorts + split;
       }
       if (p.name === 'hair') { this.hair(g, p.root, st.hair); continue; }
       const mesh = new THREE.SkinnedMesh(g, m);
@@ -286,7 +289,12 @@ export class Player {
     for (const c of log) if (c.s === s) c.k === 'arm' ? this.reach(s, c.target, c.w, c.pole) : c.k === 'aim' ? this.face(s, c.d, c.n, c.w) : this.grip(s, c.ball, c.from, c.d, c.w);
     const g = { sh: this.q(s + 'Shoulder').clone(), H: this.p(s + 'Hand').clone(), hand: this.q(s + 'Hand').clone(),
       firm: Math.max(0, ...log.filter(c => c.s === s && c.k !== 'arm').map(c => c.w)) };  // firm: the hand has a job, otherwise it just follows the arm
-    let best = [1e9, 0]; const cost = a => { const x = this.elbow(s, g, a), out = Math.max(0, -x.phi, x.phi - 3.05), sw = Math.max(0, x.swing - 1.15); return (out * out * 6 + sw * sw * 6) * g.firm + a * a * .5 + Math.max(0, x.E.y - x.A.y - .1) * .6; };
+    // the elbow and forearm stay outside his own trunk (an ellipse around the line from hips to neck)
+    const hip = this.p('Hips').clone(), U = this.p('Neck').clone().sub(hip), L = U.length(); U.divideScalar(L);
+    const X = this.p('LeftArm').clone().sub(this.p('RightArm')); X.addScaledVector(U, -X.dot(U)).normalize(); const Z = X.clone().cross(U);
+    const inside = (A, E, H) => { let m = 0; for (const k of [-.45, -.25, 0, .2, .4, .6]) { const q = E.clone().lerp(k < 0 ? A : H, Math.abs(k)).sub(hip), u = q.dot(U) / L; if (u > -.05 && u < .95) m = Math.max(m, 1.12 - Math.hypot(q.dot(X) / .2, q.dot(Z) / .16)); } return m; };
+    const cross = E => Math.max(0, .14 - E.clone().sub(hip).dot(X) * (s === 'Left' ? 1 : -1));   // an elbow stays on its own side, so it never has to swing back through the chest
+    let best = [1e9, 0]; const cost = a => { const x = this.elbow(s, g, a), hid = inside(x.A, x.E, x.H), out = Math.max(0, -x.phi, x.phi - 3.05), sw = Math.max(0, x.swing - 1.15); return (out * out * 6 + sw * sw * 6) * g.firm + a * a * .5 + Math.max(0, x.E.y - x.A.y - .1) * .6 + (hid * hid * 12 + cross(x.E) ** 2 * 25) * Math.max(...log.filter(c => c.s === s).map(c => c.w)); };
     for (let a = -1.9; a <= 1.901; a += .1) { const c = cost(a); if (c < best[0]) best = [c, a]; }
     const a = best[1], c0 = cost(a - .1), c1 = best[0], c2 = cost(a + .1), k = c0 - 2 * c1 + c2;
     g.swivel = a + (k > 1e-6 ? clamp(.05 * (c0 - c2) / k, -.05, .05) : 0);

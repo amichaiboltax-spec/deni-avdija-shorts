@@ -77,7 +77,7 @@ def edge_line(text: str, energy: int, voice: str) -> tuple[np.ndarray, list]:
     last = None
     for k in range(5):
         try:
-            audio, words = asyncio.run(_edge(text, voice, rate, pitch))
+            audio, words = asyncio.run(asyncio.wait_for(_edge(text, voice, rate, pitch), 60))
             y = decode(audio)
             toks = text.split()
             if not words:

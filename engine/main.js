@@ -60,7 +60,8 @@ function plan(s, i) {
   if (p.whole) return [{ d0: 0, d1: D, t0: 0, sp: Math.min(1, p.end / D), cam: v % n }];
   // the finish lands on the word that calls it (s.cue)
   const lead = p.hit - p.start, tail = Math.min(1.0, p.end - p.hit);
-  let cue = clamp(s.cue ?? lead, Math.min(p.minCue || .45, D * .5), Math.max(.5, D - .35)), t0 = p.hit - cue, sp = 1;
+  let cue = clamp(s.cue ?? lead, Math.min(p.minCue || .45, D * .5), Math.max(.5, D - .35)); if (!i && p.open) cue = Math.min(cue, p.hit - p.open);   // the first picture of the video has the player clear of his man
+  let t0 = p.hit - cue, sp = 1;
   if (cue > lead) { sp = Math.max(.72, lead / cue); cue = lead / sp; t0 = p.start; }
   if (p.pass != null && t0 > p.pass - .4) { sp = Math.min(1.25, (p.hit - p.pass + .4) / cue); t0 = p.hit - cue * sp; }   // the passer is on screen long enough to be seen
   let live = cue + tail; const rest = D - live;
@@ -138,7 +139,8 @@ window.pose = (sc, d, raw) => { // raw = {t, cam} for debugging
   arena.net(r2.net, r2.ball ? r2.ball.y : 0, r2.bend || 0); arena.hype.value = Math.max(.22, (r2.hype || 0) * (cfg.theme.centre ? .6 : 1));
   arena.led.color.set(r2.net != null && r2.net > 0 && r2.net < 1.6 ? '#ff2a18' : '#240303');
   arena.ribbons.forEach((q, i) => { q.offset.x = time * .05 * (i % 2 ? 1 : -1); });
-  const c = p.cams[ci](t, rot ? r2.focus.clone() : r2.focus, r2.ball); if (rot) { turn(c.pos); turn(c.look); turn(r2.focus); }
+  const c = p.cams[ci](t, rot ? r2.focus.clone() : r2.focus, r2.ball), side = Math.sign(c.pos.x) || 1; if (rot) { turn(c.pos); turn(c.look); turn(r2.focus); }
+  if (c.pos.y < 3.4) c.pos.x = side * Math.max(side * c.pos.x, 1.5 * ss(1.1, 1.8, c.pos.z));   // a turned play must not put the camera inside the basket's post and pads
   if (s.kind === 'cta' && s.play === 'hero') { c.look.y += .5; c.fov += 3; }   // the face stays under the subscribe button
   if (s.kind === 'cta' && s.play === 'celebrate') { c.look.y += .12; c.fov += 10; }   // and so do the raised hands
   if (s.play === 'cross') { c.look.y += .55; c.fov += 5; }   // room for the number above the head
