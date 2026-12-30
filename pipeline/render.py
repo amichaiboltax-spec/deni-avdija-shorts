@@ -138,7 +138,8 @@ def cut_scene(base: dict, cuts: list[dict], words: list, used: dict) -> list[dic
     at, keep = [0], [cuts[0]]
     for c in cuts[1:]:
         f = int(round((words[c["word"]][0] - .06) * FPS)) if c["word"] < len(words) else base["frames"]
-        if f - at[-1] >= .85 * FPS and base["frames"] - f >= .85 * FPS:   # shorter than that is a flash, not a shot
+        least = (.72 if "sent" in c and c["play"] != "three" else .85) * FPS   # shorter than that is a flash, not a shot; a finish at the rim needs the least
+        if f - at[-1] >= least and base["frames"] - f >= least:
             at.append(f)
             keep.append(c)
     out = []

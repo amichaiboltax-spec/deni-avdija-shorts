@@ -187,11 +187,12 @@ export const PLAYS = {
       }
       hero.look(cut && t < g0 ? ball : RIM, .6 * (1 - cel));
       if (cut && !o.who) { const p = S.m.sample('stand', .4); S.c.mate.set(place(p, -2.5, -2.95, -.8)); const w = 1 - ss(.5, .9, t), b = V(-2.72, 1.42, -1.1); S.c.mate.arm('Right', b.clone().add(V(-.1, 0, .1)), w); S.c.mate.arm('Left', b.clone().add(V(.12, 0, 0)), w); S.c.mate.look(hero.p('Head'), .7); }
-      if (brk || (!o.who && fin !== 'euro' && fin !== 'float')) { // his man is beaten and hunts him down from behind: in the picture the driver never crosses him
+      if (brk || (!o.who && fin !== 'float')) { // his man is beaten and hunts him down from behind: in the picture the driver never crosses him
         const z = Math.min(hero.p('Hips').z - 1.5 + .35 * ss(-1, 1.3, t), -1.7), zz = -1.9 - 3.6 * Math.max(0, 1.35 - t) * 1.05, q = S.loopRun(t + .2, 'run'); q.r.z = Math.min(z, zz + .2);
-        const st = S.m.sample('stand', .4); st.r.x = st.r.z = 0; st.r.z = q.r.z; d1.set(place(blend(q, st, ss(1.5, 2.0, t)), 0, 1.6, 0)); d1.look(hero.p('Head'), .6);
-      } else if (fin === 'euro') { S.defender(d1, t * .9, -1.05, -1.55, PI + .25, 1.5, V(-.95, 2.35, -2.1), .2); S.defender(d2, t, 3.7, .7, PI + .5, null, null, 1.5); }   // the second man waits by the baseline: never behind the driver, where the two would look like one body
-      else if (fin === 'float') { S.defender(d1, t, .95, -far + 1.5, PI + .45, 1.72, V(.55, 2.55, -far + 1.1), .2); }
+        const st = S.m.sample('stand', .4); st.r.x = st.r.z = 0; st.r.z = q.r.z; d1.set(place(blend(q, st, ss(1.5, 2.0, t)), 0, fin === 'euro' ? -2.2 : 1.6, 0)); d1.look(hero.p('Head'), .6);   // always on the side away from the camera
+        if (fin === 'euro') S.defender(d2, t, 3.7, .7, PI + .5, null, null, 1.5);   // the second man waits by the baseline: never behind the driver, where the two would look like one body
+      }
+      else if (fin === 'float') { S.defender(d1, t, 1.2, -far + 1.6, PI + .5, 1.72, V(.8, 2.55, -far + 1.2), .2); }
       else if (o.who) { S.defender(d1, t, 1.3, -.95, PI + .5, 1.8, V(.3, 2.6, -.8), .2); S.defender(d2, t, cut ? 2.6 : 1.9, -3.6, PI - .3, null, null, 1.5); }
       return { ball, net, focus: t < REL + .2 || fin !== 'float' ? hero.p('Hips').clone() : lerp3(hero.p('Hips'), RIM, ss(REL + .2, HIT, t) * .6), hype: ss(HIT - .3, HIT + .2, t) };
     };
@@ -204,7 +205,7 @@ export const PLAYS = {
         (t, f) => far ? cam(V(-3.5, 1.5, .9), V(f.x * .5, mix(1.3, 2.95, ss(1, 1.9, t)), mix(f.z, -far * .5, ss(.9, 1.8, t))), mix(50, 58, ss(1, 1.9, t)))   // from the side, the big man would hide him
           : cam(V(mix(2.9, 2.3, ss(0, 1.8, t)) * (fin === 'glass' ? -1.1 : 1), .85, fin === 'glass' ? 1.7 : 2.3), V(f.x * .6, mix(1.25, fin === 'glass' ? 2.75 : 2.3, ss(.9, 1.7, t)) - .3 * ss(HIT - .1, HIT + .4, t), mix(f.z, -.5, ss(.9, 1.8, t))), mix(brk ? 24 : 34, fin === 'glass' ? 53 : 46, ss(-.6, 1.6, t)) + (fin === 'glass' ? 4 : 9) * ss(HIT - .1, HIT + .4, t)),
         t => cam(V(2.7, 3.3, -2.7 - w), V(-.1, 2.5 - w * .2, -.35 - w * .8), 48),
-        (t, f) => cam(V(fin === 'euro' ? 1.5 : -1.5, 1.15, f.z + mix(3.3, 3.8, ss(1, 1.6, t))), V(f.x + .1, mix(1.2, f.y + 1, ss(1, 1.5, t)), f.z + .2), mix(46, 54, ss(1, 1.6, t)))] };   // ahead of him, face on; it looks up with the jump
+        (t, f) => cam(V(fin === 'euro' ? -2.1 : -1.5, 1.15, f.z + mix(3.3, 3.8, ss(1, 1.6, t))), V(f.x + .1, mix(1.2, f.y + 1, ss(1, 1.5, t)), f.z + .2), mix(46, 54, ss(1, 1.6, t)))] };   // ahead of him, face on; it looks up with the jump
   },
 
   // Every jump shot. lead: dribble (stops and shoots) | catch | back (step back) | turn (back to the basket, turns and shoots)
@@ -246,7 +247,7 @@ export const PLAYS = {
       }
       hero.look(t > REL && !o.miss && t > HIT + .5 ? V(px + 3, 1.8, pz + 2) : t > REL ? ball : RIM, .65 * (1 - .6 * clamp(spin(t))));
       const dp = V(px, 0, pz).addScaledVector(rt, turn ? 0 : .75 * ss(.4, 1.2, t)).addScaledVector(fw, back ? mix(2.35, 1.75, ss(.8, 1.4, t)) : lead === 'catch' ? mix(2.7, 1.45, ss(.35, 1.3, t)) : turn ? mix(1.55, 1.3, ss(.6, 1.2, t)) : mix(1.5, 1.25, ss(.5, 1.2, t)));
-      S.defender(S.c.riv1, t, dp.x, dp.z, yaw + PI, 1.42, relPt.clone().addScaledVector(fw, back ? .95 : turn ? .75 : .55).add(V(0, -.1, 0)), .4);
+      S.defender(S.c.riv1, t, dp.x, dp.z, yaw + PI, 1.42, relPt.clone().addScaledVector(fw, back ? .95 : turn ? .75 : .72).add(V(0, -.1, 0)), .4);
       S.defender(S.c.riv2, t, D < 5 ? (ang < 0 ? 3.1 : -3.1) : -1.2, D < 5 ? -3.6 : -2.2, PI, null, null, 1);
       return { ball, net, focus: t < REL + .25 ? hero.p('Hips').clone() : lerp3(hero.p('Hips'), RIM, ss(REL + .2, HIT, t)), bend, hype: o.miss ? 0 : ss(HIT - .4, HIT + .2, t) };
     };

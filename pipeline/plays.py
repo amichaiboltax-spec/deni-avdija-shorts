@@ -176,7 +176,8 @@ def assign(scenes: list[dict], game: dict, name: str) -> None:
             shouts = next((i for i, e in enumerate(reversed(ends)) if e != "!"), len(ends) - 1)
             own = [{"play_opt": {}} for _ in range(max(1, min(2, shouts)) if sc.get("visual_type") == "comparison" else 1)] if len(ends) > 1 else []
             for c in own:
-                put(c, take(lambda m: m["play"] in MAKES and m["made"], _flash))
+                # these cuts are short: a finish at the rim fits whole, a long shot would leave only the net
+                put(c, take(lambda m: m["play"] in MAKES - {"three"} and m["made"], _flash) or take(lambda m: m["play"] in MAKES and m["made"], _flash))
             own = [c for c in own if c.get("play")]
             if own:
                 sc["cuts"] = [{"word": 0, "play": play, "play_opt": opt, "text": sc["on_screen_text"]},
