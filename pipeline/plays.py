@@ -53,7 +53,7 @@ def _shot(p: dict, text: str, kind: str, made: bool, before: list[dict]) -> tupl
         lead = "back" if "step back" in low else "catch" if helped else "dribble"
         return "three", {"lead": lead, "dist": _clip(dist or 7.4, 6.9, 8.6), "ang": _clip(ang, -1.35, 1.35)}
     if "float" in low or "hook" in low:
-        return "layup", {"fin": "float", "dist": _clip(dist or 2.6, 1.9, 3.8), **rot}
+        return "layup", {"fin": "float", "dist": _clip(int(feet[1]) * FT if feet else dist or 2.6, 1.5, 3.8), **rot}
     if "layup" in low or "finger roll" in low:
         if "cutting" in low or "alley" in low:
             return "layup", {"lead": "cut", "fin": "roll", **rot}

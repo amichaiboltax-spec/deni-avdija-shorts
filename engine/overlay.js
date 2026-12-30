@@ -92,7 +92,7 @@ function cta(g, W, H, d) {
 export function drawOverlay(g, W, H, cfg, s, d, info) {
   const D = s.frames / cfg.fps, T = cfg.theme;
   // white kick on the big moment
-  const h = info.sinceHit; if (h > 0 && h < .1 && !info.g.replay && ['dunk', 'block', 'assist', 'three', 'layup'].includes(s.play)) { g.fillStyle = `rgba(255,245,225,${.3 * (1 - h / .1)})`; g.fillRect(0, 0, W, H); }
+  const h = info.sinceHit; if (h > 0 && h < .1 && !info.g.replay && ['dunk', 'block', 'assist', 'three', 'layup'].includes(s.play)) { g.fillStyle = `rgba(255,245,225,${.12 * (1 - h / .1)})`; g.fillRect(0, 0, W, H); }
   if (s.kind !== 'hook' && s.kind !== 'cta') bug(g, W, cfg, s.bugIn ? out3(d / .4) : 1, s, d, info.hitAt);
   headline(g, W, H, s, d, D, cfg, info.hitAt);
   if (s.kind === 'cta') cta(g, W, H, d);
