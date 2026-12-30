@@ -153,23 +153,26 @@ export class Player {
       if (cloth) {
         m.roughness = 0.72; m.bumpMap = fabricBump(); m.bumpScale = 3;
         if (p.name === 'jersey') m.map = jerseyTexture(st); else m.color.set(st.jersey);
-        const trim = { value: new THREE.Color(st.trim) }, shorts = p.name === 'shorts';
+        const trim = { value: new THREE.Color(st.trim) }, shorts = p.name === 'shorts', hipY = this.J[this.i.LeftUpLeg];
+        // the legs of the shorts hang a little closer to the thighs and shade each other, so they read as two legs and never as a skirt
+        const split = shorts ? `{ float leg = 0.; for (int i = 0; i < 4; i++) leg += skinWeight[i] * (step(${this.i.LeftUpLeg - .5}, skinIndex[i]) - 2. * step(${this.i.RightUpLeg - .5}, skinIndex[i])); float d = smoothstep(${(hipY.y - .02).toFixed(3)}, ${(hipY.y - .2).toFixed(3)}, position.y), ax = clamp(4. * leg, -1., 1.) * (${hipY.x.toFixed(3)} + .1 * (${hipY.y.toFixed(3)} - position.y)); transformed.x = mix(position.x, ax + (position.x - ax) * .84, d); vIn = d * (1. - smoothstep(.015, .11, abs(position.x))); }` : 'vIn = 0.;';
         m.onBeforeCompile = s => {
           s.uniforms.uSway = this.sway; s.uniforms.uTrim = trim;
-          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float loose; attribute vec3 color; uniform vec3 uSway; varying vec3 vEdge; varying vec2 vU;')
+          s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float loose; attribute vec3 color; uniform vec3 uSway; varying vec3 vEdge; varying vec2 vU; varying float vIn;')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + split)
             .replace('#include <skinning_vertex>', `#include <skinning_vertex>
               vEdge = color; vU = uv;
               transformed += uSway * loose * (0.75 + 0.35 * sin(position.x * 23. + position.z * 31. + position.y * 9.));`)
             // the cloth wins against skin that lies a few cm over it: a raised shoulder does not cut through the strap
             .replace('#include <project_vertex>', `#include <project_vertex>
               { vec4 near = projectionMatrix * (mvPosition + vec4(0., 0., mix(.03, .06, smoothstep(.55, .65, uv.y)) * smoothstep(-.1, .25, normalize(transformedNormal).z), 0.)); gl_Position.z = near.z / near.w * gl_Position.w; }`);
-          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEdge; varying vec2 vU; uniform vec3 uTrim;')
+          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEdge; varying vec2 vU; varying float vIn; uniform vec3 uTrim;')
             .replace('#include <map_fragment>', `#include <map_fragment>
-              diffuseColor.rgb = mix(uTrim, diffuseColor.rgb, smoothstep(.17, .22, vEdge.r));
+              diffuseColor.rgb = mix(uTrim, diffuseColor.rgb, smoothstep(.17, .22, vEdge.r)); diffuseColor.rgb *= 1. - .68 * vIn;
               diffuseColor.rgb = mix(diffuseColor.rgb, uTrim, smoothstep(.90, .905, ${shorts ? 'vU.x' : 'vEdge.g'}) ${shorts ? '' : '* step(vU.y, .72)'});
               if (!gl_FrontFacing) { ${shorts ? '' : 'if (vU.y > .55) discard;'} diffuseColor.rgb *= .35; }   // no dark lining sticking out behind a raised shoulder`);
         };
-        m.customProgramCacheKey = () => 'cloth' + shorts;
+        m.customProgramCacheKey = () => 'cloth' + shorts + split;
       }
       if (p.name === 'hair') { this.hair(g, p.root, st.hair); continue; }
       const mesh = new THREE.SkinnedMesh(g, m);

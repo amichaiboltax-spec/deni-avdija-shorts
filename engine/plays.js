@@ -290,7 +290,7 @@ export const PLAYS = {
       const chest = hero.p('Spine1').clone().addScaledVector(fw, .32);
       if (t < .3) ball = S.dribble(hero, t, { yaw: -.55, rate: 1.9, ph: .52 });
       if (t >= .2 && t < PASS) { const w = ss(.2, .36, t), out = ss(PASS - .16, PASS, t); let b = lerp3(chest, chest.clone().addScaledVector(fw, .5).add(V(0, .08, 0)), out); if (t < .3) b = lerp3(ball, b, w); S.carry(hero, b, fw, w); ball = b; }
-      if (t >= PASS) { const w = 1 - ss(PASS + .15, PASS + .6, t), b = chest.clone().addScaledVector(fw, .62).add(V(0, .12, 0)), sd = V(fw.z, 0, -fw.x); hero.arm('Right', b.clone().addScaledVector(sd, -.13), w); hero.arm('Left', b.clone().addScaledVector(sd, .13), w); }
+      if (t >= PASS) { const w = 1 - ss(PASS + .1, PASS + .38, t), b = chest.clone().addScaledVector(fw, .62).add(V(0, .12, 0)), sd = V(fw.z, 0, -fw.x); hero.arm('Right', b.clone().addScaledVector(sd, -.13), w); hero.arm('Left', b.clone().addScaledVector(sd, .13), w); }
       if (t >= PASS && t < CATCH) { const a = chest.clone().addScaledVector(fw, .5).add(V(0, .08, 0)), w = ss(lob ? 1.2 : PASS - .15, CATCH - (lob ? .06 : .12), t), sh = mate.p('Neck'), to = lob ? sh.clone().lerp(hand, Math.min(1, .62 / sh.distanceTo(hand))) : hand;
         mate.arm('Right', to.clone().add(V(-.13, 0, -.1)), w); mate.arm('Left', to.clone().add(V(.13, 0, -.1)), w); ball = arc(a, hand, CATCH - PASS, t - PASS); }
       if (!lob && t >= PASS - .15 && t < PASS) { const w = ss(PASS - .15, CATCH - .12, t); mate.arm('Right', hand.clone().add(V(-.13, 0, -.1)), w); mate.arm('Left', hand.clone().add(V(.13, 0, -.1)), w); }   // his hands are up before the ball comes
@@ -442,19 +442,21 @@ export const PLAYS = {
 
   celebrate(S, o = {}) {
     const hero = S.c.hero, mate = S.c.mate, z0 = -5.5;
+    // feet apart: with the legs together the shorts look like one skirt
+    const wide = p => { for (const [s, a] of [['Left', .15], ['Right', -.15]]) for (const b of ['UpLeg', 'Leg']) p.q[S.m.bones.indexOf(s + b)].premultiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), a)); p.r.y -= .02; return p; };
     const at = t => {
       const u = t % 1.6, jumpT = clamp(.55 + u, 0, 2.05);
-      hero.set(place(blend(S.m.sample('stand', .4), S.m.sample('jump', jumpT), ss(0, .25, u) * (1 - ss(1.25, 1.6, u))), .1, 0, z0));
+      hero.set(place(wide(blend(S.m.sample('stand', .4), S.m.sample('jump', jumpT), ss(0, .25, u) * (1 - ss(1.25, 1.6, u)))), .1, 0, z0));
       const h = hero.p('Head'), pump = .5 + .5 * Math.sin(t * 7.8);
       hero.arm('Right', V(h.x - .33, h.y + .22 + .3 * pump, h.z + .12), 1, V(-1, -.3, .2)); hero.arm('Left', V(h.x + .36, h.y + .34 + .2 * (1 - pump), h.z + .06), 1, V(1, -.3, .2));
       hero.aim('Right', V(0, 1, 0), V(.3, 0, 1), 1); hero.aim('Left', V(0, 1, 0), V(-.3, 0, 1), 1); hero.look(V(.2, 1.8, z0 + 4), .8);
-      const mu = (t + .7) % 1.6, m = blend(S.m.sample('stand', .4), S.m.sample('jump', clamp(.55 + mu, 0, 2.05)), ss(0, .25, mu) * (1 - ss(1.25, 1.6, mu))); mate.set(place(m, -.35, -1.0, z0 - 1.0)); const g = mate.p('Head');
+      const mu = (t + .7) % 1.6, m = blend(S.m.sample('stand', .4), S.m.sample('jump', clamp(.55 + mu, 0, 2.05)), ss(0, .25, mu) * (1 - ss(1.25, 1.6, mu))); mate.set(place(wide(m), -.35, -1.0, z0 - 1.0)); const g = mate.p('Head');
       mate.arm('Right', V(g.x - .3, g.y + .5, g.z + .1), 1); mate.arm('Left', V(g.x + .3, g.y + .5, g.z + .1), 1); mate.look(V(0, 1.8, z0 + 4), .6);
       S.c.riv1.visible = S.c.riv2.visible = false;
       return { ball: V(.95, .12, z0 + .3), net: null, focus: hero.p('Hips').clone(), hype: 1 };
     };
     return { start: 0, hit: .8, end: 30, loop: true, at, ev: [{ t: 0, type: 'cheer', v: .9 }, { t: 3, type: 'cheer', v: .7 }],
-      cams: [(t, f) => cam(V(.6 - .12 * t, 1.0, z0 + 3.9 - .1 * t), V(-.15, 2.2, z0), 50), t => cam(V(-1.4, 1.5, z0 + 3.2), V(-.1, 2.2, z0), 50)] };
+      cams: [(t, f) => cam(V(.6 - .12 * t, 1.45, z0 + 4.4 - .1 * t), V(-.15, 1.95, z0), 50), t => cam(V(-1.4, 1.6, z0 + 3.9), V(-.1, 1.95, z0), 50)] };
   },
 
   arena(S, o = {}) {
