@@ -41,7 +41,7 @@ function headline(g, W, H, s, d, D, cfg, hitAt) {
   }
   if (d < 0 || d > D) return;
   const T = cfg.theme, tight = s.cut && s.kind === 'hook', y0 = tight ? 70 : low ? 1440 : 245, big = flat ? '' : String(s.big || ''), text = flat && !String(s.text || '').includes(s.big) ? `${s.big} ${s.text || ''}` : s.text || '';
-  const o = 1 - cl((d - (D - .12)) / .12); g.save(); g.globalAlpha = o; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineJoin = 'round';
+  const o = s.kind === 'cta' ? 1 : 1 - cl((d - (D - .12)) / .12); g.save(); g.globalAlpha = o; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineJoin = 'round';
   let y = y0;
   if (big) {
     // count up when it is a plain number, otherwise stamp it in

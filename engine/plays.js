@@ -166,7 +166,7 @@ export const PLAYS = {
       if (t >= g0 && t < REL) {
         const up = ss(1.15, REL - .1, t), top = fin === 'glass' ? V(sh.x + .1, sh.y + .66, sh.z + .3) : fin === 'float' ? V(sh.x + .03, sh.y + .62, sh.z + .16) : V(sh.x + .06, sh.y + .6, sh.z + .36);
         // the euro step swings the ball from hip to hip
-        const mid = G.clone(); if (fin === 'euro') mid.add(V(-.2 + .42 * ss(1.05, 1.45, t), .12 * Math.sin(PI * ss(1.05, 1.45, t)), -.04));
+        const mid = G.clone(); if (fin === 'euro') mid.add(V(-.04 + .26 * ss(1.05, 1.45, t), .12 * Math.sin(PI * ss(1.05, 1.45, t)), .05));
         const tgt = lerp3(mid, top, up).lerp(r0, ss(REL - .14, REL, t)), w = ss(g0, g0 + .18, t), b2 = ball ? lerp3(ball, tgt, w) : tgt;
         const under = fin === 'glass' ? V(0, -.75, -.6) : fin === 'float' ? V(-.05, -.7, -.7) : V(0, -.92, -.32);
         hero.hold('Right', b2, lerp3(V(-.7, 0, -.7), under, up).normalize(), lerp3(V(0, .6, .7), fin === 'glass' || fin === 'float' ? V(0, .9, .5) : V(0, .3, .95), up), cut ? 1 : w);
