@@ -289,8 +289,9 @@ export class Player {
     // the elbow and forearm stay outside his own trunk (an ellipse around the line from hips to neck)
     const hip = this.p('Hips').clone(), U = this.p('Neck').clone().sub(hip), L = U.length(); U.divideScalar(L);
     const X = this.p('LeftArm').clone().sub(this.p('RightArm')); X.addScaledVector(U, -X.dot(U)).normalize(); const Z = X.clone().cross(U);
-    const inside = (E, H) => { let m = 0; for (const k of [0, .2, .4, .6]) { const q = E.clone().lerp(H, k).sub(hip), u = q.dot(U) / L; if (u > -.05 && u < .95) m = Math.max(m, 1.2 - Math.hypot(q.dot(X) / .17, q.dot(Z) / .125)); } return m; };
-    let best = [1e9, 0]; const cost = a => { const x = this.elbow(s, g, a), hid = inside(x.E, x.H), out = Math.max(0, -x.phi, x.phi - 3.05), sw = Math.max(0, x.swing - 1.15); return (out * out * 6 + sw * sw * 6) * g.firm + a * a * .5 + Math.max(0, x.E.y - x.A.y - .1) * .6 + hid * hid * 12 * Math.max(...log.filter(c => c.s === s).map(c => c.w)); };
+    const inside = (A, E, H) => { let m = 0; for (const k of [-.45, -.25, 0, .2, .4, .6]) { const q = E.clone().lerp(k < 0 ? A : H, Math.abs(k)).sub(hip), u = q.dot(U) / L; if (u > -.05 && u < .95) m = Math.max(m, 1.12 - Math.hypot(q.dot(X) / .2, q.dot(Z) / .16)); } return m; };
+    const cross = E => Math.max(0, .14 - E.clone().sub(hip).dot(X) * (s === 'Left' ? 1 : -1));   // an elbow stays on its own side, so it never has to swing back through the chest
+    let best = [1e9, 0]; const cost = a => { const x = this.elbow(s, g, a), hid = inside(x.A, x.E, x.H), out = Math.max(0, -x.phi, x.phi - 3.05), sw = Math.max(0, x.swing - 1.15); return (out * out * 6 + sw * sw * 6) * g.firm + a * a * .5 + Math.max(0, x.E.y - x.A.y - .1) * .6 + (hid * hid * 12 + cross(x.E) ** 2 * 25) * Math.max(...log.filter(c => c.s === s).map(c => c.w)); };
     for (let a = -1.9; a <= 1.901; a += .1) { const c = cost(a); if (c < best[0]) best = [c, a]; }
     const a = best[1], c0 = cost(a - .1), c1 = best[0], c2 = cost(a + .1), k = c0 - 2 * c1 + c2;
     g.swivel = a + (k > 1e-6 ? clamp(.05 * (c0 - c2) / k, -.05, .05) : 0);

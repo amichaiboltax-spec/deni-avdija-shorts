@@ -175,7 +175,7 @@ export const PLAYS = {
       if (t >= REL) {
         const u = t - REL, fol = 1 - ss(.3, .7, u); hero.arm('Right', fin === 'float' ? sh.clone().add(V(.02, .64, .24)) : r0.clone().add(V(0, -.02, .02)), fol); hero.aim('Right', V(0, .1, 1), fin === 'glass' ? V(0, .3, 1) : V(0, 1, .1), fol * (fin === 'float' ? 0 : 1));
         if (fin === 'float') hero.aim('Right', V(0, -.4, 1), V(0, -1, -.4), fol * ss(0, .12, u));
-        if (u >= FL) { const k = u - FL; const away = fin === 'euro' || fin === 'float' ? -1 : 1, s = ss(.05, .5, k), ax = fin === 'euro' ? 1.5 : .7, az = fin === 'euro' ? .35 : 1.2; ball = V(away * (ax * s * k), 3.05 - 1.9 * k - 4 * k * k, az * s * k); net = k; if (ball.y < .12) { const q = k - .66; ball = V(away * (.66 * ax + .5 * q), .12 + Math.abs(Math.sin(q * 5)) * .6 * Math.exp(-q), .66 * az + az * .67 * q); } }
+        if (u >= FL) { const k = u - FL; const away = fin === 'euro' || fin === 'float' ? -1 : 1, s = ss(.05, .5, k), ax = fin === 'euro' ? 1.5 : .7, az = fin === 'euro' ? .35 : far && far < 2.6 ? .55 : 1.2; ball = V(away * (ax * s * k), 3.05 - 1.9 * k - 4 * k * k, az * s * k); net = k; if (ball.y < .12) { const q = k - .66; ball = V(away * (.66 * ax + .5 * q), .12 + Math.abs(Math.sin(q * 5)) * .6 * Math.exp(-q), .66 * az + az * .67 * q); } }
         else if (fin !== 'glass') ball = arc(r0, RIM, FL, u);
         else if (u < .2) ball = lerp3(r0, bd, u / .2).add(V(0, .06 * Math.sin(u / .2 * PI), 0));
         else { const k = (u - .2) / (FL - .2); ball = lerp3(bd, RIM, k); ball.y = mix(3.42, 3.05, k * k); }
@@ -307,7 +307,8 @@ export const PLAYS = {
       const grab = V(X + .05, 3.0, Z + .22), c = hero.p('Spine1'), fw = V(.25, 0, .97); let ball;
       if (u < -.62) ball = arc(V(3, 2.6, -5.5), V(.06, 3.2, -.16), 1.13, t - 0 < 0 ? 0 : t);
       else if (u < 0) ball = arc(V(.06, 3.2, -.16), grab, .62, u + .62);
-      else { const k = ss(.05, .45, u); ball = lerp3(grab, c.clone().addScaledVector(fw, .34).add(V(0, .02, 0)), k).addScaledVector(fw, .2 * Math.sin(k * PI)); S.carry(hero, ball, fw, 1); }   // down in front of the face, not through it
+      else { const k = ss(.05, .45, u), sd = hero.p('LeftArm').clone().sub(hero.p('RightArm')).setY(0).normalize(); fw.lerp(V(-sd.z, 0, sd.x), ss(-.1, .3, u)).normalize();   // in front of his chest as it really is turned
+        ball = lerp3(grab, c.clone().addScaledVector(fw, .36).add(V(0, .02, 0)), k).addScaledVector(fw, .2 * Math.sin(k * PI)); S.carry(hero, ball, fw, 1); }   // down in front of the face, not through it
       if (u < 0) { const w = ss(-.5, -.03, u); hero.arm('Right', lerp3(ball, grab, w).add(V(-.13, -.06, -.08)), w); hero.arm('Left', lerp3(ball, grab, w).add(V(.13, -.06, -.08)), w); hero.look(ball, .8); }
       S.defender(S.c.riv1, t, 1.38, -.5, PI + .45, HIT + .07, V(.82, 2.62, -.72), .2); S.c.riv2.pose = null;
       return { ball, net: null, focus: hero.p('Hips').clone(), bend: u > -.62 ? .05 * Math.exp(-(u + .62) * 6) * Math.cos(u * 40) : 0, hype: .35 + .4 * ss(-.1, .2, u) };
