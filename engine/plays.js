@@ -189,7 +189,7 @@ export const PLAYS = {
         const u = t - REL, fol = 1 - ss(.3, .7, u); hero.arm('Right', fin === 'float' ? sh.clone().add(V(.02, .64, .24)) : r0.clone().add(V(0, -.02, .02)), fol); hero.aim('Right', V(0, .1, 1), fin === 'glass' ? V(0, .3, 1) : V(0, 1, .1), fol * (fin === 'float' ? 0 : 1));
         if (fin === 'float') hero.aim('Right', V(0, -.4, 1), V(0, -1, -.4), fol * ss(0, .12, u));
         if (u >= FL) { const k = u - FL; const away = fin === 'euro' || fin === 'float' ? -1 : 1, s = ss(.05, .5, k), ax = fin === 'euro' ? 1.9 : .7, az = fin === 'euro' ? .35 : near ? .55 : 1.2; ball = V(away * (ax * s * k), 3.05 - 1.9 * k - 4 * k * k, az * s * k); net = k; if (ball.y < .12) { const q = k - .66; ball = V(away * (.66 * ax + .5 * q), .12 + Math.abs(Math.sin(q * 5)) * .6 * Math.exp(-q), .66 * az + az * .67 * q); }
-          if (fin === 'glass') { const g = Math.max(0, k - .13); ball.x = 1.7 * g; ball.z = 1.25 * g; } }   // off the board it keeps its speed and leaves the net to the side, never onto his head
+          if (fin === 'glass') { const g = Math.max(0, k - .13); ball.x = 2.1 * g; ball.z = 1.25 * g; } }   // off the board it keeps its speed and leaves the net to the side, never onto his head
         else if (fin !== 'glass') ball = arc(r0, RIM, FL, u);
         else if (u < .2) ball = lerp3(r0, bd, u / .2).add(V(0, .06 * Math.sin(u / .2 * PI), 0));
         else { const k = (u - .2) / (FL - .2); ball = lerp3(bd, RIM, k); ball.y = mix(3.42, 3.05, k * k); }

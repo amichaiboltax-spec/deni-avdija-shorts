@@ -75,11 +75,11 @@ function captions(g, W, H, s, d) {
   const found = (s.caps || []).find(c => d >= c.a && d < c.b); if (!found) return;
   const ltr = T_.dir === 'ltr', c = { ...found, words: found.words.map(w => ({ ...w, t: up_(w.t) })) };
   g.save(); g.direction = T_.dir; g.textAlign = 'right'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  let sz = 108; g.font = F(sz); const sp = .35; const width = () => c.words.reduce((q, w) => q + g.measureText(w.t).width, 0) + (c.words.length - 1) * sz * sp;
+  let sz = 108; g.font = F(sz); const sp = T_.dir === 'ltr' ? .4 : .35; const width = () => c.words.reduce((q, w) => q + g.measureText(w.t).width, 0) + (c.words.length - 1) * sz * sp;
   while (width() > W - 170 && sz > 50) { sz -= 4; g.font = F(sz); }
   const tot = width(), k = .86 + .14 * back((d - c.a) / .14), y = H * .705; g.translate(W / 2, y); g.scale(k, k); let x = ltr ? -tot / 2 : tot / 2;
   for (const w of c.words) {
-    const ww = g.measureText(w.t).width, on = d >= w.a - .02 && d < w.b + .02, up = on ? 1 + .07 * back((d - w.a + .02) / .1) : 1;
+    const ww = g.measureText(w.t).width, on = d >= w.a - .02 && d < w.b + .02, up = on ? 1 + (T_.dir === 'ltr' ? .05 : .07) * back((d - w.a + .02) / .1) : 1;
     g.save(); g.translate(ltr ? x + ww / 2 : x - ww / 2, 0); g.scale(up, up); g.textAlign = 'center'; g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 18; g.shadowOffsetY = 6;
     g.lineWidth = sz * .2; g.strokeStyle = '#07080f'; g.strokeText(w.t, 0, 0); g.shadowColor = 'transparent'; g.fillStyle = on ? '#ffd23c' : '#fff'; g.fillText(w.t, 0, 0); g.restore();
     x += (ltr ? 1 : -1) * (ww + sz * sp);

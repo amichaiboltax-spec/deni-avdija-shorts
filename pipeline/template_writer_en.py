@@ -97,7 +97,7 @@ def describe_play(p: dict, last: str, n: int = 0) -> tuple[str, str] | None:
     own = t.startswith(config.PLAYER_NAME)
     if f"({config.PLAYER_NAME} assists)" in t:
         if _is_three(p):
-            return [f"{when}, {NICK} finds the open man, and it's a three.", f"{when}, {NICK} kicks it out, three."][n % 2], "Assist for three"
+            return [f"{when}, {NICK} finds the open man... and it's a three.", f"{when}, {NICK} kicks it out to the open man... three."][n % 2], "Assist for three"
         if "dunk" in low:
             return f"{when}, {NICK} with the dime, and the slam.", "Assist for a dunk"
         return f"{when}, {NICK} with the assist, and it's good.", "Assist"
@@ -150,7 +150,7 @@ COMPARISONS = {
     "quiet_loss": [("It's like showing up at the beach with a surfboard, and there are no waves!", "Surfboard, no waves"),
                    ("It's like waiting for a late bus. You stand there, you wait, and it never comes!", "Waiting for the bus"),
                    ("It's like wifi in the stairwell. Signal, no signal!", "Signal, no signal")],
-    "role_loss": [("It's like one good tire, on a flat car!", "Good tire, flat car"),
+    "role_loss": [("It's like one good tire, on a car with three flats!", "One good tire"),
                   ("It's like one steady leg, on a wobbly table!", "Steady leg, wobbly table")],
     "tough_loss": [("It's like bringing the best cake, to a party that got cancelled!", "Perfect cake, no party"),
                    ("It's like cleaning the whole house, and then the grandkids show up!", "Cleaned it all, then the kids came")],
