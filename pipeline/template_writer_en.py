@@ -89,7 +89,7 @@ def _clock_phrase(period: int | None, clock: str | None) -> str:
     return q
 
 
-def describe_play(p: dict, last: str) -> tuple[str, str] | None:
+def describe_play(p: dict, last: str, n: int = 0) -> tuple[str, str] | None:
     """ESPN play text -> (voice line, on-screen words). None if not interesting. Every line holds its cue word."""
     t = p["text"]
     low = f"{p.get('type')} {t}".lower()
@@ -97,7 +97,7 @@ def describe_play(p: dict, last: str) -> tuple[str, str] | None:
     own = t.startswith(config.PLAYER_NAME)
     if f"({config.PLAYER_NAME} assists)" in t:
         if _is_three(p):
-            return f"{when}, {NICK} finds the open man, and it's a three.", "Assist for three"
+            return [f"{when}, {NICK} finds the open man, and it's a three.", f"{when}, {NICK} kicks it out, three."][n % 2], "Assist for three"
         if "dunk" in low:
             return f"{when}, {NICK} with the dime, and the slam.", "Assist for a dunk"
         return f"{when}, {NICK} with the assist, and it's good.", "Assist"
@@ -109,11 +109,11 @@ def describe_play(p: dict, last: str) -> tuple[str, str] | None:
         if "dunk" in low:
             return f"{when}, {NICK} takes off and throws it down.", "Dunk"
         if _is_three(p):
-            return f"{when}, {NICK} from downtown, bang, three.", "Three"
+            return [f"{when}, {NICK} from downtown, bang, three.", f"{when}, {NICK} lets it fly, bang.", f"{when}, {NICK} pulls up from deep, three."][n % 3], "Three"
         if "free throw" in t:
             return None
         if "layup" in low:
-            return f"{when}, {NICK} drives and lays it in.", "Drive and score"
+            return [f"{when}, {NICK} drives and lays it in.", f"{when}, {NICK} attacks the rim, scores.", f"{when}, {NICK} gets to the basket, bucket."][n % 3], "Drive and score"
         if "hook" in low or "float" in low:
             return f"{when}, {NICK} with the floater, good.", "One hand"
         f = _feet(t)
@@ -150,7 +150,7 @@ COMPARISONS = {
     "quiet_loss": [("It's like showing up at the beach with a surfboard, and there are no waves!", "Surfboard, no waves"),
                    ("It's like waiting for a late bus. You stand there, you wait, and it never comes!", "Waiting for the bus"),
                    ("It's like wifi in the stairwell. Signal, no signal!", "Signal, no signal")],
-    "role_loss": [("It's like making a great salad, while the steak on the grill burns!", "Great salad, burnt steak"),
+    "role_loss": [("It's like one good tire, on a flat car!", "Good tire, flat car"),
                   ("It's like one steady leg, on a wobbly table!", "Steady leg, wobbly table")],
     "tough_loss": [("It's like bringing the best cake, to a party that got cancelled!", "Perfect cake, no party"),
                    ("It's like cleaning the whole house, and then the grandkids show up!", "Cleaned it all, then the kids came")],
@@ -323,8 +323,8 @@ def _write(facts: dict, max_clutch: int) -> dict:
                         beat="plant", play="layup", energy=2))
 
     said = " ".join(x["voiceover"] for x in S)
-    if tpa >= 3 and "from three" not in said:
-        S.append(_optional(_scene(f"From three? {'Just ' if tpm * 3 <= tpa else ''}{of(tpm, tpa)}!", f"{tpm}/{tpa} 3PT", "stat", f"{tpm}/{tpa}", beat="plant",
+    if tpa >= 3 and "from three" not in said and "From deep" not in said:
+        S.append(_optional(_scene(f"From deep? {'Just ' + num(tpm) if tpm * 3 <= tpa else num(tpm).capitalize()} for {num(tpa)}!", f"{tpm}/{tpa} 3PT", "stat", f"{tpm}/{tpa}", beat="plant",
                                   play="three", energy=2, **({} if tpm * 2 >= tpa else {"miss": True})), 2.5))
     if fta >= 2 and "at the line" not in said:
         S.append(_optional(_scene(f"And at the line? {of(ftm, fta).capitalize()}, good!", f"{ftm}/{fta} FT", "stat", f"{ftm}/{fta}", beat="plant",
@@ -339,7 +339,7 @@ def _write(facts: dict, max_clutch: int) -> dict:
                         f"{r} rebounds", "stat", r, beat="rival", play="rebound", energy=3))
     if a >= 3:
         tail = " One assist short of a triple double!" if near and a == 9 else ""
-        S.append(_scene(f"{_pick(['And he dishes too!', 'And his teammates eat!', 'Want passes? You got them!'], g, 1)} {AST(a).capitalize()}!{tail}",
+        S.append(_scene(f"{_pick(['And he dishes too!', 'And his teammates eat!', 'Need a bucket? He finds you!'], g, 1)} {AST(a).capitalize()}!{tail}",
                         f"{a} assists", "stat", a, beat="rival", play="assist", energy=2))
     if st["steals"] + st["blocks"] >= 3 and angle != "defense":
         kind = "steal" if st["steals"] >= st["blocks"] else "block"
@@ -398,6 +398,8 @@ def _write(facts: dict, max_clutch: int) -> dict:
         kinds = []
         for hp in g.get("highlight_plays", []):
             d = describe_play(hp, last) if allowed(hp) else None
+            if d:
+                d = describe_play(hp, last, kinds.count(d[1]))
             if not d or kinds.count(d[1]) >= 2:
                 continue
             new = d[1] not in kinds and d[1] not in {x["on_screen_text"] for x in S}
@@ -454,7 +456,7 @@ def _write(facts: dict, max_clutch: int) -> dict:
                         camera="static", beat="payoff", play="celebrate", energy=3))
     else:
         end, txt = (f"But the performance of the night? {NICK}'s!", "Performance of the night") if big else (f"Big night for {NICK}, but not enough this time!" if p >= 20 else "Not enough this time!", "Not enough")
-        S.append(_scene(f"Final! {final_vo.capitalize()}, {opp_en}. {end}", txt, "scoreboard", camera="static",
+        S.append(_scene(f"Final! {final_vo.capitalize()}, {opp_en} wins it. {end}", txt, "scoreboard", camera="static",
                         beat="payoff", energy=3, **({"play": "dunk", "replay": True} if big else {"play": "hero"})))
     rec = re.fullmatch(r"(\d+)-(\d+)", me.get("record") or "")
     if rec:
@@ -468,7 +470,7 @@ def _write(facts: dict, max_clutch: int) -> dict:
     S = length.choose(S)
     for x, y in zip(S, S[1:]):
         if y.get("when") in QUARTERS.values() and x.get("when") == y["when"]:
-            y["voiceover"] = y["voiceover"].replace(y["when"], "Same quarter" if x["voiceover"].startswith("In the") else "Again, same quarter", 1)
+            y["voiceover"] = y["voiceover"].replace(y["when"], "Same quarter" if x["voiceover"].startswith("In the") else "Still in that quarter", 1)
             x["grp"] = y["grp"] = y["when"]
     for x in S:
         x.pop("when", None), x.pop("per", None)
