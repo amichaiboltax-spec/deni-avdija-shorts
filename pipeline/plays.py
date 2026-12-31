@@ -11,6 +11,12 @@ FT = .3048
 MAKES = {"dunk", "layup", "three", "putback"}
 
 
+def _w(he: str, en: str) -> str:
+    """The on-screen word in the language of the video."""
+    import config
+    return en if getattr(config, "LANGUAGE", "he") == "en" else he
+
+
 def _secs(clock) -> float:
     try:
         parts = [float(x) for x in str(clock or "0").split(":")]
@@ -133,17 +139,17 @@ def assign(scenes: list[dict], game: dict, name: str) -> None:
         out = []
         for a, b in zip(starts, starts[1:] + [len(words)]):
             part, own = " ".join(words[a:b]), {"voiceover": "", "play_opt": {}}
-            if "ריבאונד" in part:
-                own.update(play="rebound", big=stats.get("rebounds"), text="ריבאונדים")
-            elif "אסיסט" in part:
+            if re.search(r"ריבאונד|rebound|board", part, re.I):
+                own.update(play="rebound", big=stats.get("rebounds"), text=_w("ריבאונדים", "rebounds"))
+            elif re.search(r"אסיסט|assist", part, re.I):
                 put(own, take(lambda m: m["play"] == "assist"))
                 own.setdefault("play", "assist")
-                own.update(big=stats.get("assists"), text="אסיסטים")
+                own.update(big=stats.get("assists"), text=_w("אסיסטים", "assists"))
             else:
                 put(own, take(lambda m: m["play"] in MAKES and m["made"], _flash))
                 own.setdefault("play", "layup")
-                if "נקוד" in part:
-                    own.update(big=stats.get("points"), text="נקודות")
+                if re.search(r"נקוד|point", part, re.I):
+                    own.update(big=stats.get("points"), text=_w("נקודות", "points"))
                 elif b == len(words):
                     own["text"] = sc["on_screen_text"]
             out.append({"word": a, **own})
@@ -158,7 +164,7 @@ def assign(scenes: list[dict], game: dict, name: str) -> None:
     for sc in scenes:
         if sc.pop("_own", False):
             continue
-        if sc.get("visual_type") == "hook" and len(set(re.findall(r"נקוד|ריבאונד|אסיסט", sc.get("voiceover", "")))) >= 2:
+        if sc.get("visual_type") == "hook" and len(set(m.lower() for m in re.findall(r"נקוד|ריבאונד|אסיסט|point|rebound|assist", sc.get("voiceover", ""), re.I))) >= 2:
             sc["cuts"] = cuts(sc, game.get("stats") or {})
             continue
         if sc.get("play") == "arena" and "," in sc.get("voiceover", ""):   # the score, then straight into the game
@@ -185,7 +191,7 @@ def assign(scenes: list[dict], game: dict, name: str) -> None:
             continue
         if play == "three" and opt.get("miss"):
             put(sc, take(lambda m: m["play"] == "three" and not m["made"]))
-        elif play == "three" and "שלוש" in words:
+        elif play == "three" and re.search(r"שלוש|from three|downtown", words):
             put(sc, take(lambda m: m["play"] == "three" and m["made"] and m["opt"]["dist"] > 6.8))
         elif opt.get("replay") and any(m["play"] in MAKES and m["made"] for m in used):   # a replay shows something we have already seen
             put(sc, max((m for m in used if m["play"] in MAKES and m["made"]), key=_flash))

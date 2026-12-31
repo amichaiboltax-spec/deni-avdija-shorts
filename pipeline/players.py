@@ -20,6 +20,9 @@ class Player:
     say: dict = field(default_factory=dict)    # plain word -> vocalised word, only for the voice (captions stay plain)
     look: dict = field(default_factory=dict)   # 3D model in engine/assets and its colours
     spoken_name: str = ""     # if set, every time the narration names him it says this (owner's request), captions too
+    nick_en: str = ""         # English: what the script calls him after the first mention
+    spoken_name_en: str = ""  # English version of spoken_name
+    tags_en: tuple = ()
     hashtags: tuple = ()
     tags: tuple = ()
 
@@ -33,6 +36,8 @@ PLAYERS = {p.key: p for p in (
         key="avdija", name="Deni Avdija", name_he="דני אבדיה", nick_he="דני", espn_id="4683021", jersey="8",
         state_file="processed_games.json", say={"דני": "דֶנִי"}, look={"model": "hero"},
         spoken_name="דני פאקינג אבדיה",   # the channel owner's catchphrase, in voice and captions only
+        nick_en="Deni", spoken_name_en="Deni fucking Avdija",
+        tags_en=("Avdija", "Deni Avdija highlights", "Avdija highlights", "Portland Trail Blazers", "Blazers"),
         hashtags=("#דניאבדיה", "#DeniAvdija"),
         tags=("דני אבדיה", "Deni Avdija", "אבדיה", "Avdija highlights", "Deni Avdija highlights"),
     ),
@@ -40,6 +45,7 @@ PLAYERS = {p.key: p for p in (
     Player(
         key="wolf", name="Danny Wolf", name_he="דני וולף", nick_he="וולף", espn_id="5107173", jersey="2",
         state_file="processed_games_wolf.json", say={"דני": "דָני"}, look={"model": "wolf", "chant": "chant_wolf"},
+        nick_en="Wolf", tags_en=("Wolf", "Danny Wolf highlights", "Danny Wolf Nets", "Brooklyn Nets", "Nets"),
         hashtags=("#דניוולף", "#DannyWolf"),
         tags=("דני וולף", "Danny Wolf", "וולף", "Danny Wolf highlights", "Danny Wolf Nets"),
     ),
