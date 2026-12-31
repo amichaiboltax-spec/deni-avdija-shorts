@@ -1,4 +1,4 @@
-"""Sports-announcer voice-over in Hebrew with word timings. Free.
+"""Sports-announcer voice-over with word timings. Free.
 
 1. Gemini TTS (free tier, needs GEMINI_API_KEY): one acted take of the whole script in the style of a live
    basketball commentator. It returns no timings, so every word is located by aligning the take (DTW on
@@ -27,10 +27,16 @@ ENERGY = {1: ("+8%", "+0Hz"), 2: ("+16%", "+6Hz"), 3: ("+24%", "+22Hz")}
 STYLE = "Say like an excited sports commentator, very fast: "
 
 # plain word -> the word with vowel signs, for names a voice would read wrong. Captions keep the plain word.
-SAY = getattr(getattr(config, "PLAYER", None), "say", None) or {"דני": "דֶנִי"}
+EN = getattr(config, "LANGUAGE", "en") == "en"
+# the owner's rule: "Deni" with an e as in "ten", never "Danny" or "Deeny". One word stays one word, so the word times still fit.
+SAY = {"Deni": "Denny", "Avdija": "Avdeeya"} if EN else getattr(getattr(config, "PLAYER", None), "say", None) or {"דני": "דֶנִי"}
 
 
 def spoken(text: str) -> str:
+    if EN:
+        for word, said in SAY.items():
+            text = re.sub(rf"\b{word}\b", said, text)
+        return text
     for word, said in SAY.items():   # also after the prefixes that Hebrew glues to a name: ודני, שדני, כשדני
         text = re.sub(rf"(?<![\w\u0591-\u05c7])([ושלבמכה]{{0,3}}){word}(?![\w\u0591-\u05c7])", rf"\g<1>{said}", text)
     return text

@@ -10,15 +10,22 @@ from __future__ import annotations
 import itertools
 import re
 
+import config
+
 TOTAL = 45.0        # seconds, the finished video
 OUTRO = 1.3         # of them: air after the last word
-SPARE = 1.3         # how much more than fits is written and spoken: the Gemini voice reads 15 to 25% faster than the backup voice
+EN = getattr(config, "LANGUAGE", "en") == "en"
+# how much more than fits is written and spoken. In Hebrew the Gemini voice reads 15 to 25% faster than the backup voice, in English about the same
+SPARE = 1.12 if EN else 1.3
 SLOWEST, BREATH = .94, .35   # how far the voice may be slowed down, and the longest pause added after a line
 
 
 def estimate(line: str, energy: int = 2) -> float:
     """Seconds the voice needs for a line (fitted to 55 spoken lines, off by about 0.1 s per line)."""
     t = line.strip()
+    if EN:   # fitted to 33 spoken lines, off by about 0.17 s per line
+        return (.384 + .056 * len(re.sub(r"[^\w]", "", t)) - .023 * len(t.split()) + .559 * len(re.findall(r"[!?.]+(?=\s)", t))
+                + .377 * len(re.findall(r"[,:](?=\s)", t)) - (.018 if energy == 3 else 0))
     return (.746 + .050 * len(re.sub(r"[^\w]", "", t)) + .073 * len(t.split()) + .60 * len(re.findall(r"[!?.]+(?=\s)", t))
             + .408 * len(re.findall(r"[,:](?=\s)", t)) - (.177 if energy == 3 else 0))
 

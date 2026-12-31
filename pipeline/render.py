@@ -2,7 +2,7 @@
 
 1. tts.py speaks the script like a play-by-play announcer and returns the time of every word.
 2. engine/ (three.js, runs in headless Chromium) plays a 3D basketball action for every scene. The finish lands on the word that
-   calls it ("ומטביע!"), and the time that is left becomes a slow-motion replay from another angle.
+   calls it ("slams it!"), and the time that is left becomes a slow-motion replay from another angle.
 3. sound.py puts crowd, ball, rim and beat under it, using the exact times of the bounces and finishes in the picture.
 """
 from __future__ import annotations
@@ -30,14 +30,26 @@ W, H, FPS = config.WIDTH, config.HEIGHT, config.FPS
 ENGINE = config.ROOT / "engine"
 GAP, OUTRO = 0.0, length.OUTRO   # seconds of air between lines, and after the last one (length.fit gives its own)
 
+EN = getattr(config, "LANGUAGE", "en") == "en"
 # the word on which the finish has to land, per play
-CUES = {
+CUES_HE = {
     "dunk": r"טביע|דאנק|הטב", "layup": r"בפנים|פנימה|סל|ליי", "three": r"שלשה|שלוש|בפנים", "assist3": r"שלשה|בפנים", "assist": r"אסיסט",
     "putback": r"פנימה|בפנים", "rebound": r"שלו|ריבאונד", "block": r"^לא$|^לא היום|עצר", "steal": r"חטיפ|חוטף|גונב", "ft": r"מושלם|בפנים",
 }
-INFER = [("assist3", r"מוסר.*(שלש|שלוש)"), ("block", r"חסימ|חוסם"), ("steal", r"חטיפ|חוטף"), ("dunk", r"הטבע|טביע|דאנק"), ("putback", r"ריבאונד בהתקפה"),
+INFER_HE = [("assist3", r"מוסר.*(שלש|שלוש)"), ("block", r"חסימ|חוסם"), ("steal", r"חטיפ|חוטף"), ("dunk", r"הטבע|טביע|דאנק"), ("putback", r"ריבאונד בהתקפה"),
          ("rebound", r"ריבאונד"), ("assist", r"אסיסט|מוסר|מסיר"), ("ft", r"עונשין|מהקו"), ("three", r"שלשה|שלשות|מהשלוש"),
          ("cross", r"איבוד|דריבל|כדרור"), ("layup", r"נקודות|קולע|סל|חודר")]
+CUES_EN = {
+    "dunk": r"slam|dunk|jam|throws? it down|flush|hammer", "layup": r"^(in|good|floater)\W*$|lay|bucket|scores?\b|finish|drops?\b", "three": r"^threes?\b|downtown|bang|splash|^(in|good)\W*$",
+    "assist3": r"^threes?\b|downtown|bang|splash|^good\W*$", "assist": r"assist|dimes?\b|slam|dunk|jam|finish", "putback": r"put-?back|back\W*$|^in\W*$|slam|dunk", "rebound": r"rebound|boards?\b|glass",
+    "block": r"block|reject|denied|swat|^no\W*$", "steal": r"steal|picks?\b|strip|swipe", "ft": r"perfect|^(good|in)\W*$|line",
+}
+INFER_EN = [("assist3", r"(finds?|dish|kick|feed|pass|assist).*\bthrees?\b"), ("block", r"\bblock|reject|swat"), ("steal", r"\bsteal|swipe"), ("dunk", r"\bslam|\bdunk|\bjams?\b"), ("putback", r"put-?back|offensive rebound"),
+            ("rebound", r"\brebound|\bboards?\b"), ("assist", r"\bassist|\bdimes?\b|\bdish|\bfinds\b"), ("ft", r"free throw|at the line"), ("three", r"\bthrees?\b|three-point|downtown"),
+            ("cross", r"turnover|dribbl|crossover"), ("layup", r"\bpoints?\b|\bscores?\b|bucket|lay|\bdrives?\b")]
+CUES, INFER = (CUES_EN, INFER_EN) if EN else (CUES_HE, INFER_HE)
+PASSES = r"(?i)^(finds?|dish|kick|feeds?|pass|dimes?\b|drops? it)" if EN else r"מוסר|מסיר"
+LINE = 17 if EN else 15   # letters in one caption: "Deni fucking Avdija" stays together
 # the same play never looks the same twice: other hand, other side of the rim
 VARIANTS = {"dunk": [{}, {"two": True, "rot": 0.85}, {"rot": -0.8}], "layup": [{}, {"rot": -0.7}, {"rot": 0.6}], "assist": [{"rot": 0.6}, {"rot": -0.5}], "putback": [{}, {"rot": 0.6}]}
 KIND_PLAY = {"scoreboard": "arena", "cta": "celebrate", "comparison": "hero", "hook": "dunk"}
@@ -83,8 +95,8 @@ def theme(game: dict | None) -> dict:
     home = b if away and _lum(b) > .03 and _lum(b) < .5 else a   # an away game is played in the other team's colours
     crowd = home * .72
     city = lambda t: re.sub(r"\s+\S+$", "", (g.get(t) or {}).get("name") or "").upper()
-    who, jersey = getattr(config, "PLAYER_NAME_HE", "דני אבדיה"), config.PLAYER_JERSEY
-    label, model = f"{who}, מספר {jersey}", (getattr(getattr(config, "PLAYER", None), "look", None) or {}).get("model", "hero")
+    who, jersey = config.PLAYER_NAME.upper() if EN else config.PLAYER_NAME_HE, config.PLAYER_JERSEY
+    label, model = f"{who} #{jersey}" if EN else f"{who}, מספר {jersey}", (getattr(getattr(config, "PLAYER", None), "look", None) or {}).get("model", "hero")
     host, words = city("opponent" if away else "team").replace(" TRAIL", ""), {}
     if home is b and host:
         words = dict(ribbon=[host, label, host, "LIVE"], floorText=host, centre=host[:1])
@@ -98,7 +110,7 @@ def infer_play(sc: dict) -> str:
     if sc.get("visual_type") in ("scoreboard", "cta"):
         return KIND_PLAY[sc["visual_type"]]
     text = f'{sc.get("voiceover", "")} {sc.get("on_screen_text", "")}'
-    return next((p for p, rx in INFER if re.search(rx, text)), KIND_PLAY.get(sc.get("visual_type"), "hero"))
+    return next((p for p, rx in INFER if re.search(rx, text, re.I)), KIND_PLAY.get(sc.get("visual_type"), "hero"))
 
 
 def caption_chunks(words: list, dur: float) -> list[dict]:
@@ -108,7 +120,7 @@ def caption_chunks(words: list, dur: float) -> list[dict]:
         cur.append({"t": t.strip(".,;:\"") or t, "a": round(a, 3), "b": round(b, 3)})
         size = sum(len(w["t"]) for w in cur)
         nxt = words[i + 1] if i + 1 < len(words) else None
-        if nxt is None or t[-1:] in ".,!?…:;" or len(cur) == 3 or size + len(nxt[2]) > 15:
+        if nxt is None or t[-1:] in ".,!?…:;" or len(cur) == 3 or size + len(nxt[2].strip(".,;:!?")) > LINE:
             end = min(nxt[0], b + .5) if nxt else min(dur, b + .5)
             out.append({"a": cur[0]["a"], "b": round(max(end, b), 3), "words": cur})
             cur = []
@@ -119,7 +131,7 @@ def cue_time(play: str, words: list, hook: bool = False) -> float | None:
     if hook:  # the video opens on a finish, not on a run-up
         return next((a for a, _, t in words if t.endswith("!")), None)
     rx = CUES.get(play)
-    hits = [a for a, _, t in words if rx and re.search(rx, t)]
+    hits = [a for a, _, t in words if rx and re.search(rx, t, re.I)]
     if hits:
         return hits[0]
     shouted = [a for a, _, t in words if t.endswith("!")]
@@ -172,7 +184,7 @@ def build_timeline(short: dict, takes: list[dict], gaps: list[float] | None = No
         scenes.append(dict(i=first, bugIn=i == 1, frames=frames, play=play, opt=opt,
                            camera=n, bug=sc.get("bug"), kind=sc.get("visual_type", "moment"), energy=int(sc.get("energy") or 2),
                            text=sc.get("on_screen_text", ""), big=str(sc.get("big_number") or ""), cue=cue_time(play, take["words"], i == 0),
-                           cuePass=next((a for a, _, t in take["words"] if re.search(r"מוסר|מסיר", t)), None) if play == "assist3" else None,
+                           cuePass=next((a for a, _, t in take["words"] if re.search(PASSES, t)), None) if play == "assist3" else None,
                            caps=caption_chunks(take["words"], frames / FPS)))
         if sc.get("cuts"):
             scenes[first:] = cut_scene(scenes[first], sc["cuts"], take["words"], used)
@@ -184,7 +196,7 @@ def build_timeline(short: dict, takes: list[dict], gaps: list[float] | None = No
     th = theme(g)
     side = lambda t, col: dict(abbr=t.get("abbr") or "", score=str(t.get("score", "")), color=col)
     game = dict(a=side(g["team"], th["jersey"]), b=side(g["opponent"], th["rival"])) if g.get("team") and g.get("opponent") else {}
-    return dict(fps=FPS, scale=float(os.getenv("RENDER_SCALE", "0.8")), theme=th, game=game, scenes=scenes), np.concatenate(voice)
+    return dict(lang="en" if EN else "he", fps=FPS, scale=float(os.getenv("RENDER_SCALE", "0.8")), theme=th, game=game, scenes=scenes), np.concatenate(voice)
 
 
 # ------------------------------------------------------------------ the 3D engine
