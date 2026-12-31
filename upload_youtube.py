@@ -93,8 +93,8 @@ def upload(video: Path, meta: dict, privacy: str | None = None, thumbnail: Path 
             "description": description[:5000],
             "tags": _clean_tags(meta.get("tags", [])),
             "categoryId": config.YOUTUBE_CATEGORY_ID,
-            "defaultLanguage": "he",
-            "defaultAudioLanguage": "he",
+            "defaultLanguage": config.LANGUAGE,
+            "defaultAudioLanguage": config.LANGUAGE,
         },
         "status": {
             "privacyStatus": privacy or config.YOUTUBE_PRIVACY,
