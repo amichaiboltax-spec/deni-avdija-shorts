@@ -1,0 +1,789 @@
+{
+  "game": {
+    "event_id": "401910217",
+    "periods": 4,
+    "neutral_site": false,
+    "overtime": false,
+    "recap": {
+      "headline": "Daimian Lillard scores 24 points in return as Trail Blazers beat Nets 132-118",
+      "text": "PORTLAND, Ore. -- — Damian Lillard scored 24 points in 26 minutes to lead the Portland Trail Blazers to a 132-118 win over the Brooklyn Nets on Tuesday night after missing the last 14 games . Deni Avdija led the Blazers with 34 points and nine rebounds. Donovan Clingan had 13 points and 16 rebounds. Jrue Holiday went 8 of 16 from the field (5 for 11 from 3-point range) and finished with 23 points. Portland snapped a four-game losing streak with the win. Julius Randle led the Nets with 26 points, six rebounds, four assists and two steals. Jordan Poole had 17 points. The Trail Blazers took the lead for good with 10:07 left in the second quarter. The score was 71-58 at halftime, with Avdija scoring 20 points. The Trail Blazers outscored the Nets in the second half by one point. Lillard was held out of action for more than a month with what the team described as “right calf injury management.” The nine-time All-Star developed a blood clot in his right calf while playing for the Milwaukee Bucks and then he tore his right Achilles tendon during the 2025 playoffs, causing him to miss the entire 2025-26 season. Up next Nets: At Sacramento on Thursday. Trail Blazers: Host Boston on Saturday. ------ See AP’s full NBA coverage here"
+    },
+    "date_utc": "2026-12-30T03:00Z",
+    "name": null,
+    "season": {
+      "year": 2027,
+      "current": true,
+      "type": 2
+    },
+    "player": "Deni Avdija",
+    "player_id": "4683021",
+    "team_id": "22",
+    "team": {
+      "name": "Portland Trail Blazers",
+      "abbr": "POR",
+      "color": "e03a3e",
+      "alternate_color": "000000",
+      "home_away": "home",
+      "score": 132,
+      "winner": true,
+      "quarters": [
+        29,
+        42,
+        29,
+        32
+      ],
+      "record": "18-15"
+    },
+    "opponent": {
+      "name": "Brooklyn Nets",
+      "abbr": "BKN",
+      "color": "000000",
+      "alternate_color": "ffffff",
+      "home_away": "away",
+      "score": 118,
+      "winner": false,
+      "quarters": [
+        28,
+        30,
+        34,
+        26
+      ],
+      "record": "12-21"
+    },
+    "result": "W",
+    "final_score": "POR 132 - 118 BKN",
+    "stats": {
+      "minutes": "36",
+      "points": 34,
+      "rebounds": 9,
+      "assists": 7,
+      "steals": 1,
+      "blocks": 0,
+      "turnovers": 4,
+      "fouls": 5,
+      "plus_minus": "+9",
+      "fg": "13/18",
+      "fg_pct": 72.2,
+      "three": "3/7",
+      "three_pct": 42.9,
+      "ft": "5/6",
+      "ft_pct": 83.3,
+      "starter": true
+    },
+    "highlight_plays": [
+      {
+        "type": "Jump Shot",
+        "x": 7,
+        "y": 19,
+        "period": 1,
+        "clock": "10:20",
+        "text": "Ja Morant makes 26-foot three point jumper (Deni Avdija assists)",
+        "scoring": true,
+        "value": 3,
+        "score": "0-6"
+      },
+      {
+        "type": "Driving Layup Shot",
+        "x": 26,
+        "y": 1,
+        "period": 1,
+        "clock": "7:33",
+        "text": "Deni Avdija makes driving layup (Ja Morant assists)",
+        "scoring": true,
+        "value": 2,
+        "score": "4-12"
+      },
+      {
+        "type": "Jump Shot",
+        "x": 39,
+        "y": 21,
+        "period": 1,
+        "clock": "1:23",
+        "text": "Deni Avdija makes 25-foot three point jumper (Robert Williams III assists)",
+        "scoring": true,
+        "value": 3,
+        "score": "23-24"
+      },
+      {
+        "type": "Driving Layup Shot",
+        "x": 24,
+        "y": 2,
+        "period": 1,
+        "clock": "26.1",
+        "text": "Deni Avdija makes driving layup (Scoot Henderson assists)",
+        "scoring": true,
+        "value": 2,
+        "score": "28-29"
+      },
+      {
+        "type": "Step Back Jump Shot",
+        "x": 13,
+        "y": 5,
+        "period": 4,
+        "clock": "11:44",
+        "text": "Damian Lillard makes 12-foot step back jumpshot (Deni Avdija assists)",
+        "scoring": true,
+        "value": 2,
+        "score": "92-102"
+      },
+      {
+        "type": "Alley Oop Dunk Shot",
+        "x": 23,
+        "y": 2,
+        "period": 4,
+        "clock": "1:16",
+        "text": "Ja Morant makes 2-foot alley oop dunk (Deni Avdija assists)",
+        "scoring": true,
+        "value": 2,
+        "score": "118-127"
+      }
+    ],
+    "game_leaders": [
+      {
+        "team": "POR",
+        "category": "Points",
+        "player": "Deni Avdija",
+        "value": "34"
+      },
+      {
+        "team": "POR",
+        "category": "Assists",
+        "player": "Deni Avdija",
+        "value": "7"
+      },
+      {
+        "team": "POR",
+        "category": "Rebounds",
+        "player": "Donovan Clingan",
+        "value": "16"
+      },
+      {
+        "team": "BKN",
+        "category": "Points",
+        "player": "Julius Randle",
+        "value": "26"
+      },
+      {
+        "team": "BKN",
+        "category": "Assists",
+        "player": "Day'Ron Sharpe",
+        "value": "5"
+      },
+      {
+        "team": "BKN",
+        "category": "Rebounds",
+        "player": "Day'Ron Sharpe",
+        "value": "9"
+      }
+    ],
+    "espn_news": [
+      {
+        "headline": "Nigeria's breakout stars of 2026 - Usor, Bassey, Ajayi bright lights in the gloom",
+        "description": "There have been some bright spots to celebrate over the course of the year, and the most significant would be the breakout year enjoyed by athletes in the outgoing year across multiple sports, including football.",
+        "url": "https://www.espn.com/espn/story/_/id/50907446/nigeria-breakout-stars-2026-usor-bassey-ajayi-bright-lights-gloom"
+      },
+      {
+        "headline": "Sixers' Jaylen Brown regrets not backing VJ Edgecombe after Devin Booker's foul",
+        "description": "Jaylen Brown took issue with Suns guard Devin Booker's hard foul on VJ Edgecombe, saying the Sixers failed to respond more forcefully.",
+        "url": "https://www.espn.com/nba/story/_/id/50927691/jaylen-brown-rues-sixers-response-foul-vj-edgecombe"
+      },
+      {
+        "headline": "Boston plays Utah, seeks 6th straight road win",
+        "description": "Boston Celtics (25-8, first in the Eastern Conference) vs. Utah Jazz (9-25, 12th in the Western Conference)",
+        "url": "http://www.espn.com/nba/preview?gameId=401910240"
+      },
+      {
+        "headline": "New Orleans hosts Los Angeles after Doncic's 40-point outing",
+        "description": "Los Angeles Lakers (25-8, second in the Western Conference) vs. New Orleans Pelicans (8-27, 13th in the Western Conference)",
+        "url": "http://www.espn.com/nba/preview?gameId=401910232"
+      },
+      {
+        "headline": "Phoenix plays New York in non-conference play",
+        "description": "New York Knicks (17-16, seventh in the Eastern Conference) vs. Phoenix Suns (17-16, 10th in the Western Conference)",
+        "url": "http://www.espn.com/nba/preview?gameId=401910234"
+      },
+      {
+        "headline": "Houston faces Dallas, seeks to end 3-game slide",
+        "description": "Dallas Mavericks (20-11, fifth in the Western Conference) vs. Houston Rockets (22-11, third in the Western Conference)",
+        "url": "http://www.espn.com/nba/preview?gameId=401910239"
+      }
+    ],
+    "espn_url": "https://www.espn.com/nba/game/_/gameId/401910217"
+  },
+  "web": null,
+  "provider": "gemini",
+  "plays": [
+    {
+      "type": "Jumpball",
+      "x": -214748340,
+      "y": -214748365,
+      "period": 1,
+      "clock": "12:00",
+      "text": "Day'Ron Sharpe vs. Donovan Clingan (Deni Avdija gains possession)",
+      "scoring": false,
+      "value": 0,
+      "score": "0-0"
+    },
+    {
+      "type": "Jump Shot",
+      "x": 7,
+      "y": 19,
+      "period": 1,
+      "clock": "10:20",
+      "text": "Ja Morant makes 26-foot three point jumper (Deni Avdija assists)",
+      "scoring": true,
+      "value": 3,
+      "score": "0-6"
+    },
+    {
+      "type": "Jump Shot",
+      "x": 37,
+      "y": 22,
+      "period": 1,
+      "clock": "9:17",
+      "text": "Deni Avdija misses 25-foot three point jumper",
+      "scoring": false,
+      "value": 0,
+      "score": "0-6"
+    },
+    {
+      "type": "Running Finger Roll Layup",
+      "x": 23,
+      "y": 1,
+      "period": 1,
+      "clock": "8:36",
+      "text": "Deni Avdija misses two point shot",
+      "scoring": false,
+      "value": 0,
+      "score": "3-8"
+    },
+    {
+      "type": "Driving Layup Shot",
+      "x": 26,
+      "y": 1,
+      "period": 1,
+      "clock": "7:33",
+      "text": "Deni Avdija makes driving layup (Ja Morant assists)",
+      "scoring": true,
+      "value": 2,
+      "score": "4-12"
+    },
+    {
+      "type": "Pullup Jump Shot",
+      "x": 16,
+      "y": 24,
+      "period": 1,
+      "clock": "6:25",
+      "text": "Deni Avdija misses 25-foot three point pullup jump shot",
+      "scoring": false,
+      "value": 0,
+      "score": "7-12"
+    },
+    {
+      "type": "Pullup Bank Jump Shot",
+      "x": 36,
+      "y": 5,
+      "period": 1,
+      "clock": "5:50",
+      "text": "Deni Avdija makes 11-foot two point shot",
+      "scoring": true,
+      "value": 2,
+      "score": "9-14"
+    },
+    {
+      "type": "Shooting Foul",
+      "x": 24,
+      "y": 5,
+      "period": 1,
+      "clock": "2:22",
+      "text": "Deni Avdija shooting foul",
+      "scoring": false,
+      "value": 0,
+      "score": "18-20"
+    },
+    {
+      "type": "Defensive Rebound",
+      "x": -214748340,
+      "y": -214748365,
+      "period": 1,
+      "clock": "2:22",
+      "text": "Deni Avdija defensive rebound",
+      "scoring": false,
+      "value": 0,
+      "score": "18-20"
+    },
+    {
+      "type": "Free Throw - 1 of 2",
+      "x": -214748340,
+      "y": -214748365,
+      "period": 1,
+      "clock": "2:11",
+      "text": "Deni Avdija makes free throw 1 of 2",
+      "scoring": true,
+      "value": 1,
+      "score": "18-21"
+    },
+    {
+      "type": "Free Throw - 2 of 2",
+      "x": -214748340,
+      "y": -214748365,
+      "period": 1,
+      "clock": "2:11",
+      "text": "Deni Avdija misses free throw 2 of 2",
+      "scoring": false,
+      "value": 0,
+      "score": "18-21"
+    },
+    {
+      "type": "Jump Shot",
+      "x": 39,
+      "y": 21,
+      "period": 1,
+      "clock": "1:23",
+      "text": "Deni Avdija makes 25-foot three point jumper (Robert Williams III assists)",
+      "scoring": true,
+      "value": 3,
+      "score": "23-24"
+    },
+    {
+      "type": "Driving Layup Shot",
+      "x": 30,
+      "y": 3,
+      "period": 1,
+      "clock": "1:02",
+      "text": "Deni Avdija makes driving layup",
+      "scoring": true,
+      "value": 2,
+      "score": "25-26"
+    },
+    {
+      "type": "Free Throw - 1 of 1",
+      "x": -214748340,
+      "y": -214748365,
+      "period": 1,
+      "clock": "1:02",
+      "text": "Deni Avdija makes free throw 1 of 1",
+      "scoring": true,
+      "value": 1,
+      "score": "25-27"
+    },
+    {
+      "type": "Offensive Rebound",
+      "x": 5,
+      "y": 16,
+      "period": 1,
+      "clock": "35.4",
+      "text": "Deni Avdija offensive rebound",
+      "scoring": false,
+      "value": 0,
+      "score": "28-27"
+    },
+    {
+      "type": "Driving Layup Shot",
+      "x": 24,
+      "y": 2,
+      "period": 1,
+      "clock": "26.1",
+      "text": "Deni Avdija makes driving layup (Scoot Henderson assists)",
+      "scoring": true,
+      "value": 2,
+      "score": "28-29"
+    },
+    {
+      "type": "Defensive Rebound",
+      "x": 9,
+      "y": 28,
+      "period": 1,
+      "clock": "0.9",
+      "text": "Deni Avdija defensive rebound",
+      "scoring": false,
+      "value": 0,
+      "score": "28-29"
+    },
+    {
+      "type": "Heave Jump Shot",
+      "x": 41,
+      "y": 47,
+      "period": 1,
+      "clock": "0.0",
+      "text": "Deni Avdija misses heave jump shot",
+      "scoring": false,
+      "value": 0,
+      "score": "28-29"
+    },
+    {
+      "type": "Running Layup Shot",
+      "x": 26,
+      "y": 3,
+      "period": 2,
+      "clock": "8:57",
+      "text": "Damian Lillard makes running layup (Deni Avdija assists)",
+      "scoring": true,
+      "value": 2,
+      "score": "33-39"
+    },
+    {
+      "type": "Offensive Rebound",
+      "x": 20,
+      "y": 26,
+      "period": 2,
+      "clock": "7:26",
+      "text": "Deni Avdija offensive rebound",
+      "scoring": false,
+      "value": 0,
+      "score": "35-45"
+    },
+    {
+      "type": "Jump Shot",
+      "x": 37,
+      "y": 23,
+      "period": 2,
+      "clock": "7:22",
+      "text": "Deni Avdija makes 25-foot three point jumper (Toumani Camara assists)",
+      "scoring": true,
+      "value": 3,
+      "score": "35-48"
+    },
+    {
+      "type": "Defensive Rebound",
+      "x": 12,
+      "y": 8,
+      "period": 2,
+      "clock": "6:53",
+      "text": "Deni Avdija defensive rebound",
+      "scoring": false,
+      "value": 0,
+      "score": "35-48"
+    },
+    {
+      "type": "Pullup Jump Shot",
+      "x": 31,
+      "y": 29,
+      "period": 2,
+      "clock": "2:43",
+      "text": "Deni Avdija misses 28-foot three point pullup jump shot",
+      "scoring": false,
+      "value": 0,
+      "score": "46-60"
+    },
+    {
+      "type": "Running Jump Shot",
+      "x": 2,
+      "y": 5,
+      "period": 2,
+      "clock": "1:43",
+      "text": "Toumani Camara makes 23-foot running jump shot (Deni Avdija assists)",
+      "scoring": true,
+      "value": 3,
+      "score": "48-65"
+    },
+    {
+      "type": "Offensive Foul",
+      "x": 12,
+      "y": 22,
+      "period": 2,
+      "clock": "1:10",
+      "text": "Deni Avdija offensive foul",
+      "scoring": false,
+      "value": 0,
+      "score": "50-65"
+    },
+    {
+      "type": "Offensive Foul Turnover",
+      "x": -214748340,
+      "y": -214748365,
+      "period": 2,
+      "clock": "1:10",
+      "text": "Deni Avdija offensive foul turnover",
+      "scoring": false,
+      "value": 0,
+      "score": "50-65"
+    },
+    {
+      "type": "Driving Layup Shot",
+      "x": 27,
+      "y": 2,
+      "period": 2,
+      "clock": "44.7",
+      "text": "Deni Avdija makes driving layup",
+      "scoring": true,
+      "value": 2,
+      "score": "52-67"
+    },
+    {
+      "type": "Defensive Rebound",
+      "x": 21,
+      "y": 3,
+      "period": 2,
+      "clock": "32.3",
+      "text": "Deni Avdija defensive rebound",
+      "scoring": false,
+      "value": 0,
+      "score": "52-67"
+    },
+    {
+      "type": "Running Layup Shot",
+      "x": 26,
+      "y": 3,
+      "period": 2,
+      "clock": "28.3",
+      "text": "Deni Avdija makes running layup",
+      "scoring": true,
+      "value": 2,
+      "score": "52-69"
+    },
+    {
+      "type": "Driving Layup Shot",
+      "x": 25,
+      "y": 2,
+      "period": 2,
+      "clock": "6.0",
+      "text": "Ja Morant makes driving layup (Deni Avdija assists)",
+      "scoring": true,
+      "value": 2,
+      "score": "55-71"
+    },
+    {
+      "type": "Layup Driving Reverse",
+      "x": 25,
+      "y": 1,
+      "period": 3,
+      "clock": "10:34",
+      "text": "Deni Avdija makes two point shot",
+      "scoring": true,
+      "value": 2,
+      "score": "61-73"
+    },
+    {
+      "type": "Running Jump Shot",
+      "x": 2,
+      "y": 2,
+      "period": 3,
+      "clock": "10:18",
+      "text": "Deni Avdija makes 23-foot running jump shot (Toumani Camara assists)",
+      "scoring": true,
+      "value": 3,
+      "score": "61-76"
+    },
+    {
+      "type": "Driving Layup Shot",
+      "x": 27,
+      "y": 2,
+      "period": 3,
+      "clock": "7:58",
+      "text": "Deni Avdija makes driving layup (Donovan Clingan assists)",
+      "scoring": true,
+      "value": 2,
+      "score": "68-81"
+    },
+    {
+      "type": "Driving Layup Shot",
+      "x": 28,
+      "y": 2,
+      "period": 3,
+      "clock": "6:17",
+      "text": "Toumani Camara makes driving layup (Deni Avdija assists)",
+      "scoring": true,
+      "value": 2,
+      "score": "72-85"
+    },
+    {
+      "type": "Out of Bounds - Bad Pass Turnover",
+      "x": 38,
+      "y": 24,
+      "period": 3,
+      "clock": "5:28",
+      "text": "Deni Avdija out of bounds bad pass turnover",
+      "scoring": false,
+      "value": 0,
+      "score": "75-85"
+    },
+    {
+      "type": "Offensive Foul",
+      "x": 43,
+      "y": 19,
+      "period": 3,
+      "clock": "2:18",
+      "text": "Deni Avdija offensive foul",
+      "scoring": false,
+      "value": 0,
+      "score": "83-95"
+    },
+    {
+      "type": "Offensive Foul Turnover",
+      "x": -214748340,
+      "y": -214748365,
+      "period": 3,
+      "clock": "2:18",
+      "text": "Deni Avdija offensive foul turnover",
+      "scoring": false,
+      "value": 0,
+      "score": "83-95"
+    },
+    {
+      "type": "Driving Layup Shot",
+      "x": 26,
+      "y": 2,
+      "period": 3,
+      "clock": "1:46",
+      "text": "Deni Avdija makes driving layup",
+      "scoring": true,
+      "value": 2,
+      "score": "86-97"
+    },
+    {
+      "type": "Free Throw - 1 of 1",
+      "x": -214748340,
+      "y": -214748365,
+      "period": 3,
+      "clock": "1:46",
+      "text": "Deni Avdija makes free throw 1 of 1",
+      "scoring": true,
+      "value": 1,
+      "score": "86-98"
+    },
+    {
+      "type": "Out of Bounds - Bad Pass Turnover",
+      "x": 20,
+      "y": 10,
+      "period": 3,
+      "clock": "25.1",
+      "text": "Deni Avdija out of bounds bad pass turnover",
+      "scoring": false,
+      "value": 0,
+      "score": "92-100"
+    },
+    {
+      "type": "Step Back Jump Shot",
+      "x": 13,
+      "y": 5,
+      "period": 4,
+      "clock": "11:44",
+      "text": "Damian Lillard makes 12-foot step back jumpshot (Deni Avdija assists)",
+      "scoring": true,
+      "value": 2,
+      "score": "92-102"
+    },
+    {
+      "type": "Defensive Rebound",
+      "x": 18,
+      "y": 5,
+      "period": 4,
+      "clock": "11:26",
+      "text": "Deni Avdija defensive rebound",
+      "scoring": false,
+      "value": 0,
+      "score": "92-102"
+    },
+    {
+      "type": "Step Back Jump Shot",
+      "x": 29,
+      "y": 25,
+      "period": 4,
+      "clock": "9:50",
+      "text": "Deni Avdija misses 25-foot three point step back jumpshot",
+      "scoring": false,
+      "value": 0,
+      "score": "98-107"
+    },
+    {
+      "type": "Defensive Rebound",
+      "x": 38,
+      "y": 3,
+      "period": 4,
+      "clock": "9:33",
+      "text": "Deni Avdija defensive rebound",
+      "scoring": false,
+      "value": 0,
+      "score": "98-107"
+    },
+    {
+      "type": "Shooting Foul",
+      "x": 20,
+      "y": 4,
+      "period": 4,
+      "clock": "9:01",
+      "text": "Deni Avdija shooting foul",
+      "scoring": false,
+      "value": 0,
+      "score": "100-107"
+    },
+    {
+      "type": "Free Throw - 1 of 2",
+      "x": -214748340,
+      "y": -214748365,
+      "period": 4,
+      "clock": "7:50",
+      "text": "Deni Avdija makes free throw 1 of 2",
+      "scoring": true,
+      "value": 1,
+      "score": "101-110"
+    },
+    {
+      "type": "Free Throw - 2 of 2",
+      "x": -214748340,
+      "y": -214748365,
+      "period": 4,
+      "clock": "7:50",
+      "text": "Deni Avdija makes free throw 2 of 2",
+      "scoring": true,
+      "value": 1,
+      "score": "101-111"
+    },
+    {
+      "type": "Bad Pass\nTurnover",
+      "x": 26,
+      "y": 11,
+      "period": 4,
+      "clock": "7:38",
+      "text": "Moritz Wagner bad pass\nturnover (Deni Avdija steals)",
+      "scoring": false,
+      "value": 0,
+      "score": "101-111"
+    },
+    {
+      "type": "Shooting Foul",
+      "x": 48,
+      "y": -1,
+      "period": 4,
+      "clock": "7:22",
+      "text": "Deni Avdija shooting foul",
+      "scoring": false,
+      "value": 0,
+      "score": "104-111"
+    },
+    {
+      "type": "Driving Floating Jump Shot",
+      "x": 26,
+      "y": 6,
+      "period": 4,
+      "clock": "1:38",
+      "text": "Deni Avdija makes 5-foot driving floating jump shot",
+      "scoring": true,
+      "value": 2,
+      "score": "118-125"
+    },
+    {
+      "type": "Defensive Rebound",
+      "x": 24,
+      "y": 28,
+      "period": 4,
+      "clock": "1:29",
+      "text": "Deni Avdija defensive rebound",
+      "scoring": false,
+      "value": 0,
+      "score": "118-125"
+    },
+    {
+      "type": "Alley Oop Dunk Shot",
+      "x": 23,
+      "y": 2,
+      "period": 4,
+      "clock": "1:16",
+      "text": "Ja Morant makes 2-foot alley oop dunk (Deni Avdija assists)",
+      "scoring": true,
+      "value": 2,
+      "score": "118-127"
+    }
+  ]
+}

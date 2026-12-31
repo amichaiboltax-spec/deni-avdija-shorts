@@ -1,0 +1,571 @@
+{
+  "schema_version": "1.0",
+  "writer": "template-en",
+  "language": "en",
+  "angle": "scoring",
+  "title": "The night Deni Avdija couldn't stop scoring #Shorts",
+  "title_options": [
+    "The night Deni Avdija couldn't stop scoring",
+    "34-9-7: Deni Avdija vs Brooklyn",
+    "What really happened to Deni Avdija vs Brooklyn"
+  ],
+  "reversal": "Another one! And another!",
+  "description": "Deni Avdija as the Portland Trail Blazers beat the Brooklyn Nets, 132-118.\n34 points, 9 rebounds, 7 assists, 1 steal, 13-18 FG, 3-7 3PT, 5-6 FT, 36 minutes.\nSource: ESPN (official box score).",
+  "hashtags": [
+    "#DeniAvdija",
+    "#NBA",
+    "#Blazers",
+    "#Basketball",
+    "#NBAHighlights",
+    "#Shorts"
+  ],
+  "tags": [
+    "Deni Avdija",
+    "Avdija",
+    "Deni Avdija highlights",
+    "Avdija highlights",
+    "Portland Trail Blazers",
+    "Blazers",
+    "NBA",
+    "basketball",
+    "NBA highlights",
+    "Portland Trail Blazers",
+    "Brooklyn Nets",
+    "Shorts",
+    "POR vs BKN"
+  ],
+  "thumbnail_text": "34 points",
+  "script": {
+    "full_text": "Thirty-four points! Deni fucking Avdija went off tonight, and Brooklyn had no answer! Here's the deal: Tuesday, Portland at home against Brooklyn, Deni fucking Avdija plays thirty-six minutes! Ball off the rim? His rebound! Nine rebounds! Need a bucket? He finds you! Seven assists! In the first quarter, Deni fucking Avdija drives and lays it in! And five fouls! One more, and he's out! Under two minutes, Deni fucking Avdija drives into the lane... Floater, good! Up seven! Under ninety seconds, Deni fucking Avdija finds him for the alley-oop... Slam! Up nine! Deni fucking Avdija's night? Like the office coffee machine. Press it, another one! And another one! Final! One thirty-two to one eighteen, Portland wins! And tonight? Tonight belongs to Deni fucking Avdija! Subscribe, the next game is coming!",
+    "word_count": 130
+  },
+  "scenes": [
+    {
+      "on_screen_text": "34 points",
+      "visual_type": "hook",
+      "visual": "",
+      "big_number": "34",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "hook",
+      "play": "layup",
+      "energy": 3,
+      "play_opt": {
+        "fin": "euro",
+        "rot": 0.8,
+        "real": true
+      },
+      "voiceover": "Thirty-four points! Deni fucking Avdija went off tonight, and Brooklyn had no answer!",
+      "id": 1,
+      "start": 0.0,
+      "end": 4.93
+    },
+    {
+      "on_screen_text": "36 minutes",
+      "visual_type": "scoreboard",
+      "visual": "",
+      "big_number": "",
+      "camera": "static",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "context",
+      "play": "arena",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "Here's the deal: Tuesday, Portland at home against Brooklyn, Deni fucking Avdija plays thirty-six minutes!",
+      "cuts": [
+        {
+          "word": 0,
+          "play": "arena",
+          "play_opt": {}
+        },
+        {
+          "word": 9,
+          "play_opt": {
+            "lead": "break",
+            "fin": "glass",
+            "rot": 0.32,
+            "real": true
+          },
+          "play": "layup",
+          "text": "36 minutes"
+        }
+      ],
+      "id": 2,
+      "start": 4.93,
+      "end": 10.33
+    },
+    {
+      "on_screen_text": "9 rebounds",
+      "visual_type": "stat",
+      "visual": "",
+      "big_number": "9",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "rival",
+      "play": "rebound",
+      "energy": 3,
+      "play_opt": {},
+      "voiceover": "Ball off the rim? His rebound! Nine rebounds!",
+      "w": 5,
+      "id": 3,
+      "start": 10.33,
+      "end": 12.8
+    },
+    {
+      "on_screen_text": "7 assists",
+      "visual_type": "stat",
+      "visual": "",
+      "big_number": "7",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "rival",
+      "play": "assist",
+      "energy": 2,
+      "play_opt": {
+        "soft": true,
+        "fin": "layup",
+        "rot": 0,
+        "real": true
+      },
+      "voiceover": "Need a bucket? He finds you! Seven assists!",
+      "w": 5,
+      "id": 4,
+      "start": 12.8,
+      "end": 15.17
+    },
+    {
+      "on_screen_text": "Drive and score",
+      "visual_type": "moment",
+      "visual": "",
+      "big_number": "",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "turn",
+      "play": "layup",
+      "energy": 3,
+      "play_opt": {
+        "fin": "glass",
+        "rot": 0.6,
+        "real": true
+      },
+      "voiceover": "In the first quarter, Deni fucking Avdija drives and lays it in!",
+      "w": 6,
+      "id": 5,
+      "start": 15.17,
+      "end": 18.43
+    },
+    {
+      "on_screen_text": "5 fouls",
+      "visual_type": "stat",
+      "visual": "",
+      "big_number": "5",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "rival",
+      "play": "cross",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "And five fouls! One more, and he's out!",
+      "w": 2.5,
+      "id": 6,
+      "start": 18.43,
+      "end": 20.97
+    },
+    {
+      "on_screen_text": "Floater!",
+      "visual_type": "moment",
+      "visual": "",
+      "big_number": "",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "turn",
+      "play": "layup",
+      "energy": 3,
+      "play_opt": {
+        "fin": "float",
+        "dist": 1.52,
+        "rot": 0.17,
+        "real": true
+      },
+      "voiceover": "Under two minutes, Deni fucking Avdija drives into the lane... Floater, good! Up seven!",
+      "bug": {
+        "a0": 123,
+        "b0": 118,
+        "a": 125,
+        "b": 118,
+        "clock": 98.0,
+        "period": "Q4"
+      },
+      "id": 7,
+      "start": 20.97,
+      "end": 25.63
+    },
+    {
+      "on_screen_text": "Alley-oop assist",
+      "visual_type": "moment",
+      "visual": "",
+      "big_number": "",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "turn",
+      "play": "assist",
+      "energy": 3,
+      "play_opt": {
+        "fin": "lob",
+        "rot": 0,
+        "real": true
+      },
+      "voiceover": "Under ninety seconds, Deni fucking Avdija finds him for the alley-oop... Slam! Up nine!",
+      "bug": {
+        "a0": 125,
+        "b0": 118,
+        "a": 127,
+        "b": 118,
+        "clock": 76.0,
+        "period": "Q4"
+      },
+      "id": 8,
+      "start": 25.63,
+      "end": 30.13
+    },
+    {
+      "on_screen_text": "Another one! And another!",
+      "visual_type": "comparison",
+      "visual": "",
+      "big_number": "",
+      "camera": "pan_right",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "reveal",
+      "play": "hero",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "Deni fucking Avdija's night? Like the office coffee machine. Press it, another one! And another one!",
+      "cuts": [
+        {
+          "word": 0,
+          "play": "hero",
+          "play_opt": {},
+          "text": "Another one! And another!"
+        },
+        {
+          "sent": -2,
+          "join": false,
+          "play_opt": {
+            "fin": "euro",
+            "rot": 0.6,
+            "real": true
+          },
+          "play": "layup",
+          "word": 9
+        },
+        {
+          "sent": -1,
+          "join": false,
+          "play_opt": {
+            "fin": "euro",
+            "rot": -0.6,
+            "real": true
+          },
+          "play": "layup",
+          "word": 13
+        }
+      ],
+      "id": 9,
+      "start": 30.13,
+      "end": 35.37
+    },
+    {
+      "on_screen_text": "Portland wins!",
+      "visual_type": "scoreboard",
+      "visual": "",
+      "big_number": "",
+      "camera": "static",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "payoff",
+      "play": "celebrate",
+      "energy": 3,
+      "play_opt": {},
+      "voiceover": "Final! One thirty-two to one eighteen, Portland wins! And tonight? Tonight belongs to Deni fucking Avdija!",
+      "cuts": [
+        {
+          "word": 0,
+          "play": "celebrate",
+          "play_opt": {},
+          "text": "Portland wins!"
+        },
+        {
+          "sent": -1,
+          "join": true,
+          "play_opt": {
+            "fin": "euro",
+            "rot": 0,
+            "real": true
+          },
+          "play": "layup",
+          "word": 8
+        }
+      ],
+      "id": 10,
+      "start": 35.37,
+      "end": 41.93
+    },
+    {
+      "on_screen_text": "Next game is coming",
+      "visual_type": "cta",
+      "visual": "",
+      "big_number": "",
+      "camera": "static",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "cta",
+      "play": "celebrate",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "Subscribe, the next game is coming!",
+      "id": 11,
+      "start": 41.93,
+      "end": 45.0
+    }
+  ],
+  "game": {
+    "event_id": "401910217",
+    "periods": 4,
+    "neutral_site": false,
+    "overtime": false,
+    "recap": {
+      "headline": "Daimian Lillard scores 24 points in return as Trail Blazers beat Nets 132-118",
+      "text": "PORTLAND, Ore. -- — Damian Lillard scored 24 points in 26 minutes to lead the Portland Trail Blazers to a 132-118 win over the Brooklyn Nets on Tuesday night after missing the last 14 games . Deni Avdija led the Blazers with 34 points and nine rebounds. Donovan Clingan had 13 points and 16 rebounds. Jrue Holiday went 8 of 16 from the field (5 for 11 from 3-point range) and finished with 23 points. Portland snapped a four-game losing streak with the win. Julius Randle led the Nets with 26 points, six rebounds, four assists and two steals. Jordan Poole had 17 points. The Trail Blazers took the lead for good with 10:07 left in the second quarter. The score was 71-58 at halftime, with Avdija scoring 20 points. The Trail Blazers outscored the Nets in the second half by one point. Lillard was held out of action for more than a month with what the team described as “right calf injury management.” The nine-time All-Star developed a blood clot in his right calf while playing for the Milwaukee Bucks and then he tore his right Achilles tendon during the 2025 playoffs, causing him to miss the entire 2025-26 season. Up next Nets: At Sacramento on Thursday. Trail Blazers: Host Boston on Saturday. ------ See AP’s full NBA coverage here"
+    },
+    "date_utc": "2026-12-30T03:00Z",
+    "name": null,
+    "season": {
+      "year": 2027,
+      "current": true,
+      "type": 2
+    },
+    "player": "Deni Avdija",
+    "player_id": "4683021",
+    "team_id": "22",
+    "team": {
+      "name": "Portland Trail Blazers",
+      "abbr": "POR",
+      "color": "e03a3e",
+      "alternate_color": "000000",
+      "home_away": "home",
+      "score": 132,
+      "winner": true,
+      "quarters": [
+        29,
+        42,
+        29,
+        32
+      ],
+      "record": "18-15"
+    },
+    "opponent": {
+      "name": "Brooklyn Nets",
+      "abbr": "BKN",
+      "color": "000000",
+      "alternate_color": "ffffff",
+      "home_away": "away",
+      "score": 118,
+      "winner": false,
+      "quarters": [
+        28,
+        30,
+        34,
+        26
+      ],
+      "record": "12-21"
+    },
+    "result": "W",
+    "final_score": "POR 132 - 118 BKN",
+    "stats": {
+      "minutes": "36",
+      "points": 34,
+      "rebounds": 9,
+      "assists": 7,
+      "steals": 1,
+      "blocks": 0,
+      "turnovers": 4,
+      "fouls": 5,
+      "plus_minus": "+9",
+      "fg": "13/18",
+      "fg_pct": 72.2,
+      "three": "3/7",
+      "three_pct": 42.9,
+      "ft": "5/6",
+      "ft_pct": 83.3,
+      "starter": true
+    },
+    "highlight_plays": [
+      {
+        "type": "Jump Shot",
+        "x": 7,
+        "y": 19,
+        "period": 1,
+        "clock": "10:20",
+        "text": "Ja Morant makes 26-foot three point jumper (Deni Avdija assists)",
+        "scoring": true,
+        "value": 3,
+        "score": "0-6"
+      },
+      {
+        "type": "Driving Layup Shot",
+        "x": 26,
+        "y": 1,
+        "period": 1,
+        "clock": "7:33",
+        "text": "Deni Avdija makes driving layup (Ja Morant assists)",
+        "scoring": true,
+        "value": 2,
+        "score": "4-12"
+      },
+      {
+        "type": "Jump Shot",
+        "x": 39,
+        "y": 21,
+        "period": 1,
+        "clock": "1:23",
+        "text": "Deni Avdija makes 25-foot three point jumper (Robert Williams III assists)",
+        "scoring": true,
+        "value": 3,
+        "score": "23-24"
+      },
+      {
+        "type": "Driving Layup Shot",
+        "x": 24,
+        "y": 2,
+        "period": 1,
+        "clock": "26.1",
+        "text": "Deni Avdija makes driving layup (Scoot Henderson assists)",
+        "scoring": true,
+        "value": 2,
+        "score": "28-29"
+      },
+      {
+        "type": "Step Back Jump Shot",
+        "x": 13,
+        "y": 5,
+        "period": 4,
+        "clock": "11:44",
+        "text": "Damian Lillard makes 12-foot step back jumpshot (Deni Avdija assists)",
+        "scoring": true,
+        "value": 2,
+        "score": "92-102"
+      },
+      {
+        "type": "Alley Oop Dunk Shot",
+        "x": 23,
+        "y": 2,
+        "period": 4,
+        "clock": "1:16",
+        "text": "Ja Morant makes 2-foot alley oop dunk (Deni Avdija assists)",
+        "scoring": true,
+        "value": 2,
+        "score": "118-127"
+      }
+    ],
+    "game_leaders": [
+      {
+        "team": "POR",
+        "category": "Points",
+        "player": "Deni Avdija",
+        "value": "34"
+      },
+      {
+        "team": "POR",
+        "category": "Assists",
+        "player": "Deni Avdija",
+        "value": "7"
+      },
+      {
+        "team": "POR",
+        "category": "Rebounds",
+        "player": "Donovan Clingan",
+        "value": "16"
+      },
+      {
+        "team": "BKN",
+        "category": "Points",
+        "player": "Julius Randle",
+        "value": "26"
+      },
+      {
+        "team": "BKN",
+        "category": "Assists",
+        "player": "Day'Ron Sharpe",
+        "value": "5"
+      },
+      {
+        "team": "BKN",
+        "category": "Rebounds",
+        "player": "Day'Ron Sharpe",
+        "value": "9"
+      }
+    ],
+    "espn_news": [
+      {
+        "headline": "Nigeria's breakout stars of 2026 - Usor, Bassey, Ajayi bright lights in the gloom",
+        "description": "There have been some bright spots to celebrate over the course of the year, and the most significant would be the breakout year enjoyed by athletes in the outgoing year across multiple sports, including football.",
+        "url": "https://www.espn.com/espn/story/_/id/50907446/nigeria-breakout-stars-2026-usor-bassey-ajayi-bright-lights-gloom"
+      },
+      {
+        "headline": "Sixers' Jaylen Brown regrets not backing VJ Edgecombe after Devin Booker's foul",
+        "description": "Jaylen Brown took issue with Suns guard Devin Booker's hard foul on VJ Edgecombe, saying the Sixers failed to respond more forcefully.",
+        "url": "https://www.espn.com/nba/story/_/id/50927691/jaylen-brown-rues-sixers-response-foul-vj-edgecombe"
+      },
+      {
+        "headline": "Boston plays Utah, seeks 6th straight road win",
+        "description": "Boston Celtics (25-8, first in the Eastern Conference) vs. Utah Jazz (9-25, 12th in the Western Conference)",
+        "url": "http://www.espn.com/nba/preview?gameId=401910240"
+      },
+      {
+        "headline": "New Orleans hosts Los Angeles after Doncic's 40-point outing",
+        "description": "Los Angeles Lakers (25-8, second in the Western Conference) vs. New Orleans Pelicans (8-27, 13th in the Western Conference)",
+        "url": "http://www.espn.com/nba/preview?gameId=401910232"
+      },
+      {
+        "headline": "Phoenix plays New York in non-conference play",
+        "description": "New York Knicks (17-16, seventh in the Eastern Conference) vs. Phoenix Suns (17-16, 10th in the Western Conference)",
+        "url": "http://www.espn.com/nba/preview?gameId=401910234"
+      },
+      {
+        "headline": "Houston faces Dallas, seeks to end 3-game slide",
+        "description": "Dallas Mavericks (20-11, fifth in the Western Conference) vs. Houston Rockets (22-11, third in the Western Conference)",
+        "url": "http://www.espn.com/nba/preview?gameId=401910239"
+      }
+    ],
+    "espn_url": "https://www.espn.com/nba/game/_/gameId/401910217"
+  },
+  "sources": [
+    "https://www.espn.com/nba/game/_/gameId/401910217"
+  ],
+  "render": {
+    "video": "/home/runner/work/deni-avdija-shorts/deni-avdija-shorts/output/2026-12-30_avdija_401910217/short.mp4",
+    "thumbnail": "/home/runner/work/deni-avdija-shorts/deni-avdija-shorts/output/2026-12-30_avdija_401910217/thumbnail.jpg",
+    "duration": 45.0,
+    "voice": "gemini/Fenrir"
+  }
+}
