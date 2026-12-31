@@ -23,12 +23,12 @@ from pipeline import sound, tts  # noqa: E402
 SR = sound.SR
 CACHE = Path(tempfile.gettempdir()) / "crowd_clips.pkl"
 R = np.random.default_rng(8)
-VOICES = ["he-IL-AvriNeural", "he-IL-HilaNeural", "en-US-AndrewMultilingualNeural", "en-US-AvaMultilingualNeural",
+VOICES = ["en-US-GuyNeural", "en-US-JennyNeural", "en-US-AndrewMultilingualNeural", "en-US-AvaMultilingualNeural",
           "en-US-BrianMultilingualNeural", "en-US-EmmaMultilingualNeural"]
-CHANTS = {"chant": "דֶנִי!", "chant_wolf": "ווּלְף!"}   # one per player; pipeline/players.py names the file in look["chant"]
-YELL = ["יש!", "וואו!", "יאללה!", "כן!", "איזה מלך!", "אוווו!", "אאאה!"]
-SIGH, TALK = ["אוי!", "אוף!", "נו...", "אההה..."], ["ראית את המהלך הזה? איזה שחקן, אין דברים כאלה", "תביא לי משהו לשתות, המשחק כבר מתחיל",
-                                                    "קדימה, קדימה, עוד סל אחד ואנחנו שם", "מה התוצאה עכשיו? כמה זמן נשאר לסוף?"]
+CHANTS = {"chant": "Denny!", "chant_wolf": "Wolf!"}   # one per player; pipeline/players.py names the file in look["chant"]
+YELL = ["Yes!", "Wow!", "Let's go!", "Yeah!", "Oh my god!", "Ohhh!", "Woooo!"]
+SIGH, TALK = ["Oh!", "No!", "Aww...", "Ohhh..."], ["Did you see that move? What a player, there is nothing like it", "Get me something to drink, the game is about to start",
+                                                  "Come on, come on, one more bucket and we are there", "What's the score now? How much time is left?"]
 
 
 def say(job):

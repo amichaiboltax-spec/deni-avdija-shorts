@@ -4,7 +4,7 @@ import { V, clamp, ss, mix, loadBin, Moves, Player } from './player.js';
 import { Arena } from './arena.js';
 import { Stage, PLAYS } from './plays.js';
 import { bake } from './motion.js';
-import { drawOverlay, drawCover, jumbo } from './overlay.js';
+import { drawOverlay, drawCover, jumbo, setLang } from './overlay.js';
 
 const W = 1080, H = 1920;
 const out = document.getElementById('out'), ctx = out.getContext('2d', { alpha: false });
@@ -13,7 +13,7 @@ let R, scene, cam, arena, stage, cast, cfg, plays = {};
 function darken(hex, k) { const c = new THREE.Color(hex); c.multiplyScalar(k); return '#' + c.getHexString(); }
 
 window.init = async (config) => {
-  cfg = config; await document.fonts.load('900 100px Heebo', 'אב8'); await document.fonts.load('700 100px Heebo', 'אב8');
+  cfg = config; setLang(cfg.lang); await document.fonts.load('900 100px Heebo', 'אבAB8'); await document.fonts.load('700 100px Heebo', 'אבAB8');
   const gl = document.createElement('canvas'); 
   R = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   const k = cfg.scale || .8; R.setSize(Math.round(W * k), Math.round(H * k), false); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;

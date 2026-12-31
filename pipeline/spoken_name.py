@@ -1,4 +1,4 @@
-"""Every time the narration names the player, say his profile's spoken_name (owner's request: "דני פאקינג אבדיה").
+"""Every time the narration names the player, say his profile's spoken_name (owner's request: "דני פאקינג אבדיה", in English "Deni fucking Avdija").
 
 Only the voice and what is on screen change; title, description, hashtags and tags keep his plain name.
 Applying it twice changes nothing.
@@ -20,11 +20,25 @@ def _pattern(say: str) -> re.Pattern:
     return re.compile(rf"(?<![{_HEB}])([ובלמשהכ]{{0,2}}){first}(?: {re.escape(last)})?(?![{_HEB}])(?! {re.escape(rest)})")
 
 
+def _pattern_en(say: str) -> re.Pattern:
+    first, rest = say.split(maxsplit=1)
+    last = rest.split()[-1]
+    # "Deni" or "Deni Avdija" (also "Deni's"), not already followed by the rest of the spoken name
+    return re.compile(rf"(?<![\w-])(){first}(?: {re.escape(last)})?(?![\w-])(?! {re.escape(rest)})")
+
+
+def _say() -> str:
+    if getattr(config, "LANGUAGE", "he") == "en":
+        return config.PLAYER.spoken_name_en
+    return config.PLAYER.spoken_name
+
+
 def text(t, say: str | None = None):
-    say = config.PLAYER.spoken_name if say is None else say
+    say = _say() if say is None else say
     if not say or not isinstance(t, str):
         return t
-    return _pattern(say).sub(lambda m: m.group(1) + say, t)
+    pat = _pattern(say) if re.search(f"[{_HEB}]", say) else _pattern_en(say)
+    return pat.sub(lambda m: m.group(1) + say, t)
 
 
 def scenes(items: list[dict]) -> list[dict]:

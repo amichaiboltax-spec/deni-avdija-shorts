@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 
 import config
-from pipeline import gemini_client, spoken_name, template_writer
+from pipeline import gemini_client, spoken_name, template_writer, template_writer_en
 
 VISUAL_TYPES = ["hook", "scoreboard", "stat", "moment", "quote", "comparison", "cta"]
 # what the 3D player does in the scene (engine/plays.js)
@@ -135,6 +135,9 @@ def write_short(facts: dict) -> dict:
 
 
 def _write_short(facts: dict) -> dict:
+    if config.LANGUAGE == "en":
+        # English: the fact-locked template only. The Gemini polish and the Claude prompt are Hebrew-only for now.
+        return template_writer_en.write_short(facts)
     provider = config.llm_provider()
     short = None
     if provider == "gemini":

@@ -188,7 +188,8 @@ export const PLAYS = {
       if (t >= REL) {
         const u = t - REL, fol = 1 - ss(.3, .7, u); hero.arm('Right', fin === 'float' ? sh.clone().add(V(.02, .64, .24)) : r0.clone().add(V(0, -.02, .02)), fol); hero.aim('Right', V(0, .1, 1), fin === 'glass' ? V(0, .3, 1) : V(0, 1, .1), fol * (fin === 'float' ? 0 : 1));
         if (fin === 'float') hero.aim('Right', V(0, -.4, 1), V(0, -1, -.4), fol * ss(0, .12, u));
-        if (u >= FL) { const k = u - FL; const away = fin === 'euro' || fin === 'float' ? -1 : 1, s = ss(.05, .5, k), ax = fin === 'euro' ? 1.9 : .7, az = fin === 'euro' ? .35 : near ? .55 : 1.2; ball = V(away * (ax * s * k), 3.05 - 1.9 * k - 4 * k * k, az * s * k); net = k; if (ball.y < .12) { const q = k - .66; ball = V(away * (.66 * ax + .5 * q), .12 + Math.abs(Math.sin(q * 5)) * .6 * Math.exp(-q), .66 * az + az * .67 * q); } }
+        if (u >= FL) { const k = u - FL; const away = fin === 'euro' || fin === 'float' ? -1 : 1, s = ss(.05, .5, k), ax = fin === 'euro' ? 1.9 : .7, az = fin === 'euro' ? .35 : near ? .55 : 1.2; ball = V(away * (ax * s * k), 3.05 - 1.9 * k - 4 * k * k, az * s * k); net = k; if (ball.y < .12) { const q = k - .66; ball = V(away * (.66 * ax + .5 * q), .12 + Math.abs(Math.sin(q * 5)) * .6 * Math.exp(-q), .66 * az + az * .67 * q); }
+          if (fin === 'glass') { const g = Math.max(0, k - .13); ball.x = 2.1 * g; ball.z = 1.25 * g; } }   // off the board it keeps its speed and leaves the net to the side, never onto his head
         else if (fin !== 'glass') ball = arc(r0, RIM, FL, u);
         else if (u < .2) ball = lerp3(r0, bd, u / .2).add(V(0, .06 * Math.sin(u / .2 * PI), 0));
         else { const k = (u - .2) / (FL - .2); ball = lerp3(bd, RIM, k); ball.y = mix(3.42, 3.05, k * k); }
@@ -258,7 +259,8 @@ export const PLAYS = {
         else if (o.miss) { const k = u - FL; const sd = px > 0 ? -1 : 1;   // off the rim to the far side, not at the camera behind the shooter
           ball = arc(V(.05, 3.17, -.2), V(1.9 * sd, .12, -1.1), .95, Math.min(k, .95)); if (k > .95) ball = V((1.9 + 1.6 * (k - .95)) * sd, .12 + Math.abs(Math.sin((k - .95) * 5)) * .6, -1.1 - .6 * (k - .95)); bend = .05 * Math.exp(-k * 6) * Math.cos(k * 40); }
         else { const k = u - FL; ball = V(0, 3.05 - 2.6 * k - 4 * k * k, .1 * k); net = k; if (ball.y < .12) { const q = k - .6; ball = V(.1 * q, .12 + Math.abs(Math.sin(q * 5)) * .6 * Math.exp(-q), .06); } }
-        const cel = o.miss ? 0 : ss(HIT + .12, HIT + .4, t); if (cel > 0) { const h = hero.p('Head'); hero.arm('Right', h.clone().addScaledVector(rt, .3).add(V(0, .33, 0)), cel); hero.aim('Right', V(0, 1, 0), fw, cel); }
+        const cel = o.miss ? 0 : ss(HIT + .12, HIT + .4, t); if (cel > 0) { const h = hero.p('Head'); hero.arm('Right', h.clone().addScaledVector(rt, .27).addScaledVector(fw, .16).add(V(0, -.2, 0)), cel);   // a fist at the shoulder: higher up, only a hand would stick into the picture of the rim
+          hero.aim('Right', V(0, 1, 0), fw, cel); }
       }
       hero.look(t > REL && !o.miss && t > HIT + .5 ? V(px + 3, 1.8, pz + 2) : t > REL ? ball : RIM, .65 * (1 - .6 * clamp(spin(t))));
       const dp = V(px, 0, pz).addScaledVector(rt, turn ? 0 : .75 * ss(.4, 1.2, t)).addScaledVector(fw, back ? mix(2.35, 1.75, ss(.8, 1.4, t)) : lead === 'catch' ? mix(2.7, 1.45, ss(.35, 1.3, t)) : turn ? mix(1.55, 1.3, ss(.6, 1.2, t)) : mix(1.5, 1.25, ss(.5, 1.2, t)));

@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parent
 # --- Player -----------------------------------------------------------------
 PLAYER = players.get(os.getenv("PLAYER") or "avdija")   # profile from pipeline/players.py
 PLAYER_NAME, PLAYER_NAME_HE, PLAYER_JERSEY = PLAYER.name, PLAYER.name_he, PLAYER.jersey
+# language of the videos: narration, captions, title, description (owner's decision 2026-12-31: English)
+LANGUAGE = os.getenv("LANGUAGE", "en").strip().lower()
 # three days back, so a failed or late morning run is made up for on the next one.
 # Games that already have a video are skipped with the state file.
 LOOKBACK_HOURS = int(os.getenv("LOOKBACK_HOURS", "72"))
