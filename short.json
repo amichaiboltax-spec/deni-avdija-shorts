@@ -1,0 +1,635 @@
+{
+  "schema_version": "1.0",
+  "writer": "template-en",
+  "language": "en",
+  "angle": "role_loss",
+  "title": "Danny Wolf scored, and Brooklyn lost #Shorts",
+  "title_options": [
+    "Danny Wolf scored, and Brooklyn lost",
+    "14-2-3: Danny Wolf vs Portland",
+    "What really happened to Danny Wolf vs Portland"
+  ],
+  "reversal": "One good tire",
+  "description": "Danny Wolf as the Brooklyn Nets lost to the Portland Trail Blazers, 132-118.\n14 points, 2 rebounds, 3 assists, 5-6 FG, 3-4 3PT, 1-1 FT, 27 minutes.\nSource: ESPN (official box score).",
+  "hashtags": [
+    "#DannyWolf",
+    "#NBA",
+    "#Nets",
+    "#Basketball",
+    "#NBAHighlights",
+    "#Shorts"
+  ],
+  "tags": [
+    "Danny Wolf",
+    "Wolf",
+    "Danny Wolf highlights",
+    "Danny Wolf Nets",
+    "Brooklyn Nets",
+    "Nets",
+    "NBA",
+    "basketball",
+    "NBA highlights",
+    "Brooklyn Nets",
+    "Portland Trail Blazers",
+    "Shorts",
+    "BKN vs POR"
+  ],
+  "thumbnail_text": "14 points",
+  "script": {
+    "full_text": "Fourteen points for Danny Wolf, five of six from the field! And Brooklyn? They lose! Here's the deal: Tuesday, Brooklyn on the road in Portland, Wolf plays twenty-seven minutes! Wolf starts! From deep? Three for four! Need a bucket? He finds you! Three assists! He adds two rebounds along the way! In the first quarter, Wolf finds the open man... and it's a three! Same quarter, Wolf drives and lays it in! The most lopsided quarter? The second! forty-two to thirty, Portland! In the third quarter, Wolf from downtown, bang, three! In the fourth quarter, Wolf lets it fly, bang! Wolf's night? Like one good tire, on a car with three flats! Final! One thirty-two to one eighteen, Portland wins it. Not enough this time! What grade do you give Wolf? Tell me in the comments! Subscribe, the next game is coming!",
+    "word_count": 142
+  },
+  "scenes": [
+    {
+      "on_screen_text": "14 points",
+      "visual_type": "hook",
+      "visual": "",
+      "big_number": "14",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "hook",
+      "play": "putback",
+      "energy": 3,
+      "play_opt": {
+        "rot": -0.6,
+        "real": true
+      },
+      "voiceover": "Fourteen points for Danny Wolf, five of six from the field! And Brooklyn? They lose!",
+      "id": 1,
+      "start": 0.0,
+      "end": 5.1
+    },
+    {
+      "on_screen_text": "27 minutes",
+      "visual_type": "scoreboard",
+      "visual": "",
+      "big_number": "",
+      "camera": "static",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "context",
+      "play": "arena",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "Here's the deal: Tuesday, Brooklyn on the road in Portland, Wolf plays twenty-seven minutes!",
+      "cuts": [
+        {
+          "word": 0,
+          "play": "arena",
+          "play_opt": {}
+        },
+        {
+          "word": 10,
+          "play_opt": {
+            "lead": "dribble",
+            "dist": 7.81,
+            "ang": 0.67,
+            "real": true
+          },
+          "play": "three",
+          "text": "27 minutes"
+        }
+      ],
+      "id": 2,
+      "start": 5.1,
+      "end": 9.6
+    },
+    {
+      "on_screen_text": "Starter",
+      "visual_type": "moment",
+      "visual": "",
+      "big_number": "",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "context",
+      "play": "cross",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "Wolf starts!",
+      "w": 1,
+      "id": 3,
+      "start": 9.6,
+      "end": 10.63
+    },
+    {
+      "on_screen_text": "3/4 3PT",
+      "visual_type": "stat",
+      "visual": "",
+      "big_number": "3/4",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "plant",
+      "play": "three",
+      "energy": 2,
+      "play_opt": {
+        "lead": "catch",
+        "dist": 7.77,
+        "ang": -0.73,
+        "real": true
+      },
+      "voiceover": "From deep? Three for four!",
+      "w": 2.5,
+      "id": 4,
+      "start": 10.63,
+      "end": 12.23
+    },
+    {
+      "on_screen_text": "3 assists",
+      "visual_type": "stat",
+      "visual": "",
+      "big_number": "3",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "rival",
+      "play": "assist3",
+      "energy": 2,
+      "play_opt": {
+        "ang": 1.35,
+        "real": true
+      },
+      "voiceover": "Need a bucket? He finds you! Three assists!",
+      "w": 5,
+      "id": 5,
+      "start": 12.23,
+      "end": 14.6
+    },
+    {
+      "on_screen_text": "2 rebounds",
+      "visual_type": "stat",
+      "visual": "",
+      "big_number": "2",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "rival",
+      "play": "rebound",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "He adds two rebounds along the way!",
+      "w": 3,
+      "id": 6,
+      "start": 14.6,
+      "end": 16.3
+    },
+    {
+      "on_screen_text": "Assist for three",
+      "visual_type": "moment",
+      "visual": "",
+      "big_number": "",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "turn",
+      "play": "assist3",
+      "energy": 3,
+      "play_opt": {
+        "ang": 1.35,
+        "real": true
+      },
+      "voiceover": "In the first quarter, Wolf finds the open man... and it's a three!",
+      "w": 6,
+      "grp": "In the first quarter",
+      "id": 7,
+      "start": 16.3,
+      "end": 19.47
+    },
+    {
+      "on_screen_text": "Drive and score",
+      "visual_type": "moment",
+      "visual": "",
+      "big_number": "",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "turn",
+      "play": "layup",
+      "energy": 3,
+      "play_opt": {
+        "fin": "glass",
+        "rot": 0.8,
+        "real": true
+      },
+      "voiceover": "Same quarter, Wolf drives and lays it in!",
+      "w": 6,
+      "grp": "In the first quarter",
+      "id": 8,
+      "start": 19.47,
+      "end": 21.97
+    },
+    {
+      "on_screen_text": "Second quarter",
+      "visual_type": "stat",
+      "visual": "",
+      "big_number": "42-30",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "rival",
+      "play": "cross",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "The most lopsided quarter? The second! forty-two to thirty, Portland!",
+      "w": 4,
+      "id": 9,
+      "start": 21.97,
+      "end": 26.6
+    },
+    {
+      "on_screen_text": "Three",
+      "visual_type": "moment",
+      "visual": "",
+      "big_number": "",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "turn",
+      "play": "three",
+      "energy": 3,
+      "play_opt": {
+        "lead": "catch",
+        "dist": 7.77,
+        "ang": -0.73,
+        "real": true
+      },
+      "voiceover": "In the third quarter, Wolf from downtown, bang, three!",
+      "w": 3.6,
+      "id": 10,
+      "start": 26.6,
+      "end": 29.2
+    },
+    {
+      "on_screen_text": "Three",
+      "visual_type": "moment",
+      "visual": "",
+      "big_number": "",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "turn",
+      "play": "three",
+      "energy": 3,
+      "play_opt": {
+        "lead": "catch",
+        "dist": 7.04,
+        "ang": 1.35,
+        "real": true
+      },
+      "voiceover": "In the fourth quarter, Wolf lets it fly, bang!",
+      "w": 3.6,
+      "id": 11,
+      "start": 29.2,
+      "end": 31.6
+    },
+    {
+      "on_screen_text": "One good tire",
+      "visual_type": "comparison",
+      "visual": "",
+      "big_number": "",
+      "camera": "pan_right",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "reveal",
+      "play": "hero",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "Wolf's night? Like one good tire, on a car with three flats!",
+      "cuts": [
+        {
+          "word": 0,
+          "play": "hero",
+          "play_opt": {},
+          "text": "One good tire"
+        },
+        {
+          "sent": -1,
+          "join": false,
+          "play_opt": {
+            "fin": "glass",
+            "rot": 0.8,
+            "real": true
+          },
+          "play": "layup",
+          "word": 2
+        }
+      ],
+      "id": 12,
+      "start": 31.6,
+      "end": 35.27
+    },
+    {
+      "on_screen_text": "Not enough",
+      "visual_type": "scoreboard",
+      "visual": "",
+      "big_number": "",
+      "camera": "static",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "payoff",
+      "play": "hero",
+      "energy": 3,
+      "play_opt": {},
+      "voiceover": "Final! One thirty-two to one eighteen, Portland wins it. Not enough this time!",
+      "cuts": [
+        {
+          "word": 0,
+          "play": "hero",
+          "play_opt": {},
+          "text": "Not enough"
+        },
+        {
+          "sent": -1,
+          "join": true,
+          "play_opt": {
+            "fin": "glass",
+            "rot": 0.8,
+            "real": true
+          },
+          "play": "layup",
+          "word": 9
+        }
+      ],
+      "id": 13,
+      "start": 35.27,
+      "end": 39.27
+    },
+    {
+      "on_screen_text": "Your grade?",
+      "visual_type": "moment",
+      "visual": "",
+      "big_number": "",
+      "camera": "push_in",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "cta",
+      "play": "layup",
+      "energy": 2,
+      "play_opt": {
+        "fin": "glass",
+        "rot": 0.8,
+        "replay": true,
+        "real": true
+      },
+      "voiceover": "What grade do you give Wolf? Tell me in the comments!",
+      "w": 3,
+      "id": 14,
+      "start": 39.27,
+      "end": 41.77
+    },
+    {
+      "on_screen_text": "Next game is coming",
+      "visual_type": "cta",
+      "visual": "",
+      "big_number": "",
+      "camera": "static",
+      "face": "deadpan",
+      "image_prompt": "",
+      "sfx": "",
+      "beat": "cta",
+      "play": "hero",
+      "energy": 2,
+      "play_opt": {},
+      "voiceover": "Subscribe, the next game is coming!",
+      "id": 15,
+      "start": 41.77,
+      "end": 45.0
+    }
+  ],
+  "game": {
+    "event_id": "401910217",
+    "periods": 4,
+    "neutral_site": false,
+    "overtime": false,
+    "recap": {
+      "headline": "Daimian Lillard scores 24 points in return as Trail Blazers beat Nets 132-118",
+      "text": "PORTLAND, Ore. -- — Damian Lillard scored 24 points in 26 minutes to lead the Portland Trail Blazers to a 132-118 win over the Brooklyn Nets on Tuesday night after missing the last 14 games . Deni Avdija led the Blazers with 34 points and nine rebounds. Donovan Clingan had 13 points and 16 rebounds. Jrue Holiday went 8 of 16 from the field (5 for 11 from 3-point range) and finished with 23 points. Portland snapped a four-game losing streak with the win. Julius Randle led the Nets with 26 points, six rebounds, four assists and two steals. Jordan Poole had 17 points. The Trail Blazers took the lead for good with 10:07 left in the second quarter. The score was 71-58 at halftime, with Avdija scoring 20 points. The Trail Blazers outscored the Nets in the second half by one point. Lillard was held out of action for more than a month with what the team described as “right calf injury management.” The nine-time All-Star developed a blood clot in his right calf while playing for the Milwaukee Bucks and then he tore his right Achilles tendon during the 2025 playoffs, causing him to miss the entire 2025-26 season. Up next Nets: At Sacramento on Thursday. Trail Blazers: Host Boston on Saturday. ------ See AP’s full NBA coverage here"
+    },
+    "date_utc": "2026-12-30T03:00Z",
+    "name": null,
+    "season": {
+      "year": 2027,
+      "current": true,
+      "type": 2
+    },
+    "player": "Danny Wolf",
+    "player_id": "5107173",
+    "team_id": "17",
+    "team": {
+      "name": "Brooklyn Nets",
+      "abbr": "BKN",
+      "color": "000000",
+      "alternate_color": "ffffff",
+      "home_away": "away",
+      "score": 118,
+      "winner": false,
+      "quarters": [
+        28,
+        30,
+        34,
+        26
+      ],
+      "record": "12-21"
+    },
+    "opponent": {
+      "name": "Portland Trail Blazers",
+      "abbr": "POR",
+      "color": "e03a3e",
+      "alternate_color": "000000",
+      "home_away": "home",
+      "score": 132,
+      "winner": true,
+      "quarters": [
+        29,
+        42,
+        29,
+        32
+      ],
+      "record": "18-15"
+    },
+    "result": "L",
+    "final_score": "BKN 118 - 132 POR",
+    "stats": {
+      "minutes": "27",
+      "points": 14,
+      "rebounds": 2,
+      "assists": 3,
+      "steals": 0,
+      "blocks": 0,
+      "turnovers": 1,
+      "fouls": 4,
+      "plus_minus": "-20",
+      "fg": "5/6",
+      "fg_pct": 83.3,
+      "three": "3/4",
+      "three_pct": 75.0,
+      "ft": "1/1",
+      "ft_pct": 100.0,
+      "starter": true
+    },
+    "highlight_plays": [
+      {
+        "type": "Jump Shot",
+        "x": 3,
+        "y": 3,
+        "period": 1,
+        "clock": "6:38",
+        "text": "Mikel Brown Jr. makes 22-foot three point jumper (Danny Wolf assists)",
+        "scoring": true,
+        "value": 3,
+        "score": "7-12"
+      },
+      {
+        "type": "Layup Driving Reverse",
+        "x": 28,
+        "y": 1,
+        "period": 1,
+        "clock": "6:04",
+        "text": "Danny Wolf makes two point shot (Mikel Brown Jr. assists)",
+        "scoring": true,
+        "value": 2,
+        "score": "9-12"
+      },
+      {
+        "type": "Jump Shot",
+        "x": 2,
+        "y": 3,
+        "period": 1,
+        "clock": "5:31",
+        "text": "Julius Randle makes 23-foot three point jumper (Danny Wolf assists)",
+        "scoring": true,
+        "value": 3,
+        "score": "12-14"
+      },
+      {
+        "type": "Jump Shot",
+        "x": 8,
+        "y": 19,
+        "period": 3,
+        "clock": "10:56",
+        "text": "Danny Wolf makes 25-foot three point jumper (Julius Randle assists)",
+        "scoring": true,
+        "value": 3,
+        "score": "61-71"
+      },
+      {
+        "type": "Running Jump Shot",
+        "x": 48,
+        "y": 2,
+        "period": 4,
+        "clock": "7:22",
+        "text": "Danny Wolf makes 22-foot running jump shot (Julius Randle assists)",
+        "scoring": true,
+        "value": 3,
+        "score": "104-111"
+      },
+      {
+        "type": "Jump Shot",
+        "x": 47,
+        "y": 2,
+        "period": 4,
+        "clock": "6:00",
+        "text": "Trey Murphy III makes 22-foot three point jumper (Danny Wolf assists)",
+        "scoring": true,
+        "value": 3,
+        "score": "110-114"
+      }
+    ],
+    "game_leaders": [
+      {
+        "team": "POR",
+        "category": "Points",
+        "player": "Deni Avdija",
+        "value": "34"
+      },
+      {
+        "team": "POR",
+        "category": "Assists",
+        "player": "Deni Avdija",
+        "value": "7"
+      },
+      {
+        "team": "POR",
+        "category": "Rebounds",
+        "player": "Donovan Clingan",
+        "value": "16"
+      },
+      {
+        "team": "BKN",
+        "category": "Points",
+        "player": "Julius Randle",
+        "value": "26"
+      },
+      {
+        "team": "BKN",
+        "category": "Assists",
+        "player": "Day'Ron Sharpe",
+        "value": "5"
+      },
+      {
+        "team": "BKN",
+        "category": "Rebounds",
+        "player": "Day'Ron Sharpe",
+        "value": "9"
+      }
+    ],
+    "espn_news": [
+      {
+        "headline": "Nigeria's breakout stars of 2026 - Usor, Bassey, Ajayi bright lights in the gloom",
+        "description": "There have been some bright spots to celebrate over the course of the year, and the most significant would be the breakout year enjoyed by athletes in the outgoing year across multiple sports, including football.",
+        "url": "https://www.espn.com/espn/story/_/id/50907446/nigeria-breakout-stars-2026-usor-bassey-ajayi-bright-lights-gloom"
+      },
+      {
+        "headline": "Sixers' Jaylen Brown regrets not backing VJ Edgecombe after Devin Booker's foul",
+        "description": "Jaylen Brown took issue with Suns guard Devin Booker's hard foul on VJ Edgecombe, saying the Sixers failed to respond more forcefully.",
+        "url": "https://www.espn.com/nba/story/_/id/50927691/jaylen-brown-rues-sixers-response-foul-vj-edgecombe"
+      },
+      {
+        "headline": "Boston plays Utah, seeks 6th straight road win",
+        "description": "Boston Celtics (25-8, first in the Eastern Conference) vs. Utah Jazz (9-25, 12th in the Western Conference)",
+        "url": "http://www.espn.com/nba/preview?gameId=401910240"
+      },
+      {
+        "headline": "New Orleans hosts Los Angeles after Doncic's 40-point outing",
+        "description": "Los Angeles Lakers (25-8, second in the Western Conference) vs. New Orleans Pelicans (8-27, 13th in the Western Conference)",
+        "url": "http://www.espn.com/nba/preview?gameId=401910232"
+      },
+      {
+        "headline": "Phoenix plays New York in non-conference play",
+        "description": "New York Knicks (17-16, seventh in the Eastern Conference) vs. Phoenix Suns (17-16, 10th in the Western Conference)",
+        "url": "http://www.espn.com/nba/preview?gameId=401910234"
+      },
+      {
+        "headline": "Houston faces Dallas, seeks to end 3-game slide",
+        "description": "Dallas Mavericks (20-11, fifth in the Western Conference) vs. Houston Rockets (22-11, third in the Western Conference)",
+        "url": "http://www.espn.com/nba/preview?gameId=401910239"
+      }
+    ],
+    "espn_url": "https://www.espn.com/nba/game/_/gameId/401910217"
+  },
+  "sources": [
+    "https://www.espn.com/nba/game/_/gameId/401910217"
+  ],
+  "render": {
+    "video": "/home/runner/work/deni-avdija-shorts/deni-avdija-shorts/output/2026-12-30_wolf_401910217/short.mp4",
+    "thumbnail": "/home/runner/work/deni-avdija-shorts/deni-avdija-shorts/output/2026-12-30_wolf_401910217/thumbnail.jpg",
+    "duration": 45.0,
+    "voice": "gemini/Fenrir"
+  }
+}
