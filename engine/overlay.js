@@ -58,7 +58,7 @@ function headline(g, W, H, s, d, D, cfg, hitAt) {
     y += tight ? 215 : s.kind === 'hook' ? 320 : 262;
   }
   if (side) y = 1440;
-  const same = big && text.replace(/[^\d/+\-]/g, '') === big.replace(/[^\d/+\-]/g, '');
+  const same = big && ` ${text} `.includes(` ${big} `) || big && text.replace(/[^\d/+\-]/g, '') === big.replace(/[^\d/+\-]/g, '');
   const label = up_(same ? text.replace(big, '').trim() || text : text);
   if (label) {
     const k = out3((d - (big ? .12 : 0)) / .22); let sz = big ? 76 : low ? 74 : 98; g.font = F(sz); const L = lines(g, label, 860); if (L.length > 2) { sz = 74; g.font = F(sz); }

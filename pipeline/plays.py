@@ -191,7 +191,7 @@ def assign(scenes: list[dict], game: dict, name: str) -> None:
             continue
         if play == "three" and opt.get("miss"):
             put(sc, take(lambda m: m["play"] == "three" and not m["made"]))
-        elif play == "three" and re.search(r"שלוש|from three|downtown", words):
+        elif play == "three" and re.search(r"שלוש|from three|from deep|downtown", words, re.I):
             put(sc, take(lambda m: m["play"] == "three" and m["made"] and m["opt"]["dist"] > 6.8))
         elif opt.get("replay") and any(m["play"] in MAKES and m["made"] for m in used):   # a replay shows something we have already seen
             put(sc, max((m for m in used if m["play"] in MAKES and m["made"]), key=_flash))

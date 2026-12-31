@@ -40,9 +40,9 @@ INFER_HE = [("assist3", r"מוסר.*(שלש|שלוש)"), ("block", r"חסימ|ח
          ("rebound", r"ריבאונד"), ("assist", r"אסיסט|מוסר|מסיר"), ("ft", r"עונשין|מהקו"), ("three", r"שלשה|שלשות|מהשלוש"),
          ("cross", r"איבוד|דריבל|כדרור"), ("layup", r"נקודות|קולע|סל|חודר")]
 CUES_EN = {
-    "dunk": r"slam|dunk|jam|throws? it down|flush|hammer", "layup": r"^(in|good|floater)\W*$|lay|bucket|scores?\b|finish|drops?\b", "three": r"^threes?\b|downtown|bang|splash|^(in|good)\W*$",
-    "assist3": r"^threes?\b|downtown|bang|splash|^good\W*$", "assist": r"assist|dimes?\b|slam|dunk|jam|finish", "putback": r"put-?back|back\W*$|^in\W*$|slam|dunk", "rebound": r"rebound|boards?\b|glass",
-    "block": r"block|reject|denied|swat|^no\W*$", "steal": r"steal|picks?\b|strip|swipe", "ft": r"perfect|^(good|in)\W*$|line",
+    "dunk": r"slam|dunk|jam|throws? it down|flush|hammer", "layup": r"^(in|good)[!.]|bucket|scores?\b|finish|drops?\b", "three": r"^threes?\b|downtown|bang|splash|^(in|good)[!.]",
+    "assist3": r"^threes?\b|downtown|bang|splash|^good[!.]", "assist": r"assist|dimes?\b|slam|dunk|jam|finish", "putback": r"put-?back|^in[!.]|slam|dunk", "rebound": r"rebound|boards?\b|glass",
+    "block": r"block|reject|denied|swat|^no[!,.]", "steal": r"steal|picks?\b|strip|swipe", "ft": r"perfect|^(good|in)[!.]|line",
 }
 INFER_EN = [("assist3", r"(finds?|dish|kick|feed|pass|assist).*\bthrees?\b"), ("block", r"\bblock|reject|swat"), ("steal", r"\bsteal|swipe"), ("dunk", r"\bslam|\bdunk|\bjams?\b"), ("putback", r"put-?back|offensive rebound"),
             ("rebound", r"\brebound|\bboards?\b"), ("assist", r"\bassist|\bdimes?\b|\bdish|\bfinds\b"), ("ft", r"free throw|at the line"), ("three", r"\bthrees?\b|three-point|downtown"),
@@ -132,6 +132,9 @@ def cue_time(play: str, words: list, hook: bool = False) -> float | None:
         return next((a for a, _, t in words if t.endswith("!")), None)
     rx = CUES.get(play)
     hits = [a for a, _, t in words if rx and re.search(rx, t, re.I)]
+    if EN and play in ("three", "assist3"):   # "from downtown, bang, three!" goes in on the bang, "from three? Three of four!" on the last word
+        called = [a for a, _, t in words if re.search(r"bang|splash", t, re.I)] or [a for a, _, t in words if t.endswith("!") and re.search(rx, t, re.I)]
+        hits = called or ([] if any(t.endswith("!") for _, _, t in words) else hits)
     if hits:
         return hits[0]
     shouted = [a for a, _, t in words if t.endswith("!")]
