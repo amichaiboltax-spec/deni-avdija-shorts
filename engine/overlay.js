@@ -100,16 +100,17 @@ export function drawOverlay(g, W, H, cfg, s, d, info) {
   // white kick on the big moment
   const h = info.sinceHit; if (h > 0 && h < .1 && !info.g.replay && ['dunk', 'block', 'assist', 'three', 'layup'].includes(s.play)) { g.fillStyle = `rgba(255,245,225,${.12 * (1 - h / .1)})`; g.fillRect(0, 0, W, H); }
   if (s.kind !== 'hook' && s.kind !== 'cta') bug(g, W, cfg, s.bugIn ? out3(d / .4) : 1, s, d, info.hitAt);
-  headline(g, W, H, s, d, D, cfg, info.hitAt);
-  if (s.kind === 'cta') cta(g, W, H, d);
   const tag = (s.opt || {}).replay;
   if (tag || (info.g.replay && s.play !== 'cross')) { const u = tag ? d : d - info.g.d0, k = out3(u / .2); g.save(); g.direction = T_.dir; g.font = F(44, 800); g.textAlign = 'center'; g.textBaseline = 'middle'; const w = 318, x = W - 60 - w + (1 - k) * 420, y = H * .60; para(g, x, y, w, 72, 10, '#ffcf3a'); g.fillStyle = '#0b0d18'; g.fillText(T_.replay, x + w / 2 - 22, y + 40);
     g.beginPath(); g.arc(x + w - 38, y + 36, 11 + 3 * Math.sin(u * 9), 0, 7); g.fillStyle = '#e0142c'; g.fill(); g.restore(); }
-  captions(g, W, H, s, d);
   // quick diagonal wipe into every replay, and into and out of the closing minutes; the other cuts are plain
   for (const g0 of s.plan) { if (g0.cont || (g0.d0 > 0 && !g0.replay) || (g0.d0 > 0 && s.play === 'cross')) continue; const u = d - g0.d0; if (u >= 0 && u < .26 && ((s.i > 0 && !s.cut && !cfg.scenes[s.i - 1]?.bug !== !s.bug) || g0.d0 > 0)) { const k = u / .26;
     // three ribbons sweep over the cut; they never fill the whole picture, which would read as a blank frame
     [[T.home || T.rival, 0, .2], ['#ffcf3a', .22, .1], [T.jersey, .34, .2]].forEach(([c, o, w]) => { const x = W * (.42 - k * 1.45 + o), L = W * w; g.save(); g.beginPath(); g.moveTo(x + 260, 0); g.lineTo(x + L + 260, 0); g.lineTo(x + L - 260, H); g.lineTo(x - 260, H); g.closePath(); g.globalAlpha = .96; g.fillStyle = c; g.fill(); g.restore(); }); } }
+  // the words stay on top of the ribbons, so no letter is ever cut off
+  headline(g, W, H, s, d, D, cfg, info.hitAt);
+  if (s.kind === 'cta') cta(g, W, H, d);
+  captions(g, W, H, s, d);
   // progress bar
   g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, H - 10, W, 10); g.fillStyle = '#ffcf3a'; const p = (s.f0 / cfg.fps + d) / (cfg.total / cfg.fps); g.fillRect(T_.dir === 'ltr' ? 0 : W * (1 - p), H - 10, W * p, 10);
 }

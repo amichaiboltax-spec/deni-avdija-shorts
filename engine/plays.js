@@ -263,7 +263,7 @@ export const PLAYS = {
           hero.aim('Right', V(0, 1, 0), fw, cel); }
       }
       hero.look(t > REL && !o.miss && t > HIT + .5 ? V(px + 3, 1.8, pz + 2) : t > REL ? ball : RIM, .65 * (1 - .6 * clamp(spin(t))));
-      const dp = V(px, 0, pz).addScaledVector(rt, turn ? 0 : .75 * ss(.4, 1.2, t)).addScaledVector(fw, back ? mix(2.35, 1.75, ss(.8, 1.4, t)) : lead === 'catch' ? mix(2.7, 1.45, ss(.35, 1.3, t)) : turn ? mix(1.55, 1.3, ss(.6, 1.2, t)) : mix(1.5, 1.25, ss(.5, 1.2, t)));
+      const dp = V(px, 0, pz).addScaledVector(rt, turn ? 0 : .75 * ss(.4, 1.2, t)).addScaledVector(fw, back ? mix(2.35, 1.75, ss(.8, 1.4, t)) : lead === 'catch' ? o.free ? mix(4.3, 2.7, ss(.35, 1.4, t)) : mix(2.7, 1.45, ss(.35, 1.3, t)) : turn ? mix(1.55, 1.3, ss(.6, 1.2, t)) : mix(1.5, 1.25, ss(.5, 1.2, t)));
       S.defender(S.c.riv1, t, dp.x, dp.z, yaw + PI, 1.42, relPt.clone().addScaledVector(fw, back ? .95 : turn ? .75 : .72).add(V(0, -.1, 0)), .4);
       S.defender(S.c.riv2, t, D < 5 ? (ang < 0 ? 3.1 : -3.1) : -1.2, D < 5 ? -3.6 : -2.2, PI, null, null, 1);
       return { ball, net, focus: t < REL + .25 ? hero.p('Hips').clone() : lerp3(hero.p('Hips'), RIM, ss(REL + .2, HIT, t)), bend, hype: o.miss ? 0 : ss(HIT - .4, HIT + .2, t) };
@@ -272,7 +272,10 @@ export const PLAYS = {
     const dr = lead === 'catch' ? [{ t: 0, type: 'pass' }, { t: .5, type: 'catch' }] : S.bounceBeats(-.4, .55, 1.7, .1), side = ang < 0 ? -1 : 1;
     return { start: 0, hit: HIT, end: HIT + 1.1, at, split: REL, ...(o.miss ? { again: .4 } : {}), ev: [...dr, { t: .75, type: 'squeak' }, { t: 1.1, type: 'step' }, { t: REL, type: 'release' }, o.miss ? { t: HIT, type: 'rim' } : { t: HIT, type: 'swish' }, o.miss ? { t: HIT + .15, type: 'groan' } : { t: HIT + .1, type: 'cheer', v: .9 }],
       cams: [
-        (t, f, b) => t < REL + .12 ? cam(q(3.5 - .3 * t, 1.2, .95), q(0, mix(1.45, 2.25, ss(.8, REL, t)), .3 + slip(t) * .45), mix(44, 50, ss(.8, REL, t)))
+        // three ways to film the shot itself (main.js gives every three in a video the next one): from his right, from behind his right shoulder, from in front on the open side
+        (t, f, b) => t < REL + .12 && o.view === 1 ? cam(q(2.3 - .2 * t, 1.35, -2.5), q(0, mix(1.5, 2.2, ss(.8, REL, t)), .35 + slip(t) * .45), mix(44, 50, ss(.8, REL, t)))
+          : t < REL + .12 && o.view === 2 ? cam(q(-2.5 + .2 * t, 1.2, 2.5), q(0, mix(1.45, 2.2, ss(.8, REL, t)), .15 + slip(t) * .45), mix(44, 50, ss(.8, REL, t)))
+          : t < REL + .12 ? cam(q(3.5 - .3 * t, 1.2, .95), q(0, mix(1.45, 2.25, ss(.8, REL, t)), .3 + slip(t) * .45), mix(44, 50, ss(.8, REL, t)))
           // behind the shooter: the ball stays in the picture all the way
           : cam(q(1.1, 2.1, -2.7).lerp(q(.7, 2.6, -1.8), ss(REL, HIT, t)), lerp3(b ? b.clone().lerp(V(0, 2.9, 0), .35) : RIM, V(0, 2.9, 0), ss(REL + FL * .45, HIT, t)), mix(50, 27, ss(REL + FL * .45, HIT, t))),
         (t, f, b) => t < HIT - .7 && D > 5 ? cam(q(-1.1, 1.0, 3.0), q(0, 1.9, 0), 44) : cam(V(D < 5 && ang > 0 ? -1.35 : 1.35, 2.5, -2.4), V(0, 2.95, 0), 40),
@@ -516,7 +519,7 @@ export const PLAYS = {
 
   assist3(S, o = {}) {
     // Deni drives, kicks it out, the team-mate buries the three
-    const a55 = clamp(o.ang ?? .55, .45, 1.35), T3 = PLAYS.three(S, { who: 'mate', ang: a55, dist: 7.3, lead: 'catch' }), hero = S.c.hero, PASS = .02, CATCH = .56, rel = v => v.applyAxisAngle(V(0, 1, 0), .55 - a55);
+    const a55 = clamp(o.ang ?? .55, .45, 1.35), T3 = PLAYS.three(S, { who: 'mate', ang: a55, dist: 7.3, lead: 'catch', free: true }), hero = S.c.hero, PASS = .02, CATCH = .56, rel = v => v.applyAxisAngle(V(0, 1, 0), .55 - a55);
     const catchP = V(Math.sin(a55) * 7.3 - .1, 1.3, -Math.cos(a55) * 7.3 + .4);
     const at = t => {
       const r = T3.at(Math.max(t, .45)); let ball = r.ball; const mate = S.c.mate;

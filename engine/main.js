@@ -37,7 +37,8 @@ window.init = async (config) => {
   const fl = new THREE.Mesh(new THREE.BoxGeometry(20, .1, 20), new THREE.MeshBasicMaterial({ color: '#6b4526' })); fl.position.y = -2; env.add(fl);
   scene.environment = new THREE.PMREMGenerator(R).fromScene(env, .03).texture; scene.environmentIntensity = .55;
   // plan the shots of every scene
-  let f0 = 0;
+  let f0 = 0, threes = 0;
+  for (const s of cfg.scenes) if (s.play === 'three' && s.opt?.lead === 'catch') s.opt = { ...s.opt, view: threes++ % 3 };   // never the same picture for two threes in a row
   for (const [i, s] of cfg.scenes.entries()) { s.f0 = f0; f0 += s.frames; s.plan = plan(s, i); }
   cfg.total = f0;
   return { total: f0, events: events() };
