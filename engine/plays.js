@@ -93,6 +93,8 @@ export class Stage {
 const cam = (pos, look, fov = 42) => ({ pos, look, fov });
 
 // Each play: {start, hit, end, ev, cams, at(t)}. at(t) poses everybody and returns {ball, net, focus, bend, hype}
+// a point in front of his chest as it is really turned, so a ball held there never pulls the far arm through his body
+const chestFront = (pl, out, up) => { const sd = pl.p('LeftArm').clone().sub(pl.p('RightArm')).setY(0).normalize(); return pl.p('Spine1').clone().addScaledVector(V(-sd.z, 0, sd.x), out).addScaledVector(sd, -.03).add(V(0, up, 0)); };
 export const PLAYS = {
   dunk(S, o = {}) {
     const HIT = 1.93, hero = S.c[o.who || 'hero'], d1 = S.c.riv1, d2 = S.c.riv2, X = .1;
@@ -172,7 +174,7 @@ export const PLAYS = {
       const p = near ? S.leap(hero, t, T0, -far - .78, X) : place(S.into('drive', [1.0, 1.6], 'layup', [.35, .95], t), .1 * ss(.5, 1.5, t), X + slide(t), offZ + glide(t), .08 * ss(1.4, 1.8, t) * (1 - ss(1.95, 2.4, t)));
       hero.set(p);
       if (fin === 'euro') { const k = ss(.95, 1.2, t) * (1 - ss(1.35, 1.65, t)); for (const [b, a] of [['LowerBack', .05], ['Spine', .1], ['Spine1', .16], ['Neck', .1], ['Head', .04]]) hero.bend(b, new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -a * k)); }
-            let ball, net = null; const sp = hero.p('Spine1'), sh = hero.p('RightArm'), G = V(sp.x - .1, sp.y - .02, sp.z + .36);
+            let ball, net = null; const sp = hero.p('Spine1'), sh = hero.p('RightArm'), G = o.who ? chestFront(hero, .4, -.02) : V(sp.x - .1, sp.y - .02, sp.z + .36);
       const g0 = cut ? .82 : 1.02;
       if (!cut && t < 1.12) ball = S.dribble(hero, t, { rate: 1.9, ph: .055 });
       if (cut && t < g0) { const from = V(-2.7, 1.5, -1.1), u = clamp((t - .3) / (g0 - .3)); ball = t < .3 ? from : arc(from, G, g0 - .3, t - .3).lerp(G, ss(.8, 1, u) * .5); const w = ss(.35, g0, t); hero.arm('Right', G.clone().add(V(-.12, 0, -.06)), w * .9); hero.arm('Left', G.clone().add(V(.14, 0, -.04)), w * .9); }
@@ -292,7 +294,7 @@ export const PLAYS = {
       if (lob && !oop) oop = D.at(CATCH + .02).ball.clone();
       const r = D.at(t); let ball = r.ball;
       let hp = path(S.brake(t, .45, .5)); if (t > .34) hp = blend(hp, (() => { const q = place(S.m.sample('stand', .4), YAW, hp.r.x, hp.r.z); return q; })(), ss(.34, .8, t));
-      hero.set(hp); const yw = mix(-.55, YAW, ss(.3, PASS - .06, t)), fw = V(Math.sin(yw), 0, Math.cos(yw)), hand = lob ? oop : mate.p('Spine1').clone().add(V(-.12, -.02, .42));
+      hero.set(hp); const yw = mix(-.55, YAW, ss(.3, PASS - .06, t)), fw = V(Math.sin(yw), 0, Math.cos(yw)), hand = lob ? oop : lay && !far ? chestFront(mate, .42, -.02) : mate.p('Spine1').clone().add(V(-.12, -.02, .42));
       const chest = hero.p('Spine1').clone().addScaledVector(fw, .32);
       if (t < .3) ball = S.dribble(hero, t, { yaw: -.55, rate: 1.9, ph: .52 });
       if (t >= .2 && t < PASS) { const w = ss(.2, .36, t), out = ss(PASS - .16, PASS, t); let b = lerp3(chest, chest.clone().addScaledVector(fw, .5).add(V(0, .08, 0)), out); if (t < .3) b = lerp3(ball, b, w); S.carry(hero, b, fw, w); ball = b; }
