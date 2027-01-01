@@ -135,6 +135,8 @@ def cue_time(play: str, words: list, hook: bool = False) -> float | None:
     if EN and play in ("three", "assist3"):   # "from downtown, bang, three!" goes in on the bang, "from three? Three of four!" on the last word
         called = [a for a, _, t in words if re.search(r"bang|splash", t, re.I)] or [a for a, _, t in words if t.endswith("!") and re.search(rx, t, re.I)]
         hits = called or ([] if any(t.endswith("!") for _, _, t in words) else hits)
+    if EN and play == "assist":   # "Wolf with the assist, and it's good!": the basket is the last word, so there is time to see the pass
+        hits = [a for a, _, t in words if re.search(r"^(in|good|bucket|slam|dunk|jam)[!.]", t, re.I)] or hits
     if hits:
         return hits[0]
     shouted = [a for a, _, t in words if t.endswith("!")]

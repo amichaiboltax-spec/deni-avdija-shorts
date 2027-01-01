@@ -37,7 +37,8 @@ window.init = async (config) => {
   const fl = new THREE.Mesh(new THREE.BoxGeometry(20, .1, 20), new THREE.MeshBasicMaterial({ color: '#6b4526' })); fl.position.y = -2; env.add(fl);
   scene.environment = new THREE.PMREMGenerator(R).fromScene(env, .03).texture; scene.environmentIntensity = .55;
   // plan the shots of every scene
-  let f0 = 0;
+  let f0 = 0, threes = 0;
+  for (const s of cfg.scenes) if (s.play === 'three' && s.opt?.lead === 'catch') s.opt = { ...s.opt, view: threes++ % 3 };   // never the same picture for two threes in a row
   for (const [i, s] of cfg.scenes.entries()) { s.f0 = f0; f0 += s.frames; s.plan = plan(s, i); }
   cfg.total = f0;
   return { total: f0, events: events() };
@@ -76,7 +77,7 @@ function plan(s, i) {
   if (p.preEnd != null && (onWord || cue < p.hit - p.preEnd + .5)) {   // too little time for the whole action: show the pass, cut, show the finish
     // the pass leaves the hands on the word that says so (s.cuePass)
     if (onWord) {   // pass on the word, then the shot from behind the shooter: release, flight and net in one take
-      const hit = clamp(Math.max(cue + .5, s.cuePass + 1.6), 2.2, D - .6), A = clamp(s.cuePass + .05, .8, hit - 1.55), q = Math.min(1.6, (p.hit - p.preEnd + .36) / (hit - A)); cue = hit; live = D;
+      const hit = clamp(Math.max(cue + .5, s.cuePass + 1.6), 2.2, Math.max(D - .6, cue)), A = clamp(s.cuePass + .05, .8, hit - 1.55), q = Math.min(1.6, (p.hit - p.preEnd + .36) / (hit - A)); cue = hit; live = D;
       segs.push({ d0: 0, d1: A, t0: Math.max(p.start, p.pass + .15 - A), sp: 1, cam: 0 }); segs.push({ d0: A, d1: hit, t0: p.hit - (hit - A) * q, sp: q, cam: 3 });
       segs.push({ d0: hit, d1: D, t0: p.hit, sp: Math.min(1, (p.end - p.hit) / (D - hit)), cam: 3, cont: true }); return segs;
     }

@@ -26,6 +26,9 @@ for s, S in (("L", "Left"), ("R", "Right")):
                 f"{S}Foot": f"foot.{s}", f"{S}ToeBase": f"toe1-1.{s}"}
 
 
+HEM, FLARE = 0.12, 0.046   # the shorts end this far above the knee and stand this far off the leg: longer or wider, two legs side by side read as a skirt
+
+
 def bone_for(name: str) -> int:
     base, _, side = name.partition(".")
     S = {"L": "Left", "R": "Right"}.get(side, "")
@@ -320,7 +323,7 @@ def build(data: Path, out: Path, name: str, cfg: dict):
                   np.sqrt((x / 0.105) ** 2 + ((y - neck[1] - 0.045) / 0.075) ** 2)) - 1
     nk = np.where(headW + W[:, B["Neck"]] > 0.6, -0.3, nk) * 0.1
     jersey_f = np.minimum.reduce([arm_f, nk, y - (hipy + 0.005)])
-    shorts_f = np.minimum.reduce([(hipy + 0.062) - y, y - (knee + 0.055), 0.4 - armW])
+    shorts_f = np.minimum.reduce([(hipy + 0.062) - y, y - (knee + HEM), 0.4 - armW])
     shoe_f = np.minimum((ank[1] + 0.045) - y, 1.0)
     sock_f = np.minimum((ank[1] + 0.15) - y, y - (ank[1] - 0.01))
 
@@ -366,7 +369,7 @@ def build(data: Path, out: Path, name: str, cfg: dict):
     # shorts: flare away from each leg's axis
     lx = j("LeftUpLeg")[0]
     F, X, Wt, fl = garment(shorts_f, lambda X: 0.017 + 0.004 * sstep(hipy, hipy + 0.05, X[:, 1]), 10, 10)
-    leg_t = sstep(hipy + 0.02, knee + 0.05, X[:, 1])
+    leg_t = sstep(hipy + 0.02, knee + HEM, X[:, 1])
     for sg in (1, -1):
         m = (X[:, 0] * sg > 0)
         t = np.clip((hipy - X[m][:, 1]) / (hipy - knee), 0, 1)
@@ -375,7 +378,7 @@ def build(data: Path, out: Path, name: str, cfg: dict):
         d = X[m] - c
         d[:, 1] = 0
         inner = sstep(0.0, 0.05, X[m][:, 0] * sg)
-        X[m] += d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6) * (0.07 * leg_t[m] * (0.35 + 0.65 * inner))[:, None]
+        X[m] += d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6) * (FLARE * leg_t[m] * (0.35 + 0.65 * inner))[:, None]
     X = smooth(X, F, 6, 0.5, boundary(F))
     t = np.clip((hipy - X[:, 1]) / (hipy - knee), 0, 1)
     cz = j("LeftUpLeg")[2] * (1 - t) + j("LeftLeg")[2] * t
@@ -422,7 +425,7 @@ def build(data: Path, out: Path, name: str, cfg: dict):
     add("hair", F, X, Wt, C, None, length)
     parts[-1]["root"] = cfg["hair"]
     # ---- skin: hide what the clothes cover, paint brows, lips, stubble
-    hide = (jersey_f > 0.012) | (shorts_f > 0.05) | (shoe_f > 0.02) | (sock_f > 0.02)
+    hide = (jersey_f > 0.012) | (shorts_f > 0.07) | (shoe_f > 0.02) | (sock_f > 0.02)
     Fb = body[~hide[body].all(1)]
     skin = np.array(cfg["skin"])
     C = np.tile(skin, (len(P), 1))
